@@ -1,90 +1,78 @@
-# Renderware · Casa 3.6
+# Renderware · Casa 3.7
 
-Abre **Casa.html** num navegador com WebGL 2. O ficheiro funciona offline e contém a cena, os dois modos e seis imagens de referência do Blender Cycles.
+Abre [player/index.html](player/index.html) a partir da cópia local do repositório. Mantém os quatro ficheiros JavaScript na mesma pasta. O HTML autónomo inclui os mesmos dados e pode ser aberto sozinho. Ambas as edições funcionam sem servidor ou ligação à internet.
 
-## Qualidade
+## Escolher o modo
 
-Usa o seletor **Máx. 4K / Light** no topo ou prime **L**. A troca mantém a câmara, o percurso e o divisor do comparador. O visualizador começa em Light quando o dispositivo assinala um ponteiro principal de baixa precisão, como um ecrã tátil. Nos restantes dispositivos começa em Máx. Guarda a escolha no navegador quando o armazenamento local está disponível.
+O seletor no topo muda a qualidade sem reiniciar a cena, perder a posição da câmara ou sair do comparador. **Medium** é a escolha inicial. O navegador guarda a última escolha quando permite armazenamento local. A preferência antiga `max` abre em Maximum.
 
-| Recurso | Máx. 4K | Light |
-|---|---:|---:|
-| Atlas de luz e visibilidade solar | 4096 × 4096 | 2048 × 2048 |
-| Teto da imagem interna | 8,29 MP | 1,05 MP |
-| Limite da escala de píxeis | 3× | 1,5× |
-| Triângulos | 177 484 | 177 484 |
-| Sondas de reflexão | 13 | 13 |
-| Materiais | 10 | 10 |
+| Modo | Referência de desempenho | Atlas de luz e sol | Limite de imagem | Reflexos e oclusão local |
+|---|---|---|---|---|
+| **1 · Light** | [3.4](https://github.com/hubdev-breaker/Renderware/commit/09b2c0dc014b0be3be584c9bc4beb59dd4961694) | 2048² | 0,92 MP · escala 1,5× | Projeção das janelas e painéis como na 3.4. Até 2 sondas e 2 passos de oclusão nos materiais mais refletivos. |
+| **2 · Medium** | [3.5](https://github.com/hubdev-breaker/Renderware/commit/9983fd3268ac2dcbc3b2a8b658a938c33cebe4d0) | 4096² | 2,9 MP · escala 2× | Até 4 sondas vizinhas e 4 passos de oclusão. |
+| **3 · Maximum** | [3.6](https://github.com/hubdev-breaker/Renderware/commit/1b283abdf93181de4b26f1550ee33b396070b138) | 4096² | 8,29 MP · escala 3× | Ponderação espacial das 13 sondas e até 7 passos de oclusão. |
 
-A resolução interna respeita a janela, a densidade do ecrã e os limites da GPU. A 3.5 já usava luz em 4096 × 4096, com teto de 2,9 MP para a imagem e um mapa de profundidade solar de 1024 × 1024. Os dois atlas do Light usam 75% menos texels que os do Máx. Essa redução aplica-se apenas a esses mapas. Os dois conjuntos ficam comprimidos no mesmo HTML. Durante a troca, a GPU mantém o par anterior até validar o novo e depois liberta o anterior.
+A resolução depende da janela e da densidade do ecrã. A 16∶9, os limites dos modos Light e Maximum correspondem a 1280 × 720 e 3840 × 2160. Os perfis partilham os 177 484 triângulos, os materiais, a poltrona revista, o bake do Cycles, a visibilidade do disco solar, a resposta GGX e a transformação AgX.
 
-## Explorar a casa
+O [compilador](shader.py) cria três variantes do [mesmo shader](room.frag) a partir de [profiles.json](profiles.json). O navegador compila cada variante na primeira utilização. A passagem entre Medium e Maximum reutiliza os atlas. Na troca com Light, o visualizador valida as novas texturas antes de libertar as anteriores. Um erro de carregamento deixa o perfil anterior ativo.
 
-- Usa WASD ou o comando tátil para andar. Arrasta para olhar. Q e E ou os botões ↑ e ↓ alteram a altura.
-- T inicia ou interrompe o percurso. R volta ao corredor. **Só bake** isola a luz difusa.
-- Em **Comparar**, escolhe uma das seis câmaras e arrasta o divisor. À esquerda está o Cycles e à direita o desenho em tempo real. As duas câmaras usam o mesmo enquadramento 3∶2. A comparação ativa reflexos. Ao sair, a definição anterior é reposta.
+## Medir no dispositivo
 
-Os PNG de referência ficam numa camada independente. A compilação da iluminação e os shaders não usam essas imagens.
+Ativa **FPS** ou prime **P** para ver a resolução interna e a cadência das chamadas de desenho em movimento. Com a câmara parada, a cena deixa de ser redesenhada e o indicador mostra apenas a resolução. Para comparar, usa o mesmo tamanho de janela e repete o percurso em cada perfil. A primeira mudança pode incluir compilação e carregamento de texturas. O indicador mede a cadência do navegador, não o tempo isolado da GPU.
 
-## Alterações da 3.6
+- **1 / 2 / 3** selecionam o modo. **L** percorre os três.
+- **T** inicia ou interrompe o percurso. **R** volta ao corredor. WASD ou o comando tátil deslocam a câmara. Arrasta para olhar. Q e E ou os botões ↑ e ↓ ajustam a altura.
+- **Comparar** fixa a lente e ativa reflexos. Arrasta o divisor para ver o Cycles à esquerda e o render em direto à direita. Ao sair, o visualizador repõe o estado de **Só bake**. Os PNG não entram nos cálculos da iluminação.
 
-- O compilador lança raios contra os objetos que projetam sombras. Amostra o centro e a periferia do disco solar. Quando deteta cobertura parcial, integra 64 direções. Guarda a visibilidade nas coordenadas de iluminação das superfícies.
-- A visibilidade orienta o filtro da luz difusa onde existe correlação local com o bake. O brilho direto do sol usa a mesma visibilidade. O Light reduz a luz em espaço linear com a margem das ilhas UV.
-- O compilador integra as nove rugosidades distintas das superfícies refletoras. Cada sonda ativa passa de duas leituras para uma. O shader aplica uma aproximação analítica da resposta GGX (Lazarov) e mantém a correção de paralaxe. O volume de oclusão R8 usa interpolação trilinear da GPU.
-- A poltrona conserva a contagem de triângulos. Os contornos são amostrados por comprimento de arco e a rugosidade do couro passou de 0,325 para 0,395. O Blender recalculou o bake a 24 amostras e as seis referências.
-- Quando a câmara está parada, sem alterações no desenho, o visualizador deixa de emitir chamadas de desenho da cena. Mantém a leitura dos controlos.
+## Resultados medidos
 
-## Desempenho
+Tempo mediano em milissegundos por fotograma. A primeira comparação força todos os shaders a 1920 × 1080. A última coluna aplica o limite de cada modo a uma janela Full HD com escala 1×.
 
-| Versão | Resolução medida | Mediana por fotograma | Redução face à 3.5 |
+| Referência | Original a 1080p | Perfil 3.7 | 3.7 a 1080p | 3.7 com limite |
+|---|---:|---|---:|---:|
+| 3.4 | 94,65 | Light | 94,25 | 51,69 a 720p |
+| 3.5 | 397,88 | Medium | 199,40 | 199,40 a 1080p |
+| 3.6 | 326,56 | Maximum | 293,96 | 293,96 a 1080p |
+
+[Dados brutos](performance.json) · [Teste](bench.py). Mesa OpenGL ES 3 por software com llvmpipe, sem MSAA, interface ou leitura de imagem. Três vistas de aquecimento e duas passagens pelas mesmas dez poses em cada versão, com sincronização por fotograma. A cena 3.4 foi reconstruída pelos scripts originais com 16 amostras. O resultado do Light a 1080p está próximo da 3.4 dentro da variação esperada. As diferenças de tempo entre 3.6 e Maximum podem refletir variação do teste. O teste não mede o desempenho num Android real nem a 4K.
+
+## Fidelidade ao Cycles
+
+Erro absoluto médio por canal RGB em 1080 × 720, de 0 a 255. Quanto menor, melhor. Todos os perfis usam as mesmas seis referências, sem realinhamento ou correção da exposição.
+
+| Vista | Light | Medium | Maximum |
 |---|---:|---:|---:|
-| 3.5 | 1920 × 1080 | 362,34 ms | — |
-| 3.6 Máx. | 1920 × 1080 | 303,93 ms | 16,1% |
-| 3.6 Light | 1365 × 768 | 168,52 ms | 53,5% |
+| [Corredor](preview/hall-cycles-pair.jpg) | 7,918 | 6,762 | 6,870 |
+| [Sala](preview/room-cycles-pair.jpg) | 7,779 | 5,864 | 5,905 |
+| [Poltrona](preview/chair-cycles-pair.jpg) | 6,221 | 5,029 | 4,892 |
+| [Puxador](preview/handle-cycles-pair.jpg) | 6,109 | 5,294 | 5,275 |
+| [Entrada](preview/threshold-cycles-pair.jpg) | 5,793 | 5,165 | 5,047 |
+| [Janela](preview/window-cycles-pair.jpg) | 6,132 | 5,436 | 5,389 |
+| **Média** | **6,659** | **5,592** | **5,563** |
 
-Medição em Mesa OpenGL ES 3 por software (llvmpipe), sem MSAA, interface, apresentação ou leitura de imagem. Três vistas de aquecimento e duas passagens pelas mesmas 12 poses com sincronização após cada desenho. A comparação simula uma janela Full HD à escala 1×. A vantagem do Light inclui a redução de resolução. O tempo absoluto depende do equipamento e estes dados não medem FPS em Android. Consulta [as amostras](performance.json).
+Os seis renders Maximum coincidiram píxel a píxel com os da 3.6 em Mesa. No Light, o reflexo das janelas e a luz no chão são aproximações mais simples. Há diferenças entre os três modos e o Cycles no latão, no couro e nas juntas das lajes. [Métricas e recortes](comparison.json) · [Ruído](noise.json) · [Enquadramento](framing.json).
 
-## Comparação com o Cycles
+Cada perfil passou 320 vistas sem falhas de cobertura e repetiu exatamente os 36 fotogramas de ida e volta. [Light](stability-light.json) · [Medium](stability-medium.json) · [Maximum](stability-maximum.json). Os testes de interface em Node.js simulam o DOM e o WebGL. Incluem mudança de modo durante o percurso e a comparação, falhas de upload, contagem de texturas, comandos táteis e teclado. A validação do shader foi feita separadamente em GLES 3. Falta validar no Chrome e em hardware Android.
 
-Erro absoluto médio por canal RGB em 1080 × 720, de 0 a 255. Menor é melhor. Para isolar o efeito dos atlas, o teste fixa a mesma resolução nos dois modos. Cada versão usa o render da sua própria cena. As imagens da 3.6 foram geradas novamente após as alterações à poltrona.
+## Compilação e limites
 
-| Vista | 3.5 | 3.6 Máx. | 3.6 Light |
-|---|---:|---:|---:|
-| [Corredor](preview/hall-cycles-pair.jpg) | 7,185 | 6,870 | 6,892 |
-| [Sala](preview/room-cycles-pair.jpg) | 6,043 | 5,905 | 6,009 |
-| [Poltrona](preview/chair-cycles-pair.jpg) | 5,090 | 4,892 | 5,055 |
-| [Puxador](preview/handle-cycles-pair.jpg) | 4,839 | 5,275 | 5,365 |
-| [Entrada](preview/threshold-cycles-pair.jpg) | 5,275 | 5,047 | 5,017 |
-| [Janela](preview/window-cycles-pair.jpg) | 5,658 | 5,389 | 5,477 |
-| **Média** | **5,682** | **5,563** | **5,636** |
+O visualizador requer WebGL 2 com texturas 2D de 4096 px e volume 3D de 140 × 376 × 72. A luz, a porta e o jardim são estáticos. O compilador desta cena pressupõe ilhas UV retangulares com margens de dois texels, materiais de rugosidade constante, uma grelha regular de sondas, um sol e duas divisões com pares de luzes de janela e teto. Após alterações à geometria, revê o bake e as colisões.
 
-A vista do puxador continua a precisar de trabalho. O erro aumentou nos dois modos. O recorte da mesa é mais sensível à resolução do atlas de luz. Persistem diferenças nos reflexos, nas folhas e nas juntas das lajes. [Métricas individuais e recortes](comparison.json) · [Ruído local](noise.json) · [Enquadramento](framing.json).
+Para compilar a cena completa usa Linux, Git, Make, Blender 4.3.2 com Cycles, Python 3 com NumPy, SciPy e Pillow, g++ com C++17 e OpenMP, Node.js e Mesa com EGL e GLES 3. Para reconstruir a geometria procedural, usa também ImageMagick.
 
-Em cada perfil, as 320 vistas de cobertura não mostraram aberturas para o fundo. As 36 posições repetidas no percurso de volta produziram a mesma imagem. [Estabilidade Máx.](stability.json) · [Estabilidade Light](stability-2k.json).
+```sh
+make release
+```
 
-O teste de GL usa os shaders compilados e os dados da cena em Mesa. O teste da interface usa um DOM e eventos simulados em Node.js. Verifica a troca de qualidade, a libertação das texturas, a recuperação perante uma falha de carregamento, o comparador, o toque, o teclado, o percurso e 50 000 passos de colisão. Falta validar num navegador com GPU e num Android físico.
-
-## Reproduzir
-
-A cena requer WebGL 2 com texturas 2D de 4096 px e volume 3D de 140 × 376 × 72. A iluminação, a porta e o fundo exterior são estáticos. O compilador pressupõe as camadas UV Atlas e Detail, ilhas retangulares com margem de dois texels, materiais com rugosidade constante, um sol e luzes de área retangulares. Alterar a geometria exige rever o bake e as colisões.
-
-Para reconstruir o HTML no diretório extraído, usa Blender 4.3.2, Make, Python 3, NumPy e Pillow. Os dois atlas Light são derivados dos ficheiros em alta resolução. O comando de cópia das referências é apenas para a cena incluída e sem alterações.
+Para alterações de código com os dados da cena intactos, extrai a malha e copia os mapas. O comando Node recupera os PNG do comparador incluído no repositório. Omite esse comando se alteraste a cena ou as câmaras e gera novamente as referências com `make references` após o bake.
 
 ```sh
 mkdir -p out
 blender -b assets/Casa.blend --python-exit-code 1 -P export.py
 cp assets/*.png assets/*.json out/
-cp comparisons/*-cycles.png out/
+node -e "const fs=require('node:fs'),refs=JSON.parse(fs.readFileSync('player/refs.js','utf8').split('refsData=')[1].slice(0,-1));for(const [k,v] of Object.entries(refs))fs.writeFileSync('out/'+k+'-cycles.png',Buffer.from(v.split(',')[1],'base64'))"
 make web
-node test.cjs
+make check
 ```
 
-Para repetir toda a compilação, instala também SciPy, g++ com C++17 e OpenMP, Mesa EGL e GLES 3, Node.js e Git. O pacote inclui o histórico em Renderware.bundle. Para refazer todos os resultados, incluindo o ZIP, a partir do diretório extraído, executa
-
-```sh
-git clone Renderware.bundle casa-src
-cp -r assets casa-src/
-cd casa-src
-make release
-```
-
-A reconstrução procedural do ficheiro Blender usa também ImageMagick. Executa `make master` e depois `make release BLEND=out/Casa.blend`. Com a cena já compilada, executa `PROFILE=max python3 bench.py` e `PROFILE=light python3 bench.py` para repetir as medições da 3.6. Para a linha de base, copia o mesmo script para o diretório preparado da 3.5 e usa `PROFILE=3.5 python3 bench.py`. Os resultados gerados ficam em `out/`.
+O resultado autónomo fica em `out/Casa.html`. Para repetir as medições, usa `PROFILE=light SIZE=1280x720 python3 bench.py` ou altera o perfil para `medium` ou `maximum` e a resolução para `1920x1080`. Para repetir a comparação histórica, executa o mesmo script a partir de cada versão preparada, com as dez câmaras comuns. Para a reconstrução procedural, usa `make master` e depois `make release BLEND=out/Casa.blend`.

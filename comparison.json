@@ -25,30 +25,56 @@
       "mae_rgb_8bit_6": 3.839
     }
   },
-  "light": {
+  "medium": {
     "hall": {
-      "mae_rgb_8bit_1": 6.892,
-      "mae_rgb_8bit_6": 5.945
+      "mae_rgb_8bit_1": 6.762,
+      "mae_rgb_8bit_6": 5.748
     },
     "room": {
-      "mae_rgb_8bit_1": 6.009,
-      "mae_rgb_8bit_6": 4.723
+      "mae_rgb_8bit_1": 5.864,
+      "mae_rgb_8bit_6": 4.505
     },
     "chair": {
-      "mae_rgb_8bit_1": 5.055,
-      "mae_rgb_8bit_6": 3.773
+      "mae_rgb_8bit_1": 5.029,
+      "mae_rgb_8bit_6": 3.668
     },
     "handle": {
-      "mae_rgb_8bit_1": 5.365,
-      "mae_rgb_8bit_6": 4.611
+      "mae_rgb_8bit_1": 5.294,
+      "mae_rgb_8bit_6": 4.536
     },
     "threshold": {
-      "mae_rgb_8bit_1": 5.017,
-      "mae_rgb_8bit_6": 4.2
+      "mae_rgb_8bit_1": 5.165,
+      "mae_rgb_8bit_6": 4.332
     },
     "window": {
-      "mae_rgb_8bit_1": 5.477,
-      "mae_rgb_8bit_6": 3.956
+      "mae_rgb_8bit_1": 5.436,
+      "mae_rgb_8bit_6": 3.854
+    }
+  },
+  "light": {
+    "hall": {
+      "mae_rgb_8bit_1": 7.918,
+      "mae_rgb_8bit_6": 6.821
+    },
+    "room": {
+      "mae_rgb_8bit_1": 7.779,
+      "mae_rgb_8bit_6": 6.453
+    },
+    "chair": {
+      "mae_rgb_8bit_1": 6.221,
+      "mae_rgb_8bit_6": 4.913
+    },
+    "handle": {
+      "mae_rgb_8bit_1": 6.109,
+      "mae_rgb_8bit_6": 5.267
+    },
+    "threshold": {
+      "mae_rgb_8bit_1": 5.793,
+      "mae_rgb_8bit_6": 5.083
+    },
+    "window": {
+      "mae_rgb_8bit_1": 6.132,
+      "mae_rgb_8bit_6": 4.624
     }
   },
   "baked": {
@@ -138,7 +164,8 @@
       ],
       "mae_rgb_8bit": {
         "web": 3.786,
-        "light-web": 3.688
+        "medium-web": 3.751,
+        "light-web": 6.712
       }
     },
     "sun_on_wall": {
@@ -151,7 +178,8 @@
       ],
       "mae_rgb_8bit": {
         "web": 7.883,
-        "light-web": 8.098
+        "medium-web": 7.162,
+        "light-web": 15.88
       }
     },
     "armrest": {
@@ -164,7 +192,8 @@
       ],
       "mae_rgb_8bit": {
         "web": 8.977,
-        "light-web": 8.945
+        "medium-web": 11.787,
+        "light-web": 20.131
       }
     },
     "table": {
@@ -177,7 +206,8 @@
       ],
       "mae_rgb_8bit": {
         "web": 7.133,
-        "light-web": 8.469
+        "medium-web": 6.936,
+        "light-web": 9.87
       }
     },
     "contact": {
@@ -190,7 +220,8 @@
       ],
       "mae_rgb_8bit": {
         "web": 6.135,
-        "light-web": 6.13
+        "medium-web": 5.201,
+        "light-web": 3.908
       }
     }
   }

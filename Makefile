@@ -22,7 +22,8 @@ web:
 	python3 build.py
 check:
 	node test.cjs
-	python3 verify.py
+	PROFILE=maximum python3 verify.py
+	PROFILE=medium python3 verify.py
 	PROFILE=light python3 verify.py
 references: out/resolve.so
 	python3 framing.py

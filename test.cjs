@@ -6,7 +6,10 @@ const a=JSON.parse(js.split('const assets=')[1].split(';\n')[0]);
 for(const [key,f] of [['mesh','mesh'],['index','index'],['map','light.png'],['field','field.png'],['sun','sun.png'],['sunSmall','sun-2k.png'],['mapSmall','light-2k.png'],['distance','distance.png'],['lut','view.png'],...a.tiles.map((s,i)=>[i,'t'+i+'.jpg'])]){
   assert(Buffer.from((typeof key==='number'?a.tiles[key]:a[key]).split(',').pop(),'base64').equals(fs.readFileSync('out/'+f)));
 }
-for(const [key,path] of [['vs','room.vert'],['fs','out/compiled.frag']])assert.equal(a[key],fs.readFileSync(path,'utf8'));
+assert.equal(a.vs,fs.readFileSync('room.vert','utf8'));
+assert.deepEqual(a.profiles,JSON.parse(fs.readFileSync('profiles.json','utf8')));
+assert.deepEqual(Object.keys(a.fs),['light','medium','maximum']);
+for(const name of Object.keys(a.profiles))assert.equal(a.fs[name],fs.readFileSync('out/'+name+'.frag','utf8'));
 for(const [k,data] of Object.entries(a.refs)){
   assert(Buffer.from(data.split(',')[1],'base64').equals(fs.readFileSync('out/'+k+'-cycles.png')))
 }
@@ -39,10 +42,12 @@ console.log('Offline payload, doorway, height, 2400 tour positions and 50000 col
 async function smokeTest(){
   let frame,draws=0,eye,resize,viewport;const optics={};
   const noop=()=>{};
-  let saved,fail=false;
+  let saved,fail=false,compiled=0,active,uploads=0;
   const textures=new Set();
   const gl=new Proxy({
     FRAMEBUFFER_COMPLETE:1,checkFramebufferStatus:()=>1,
+    createProgram:()=>++compiled,useProgram:p=>active=p,
+    texImage2D:()=>uploads++,
     getUniformLocation:(_,name)=>name, getParameter:()=>4096,
     getProgramParameter:()=>true,getShaderParameter:()=>true,
     createTexture:()=>{const tex={};textures.add(tex);return tex},
@@ -58,23 +63,33 @@ async function smokeTest(){
     document:{getElementById:dom,body:dom('body')},getComputedStyle:()=>({display:'none'}),
     addEventListener:(k,f)=>{if(k==="resize")resize=f},requestAnimationFrame:f=>frame=f,performance:{now:()=>0},
     onkeydown:null,onkeyup:null,onblur:null,setTimeout:noop};
+  dom('meter').hidden=true;
   vm.runInNewContext(js,browser);
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(draws,1);
+  assert.equal(saved,'medium');assert.equal(active,1);assert.equal(compiled,1);
+  assert.equal(dom('medium')['aria-pressed'],'true');
   frame(0);assert.equal(draws,1,'no redraw at rest');
   browser.innerWidth=1920;browser.innerHeight=1080;browser.devicePixelRatio=2;resize();
+  assert.deepEqual(viewport,[0,0,2271,1277]);
+  const before=uploads;
+  await browser.onkeydown({code:'Digit3'});frame(0);
+  assert.equal(active,2);assert.equal(saved,'maximum');
+  assert.equal(uploads,before,'Medium and Maximum must reuse the atlas');
   assert.deepEqual(viewport,[0,0,3840,2160]);
   const pose=eye;
   assert.equal(textures.size,6);
-  fail=true;await dom('quality').onclick();fail=false;
+  fail=true;await dom('light').onclick();fail=false;
   assert.equal(textures.size,6);
-  assert.equal(dom('quality')['aria-checked'],'false');
+  assert.equal(dom('maximum')['aria-pressed'],'true');assert.equal(active,2);
   assert.deepEqual(viewport,[0,0,3840,2160]);
-  await dom('quality').onclick();frame(0);
+  await dom('light').onclick();frame(0);
   assert.deepEqual(eye,pose);
   assert.equal(saved,'light');assert.equal(textures.size,6);
-  assert.deepEqual(viewport,[0,0,1365,768]);
-  await dom('quality').onclick();frame(0);
+  assert.deepEqual(viewport,[0,0,1280,720]);assert.equal(active,3);
+  await browser.onkeydown({code:'KeyL'});assert.equal(saved,'medium');
+  await dom('maximum').onclick();frame(0);
+  assert.equal(compiled,3);
   assert.deepEqual(viewport,[0,0,3840,2160]);assert.deepEqual(eye,pose);
   browser.innerWidth=1080;browser.innerHeight=720;browser.devicePixelRatio=1;resize();
   dom('bake').onclick();dom('bake').onclick();
@@ -90,11 +105,12 @@ async function smokeTest(){
     }
     dom('slider').value='31';dom('slider').oninput();
     for(let i=0;i<6;i++){
-      const a1=dom('quality').onclick(),a2=dom('quality').onclick();
+      const name=['light','medium','maximum'][i%3];
+      const a1=dom(name).onclick(),a2=dom(name).onclick();
       await Promise.all([a1,a2]);frame(0);
       assert.equal(dom('slider').value,'31');assert.equal(textures.size,6);
       assert.deepEqual(eye,a.poses[Object.keys(a.refs).at(-1)].slice(0,3));
-      assert.equal(saved,i%2?'max':'light');
+      assert.equal(saved,name);assert.equal(compiled,3);
     }
     browser.innerWidth=390;browser.innerHeight=844;resize();
     assert.deepEqual(viewport,[0,292,390,260]);
@@ -111,8 +127,13 @@ async function smokeTest(){
   dom('pad').onlostpointercapture();dom('scene').onlostpointercapture();
   dom('reset').onclick();frame(150);assert.equal(eye[1],y);
   dom('tour').onclick();frame(200);assert(eye[1]>y);
-  const moving=eye[1];await dom('quality').onclick();frame(250);
+  const moving=eye[1];await dom('light').onclick();frame(250);
   assert(eye[1]>moving);assert.equal(textures.size,6);
+  browser.onkeydown({code:'KeyP'});
+  for(let i=0;i<72;i++)frame(300+i*16);
+  assert(dom('meter').textContent.includes('fps'));
+  dom('tour').onclick();frame(1500);
+  assert(!dom('meter').textContent.includes('fps'));
   console.log('Profile changes, failed uploads, idle drawing, persistence and tour continuity passed.');
   console.log('Keyboard, multitouch, reset and tour event wiring passed in stub DOM.');
 }

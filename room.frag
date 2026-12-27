@@ -29,12 +29,41 @@ vec3 sampleBand(vec2 coord,float index,float band){
                (clamp(coord.y,.5/res.y,1.-.5/res.y)+index)/float(count));
   return exp2(textureLod(environmentMap,tc,0.).rgb*encoding)/16.-.0625;
 }
-// Interpolate in linear light. The ray-box intersection corrects parallax
-// on architectural surfaces while the weights fade across shared portals.
+// Parallax-corrected GGX lookup shared by all three compiled variants.
+vec3 probe(int i,vec3 ray,vec3 invR,float band){
+    vec3 delta=P-origin[i];
+    vec3 hit=max((lower[i]-P)*invR,(upper[i]-P)*invR);
+    float travel=max(0.,min(min(hit.x,hit.y),hit.z));
+    vec3 dir=normalize(delta+ray*travel+1.e-6);
+    vec2 coord=vec2(atan(dir.y,dir.x)*.5,asin(clamp(dir.z,-1.,1.)))/PI+.5;
+    return sampleBand(coord,float(i),band);
+}
+#if PROBES <= 4
+vec3 rowLight(int row, float x,vec3 ray,vec3 invR,float band){
+    int start=row*lattice.x;
+#if PROBES == 2
+    return probe(probeID[start+lattice.x/2],ray,invR,band);
+#else
+    int col=min(int(x),lattice.x-2);
+    int a=probeID[start+col],b=probeID[start+col+1];
+    vec3 left=probe(a,ray,invR,band);
+    if(a==b)return left;
+    return mix(left,probe(b,ray,invR,band),smoothstep(0.,1.,x-float(col)));
+#endif
+}
+#endif
 vec3 radiance(vec3 ray,float band){
+  vec3 invR=1./mix(min(ray,vec3(-1e-5)),max(ray,vec3(1e-5)),step(vec3(0.),ray));
+#if PROBES <= 4
+  // Stable world-space interpolation, with no frame-to-frame ranking.
+  vec2 xy=clamp((P.xy-firstProbe)/pitch,vec2(0.),vec2(lattice-1));
+  int row=min(int(xy.y),lattice.y-2);
+  vec3 a=rowLight(row,xy.x,ray,invR,band);
+  vec3 b=rowLight(row+1,xy.x,ray,invR,band);
+  return mix(a,b,smoothstep(0.,1.,xy.y-float(row)));
+#else
   vec3 result=vec3(0.);
   float total=0.;
-  vec3 invR=1./mix(min(ray,vec3(-1e-5)),max(ray,vec3(1e-5)),step(vec3(0.),ray));
   for(int i=0;i<count;i++){
     vec3 delta=P-origin[i];
     vec3 outside=P-clamp(P,lower[i],upper[i]);
@@ -42,21 +71,18 @@ vec3 radiance(vec3 ray,float band){
     float weight=1./(d2*d2);
     if(weight<.00001)continue;
     weight*=smoothstep(.00001,.00004,weight);
-    vec3 hit=max((lower[i]-P)*invR,(upper[i]-P)*invR);
-    float travel=max(0.,min(min(hit.x,hit.y),hit.z));
-    vec3 dir=normalize(delta+ray*travel+1.e-6);
-    vec2 coord=vec2(atan(dir.y,dir.x)*.5,asin(clamp(dir.z,-1.,1.)))/PI+.5;
-    result+=sampleBand(coord,float(i),band)*weight;
+    result+=probe(i,ray,invR,band)*weight;
     total+=weight;
   }
   return result/max(1.e-8,total);
+#endif
 }
 // Trace the local reflected cone in units of one voxel. A continuous distance
 // test suppresses reflections of emitters hidden behind adjacent geometry.
 float openCone(vec3 ray,vec3 normal,float r){
   vec3 start=(P-gridOrigin)/voxel+normal*1.35;
   float t=1.,ao=1.;
-  for(int j=0;j<7;j++){
+  for(int j=0;j<STEPS;j++){
     vec3 uvw=clamp(start+ray*t,vec3(.5),gridDim-.5);
     float d=textureLod(distances,uvw/gridDim,0.).r*(255./8.);
     float coverage=smoothstep(.05,.75+r*r*t,d);
@@ -66,6 +92,29 @@ float openCone(vec3 ray,vec3 normal,float r){
   }
   return ao;
 }
+#if PROBES == 2
+// Casa 3.4's inexpensive projected area reflections on low-F0 surfaces.
+// Highly reflective finishes keep two parallax-corrected GGX samples.
+vec3 directional(vec3 ray,float r,vec3 irradiance){
+  int zone=P.y<.5*(lower[count-1].y+upper[0].y)?0:1;
+  vec3 sum=irradiance*.36;
+  if(ray.x<-.001){
+    vec3 w=windowPos[zone]-P;
+    vec2 q=abs(w.yz-ray.yz*w.x/ray.x);
+    float blur=.05+length(w)*r*r*1.65;
+    vec2 win=1.-smoothstep(windowSize[zone]-blur,windowSize[zone]+blur,q);
+    sum+=windowFlux[zone]*.32*win.x*win.y*smoothstep(.018,.41,irradiance.g)/ (1.+3.*r*r);
+  }
+  if(ray.z>.01){
+    vec3 w=panelPos[zone]-P;
+    vec2 q=abs(w.xy-ray.xy*w.z/ray.z);
+    float blur=.08+length(w)*r*r*1.7;
+    vec2 fill=1.-smoothstep(panelSize[zone]-blur,panelSize[zone]+blur,q);
+    sum+=panelFlux[zone]*fill.x*fill.y/(1.+blur*blur*2.);
+  }
+  return sum;
+}
+#endif
 float schlick(float f,float c){return f+(1.-f)*pow(1.-clamp(c,0.,1.),5.);}
 vec3 solar(vec3 N,vec3 V,float NoV,float r,float f0){
   float nl=dot(N,sunL);
@@ -94,7 +143,8 @@ void main(){
   n=normalize(n-s.z*slope);
   vec3 lightmap=texture(light,lm).rgb;
   if(s.w>0.){pixel=vec4(displayColor(base*s.w),1.);return;}
-  vec3 rgb=base*(exp2(lightmap*5.)-1.);
+  vec3 irradiance=exp2(lightmap*5.)-1.;
+  vec3 rgb=base*irradiance;
   if(!diffuseOnly){
     float nv=clamp(dot(n,v),.001,1.);
     float r=s.x;
@@ -104,7 +154,14 @@ void main(){
     vec2 ab=vec2(-1.04,1.04)*a004+fit.zw;
     float F=clamp(s.y*ab.x+ab.y,0.,1.);
     vec3 ray=reflect(-v,n);
-    vec3 env=noField?vec3(0.):radiance(ray,bands[k])*openCone(ray,n,r);
+    vec3 env=vec3(0.);
+    if(!noField){
+#if PROBES == 2
+      if(s.y<.04)env=directional(ray,r,irradiance);
+      else
+#endif
+      env=radiance(ray,bands[k])*openCone(ray,n,r);
+    }
     rgb=rgb*(1.-F)+F*env+solar(n,v,nv,r,s.y);
   }
   pixel=vec4(displayColor(rgb),1.);

@@ -1,11 +1,12 @@
 """Render runtime shaders on Mesa GLES 3 with no display or browser."""
 from ctypes import *
-from shader import compile_shader
+from shader import compile_shader,profiles
 from pathlib import Path
 from math import sin,cos
 from PIL import Image
 import numpy as np,os,json
-light=os.getenv("PROFILE","max")=="light"
+profile=os.getenv("PROFILE","maximum")
+light=profiles[profile]["atlas"]==2048
 suffix="-2k" if light else ""
 os.environ['EGL_PLATFORM']='surfaceless'
 egl=CDLL('libEGL.so.1'); gl=CDLL('libGLESv2.so.2')
@@ -25,7 +26,7 @@ assert egl.eglMakeCurrent(d,surf,surf,ctx)
 prog=gl.glCreateProgram()
 for file,kind in [('room.vert',35633),('room.frag',35632)]:
     s=gl.glCreateShader(kind)
-    gl.glShaderSource(s,1,byref(c_char_p(compile_shader().encode() if file=='room.frag' else Path(file).read_bytes())),None)
+    gl.glShaderSource(s,1,byref(c_char_p(compile_shader(profile).encode() if file=='room.frag' else Path(file).read_bytes())),None)
     gl.glCompileShader(s);msg=create_string_buffer(8192)
     gl.glGetShaderInfoLog(s,8192,None,msg)
     if msg.value:print(msg.value)
@@ -96,7 +97,7 @@ def view(name,x,y,z,a,b,*optics):
     if name.startswith('scan'):return holes
     assert holes==0, name
     if name=="motion":return np.array(img,dtype="f")
-    if light:name+='-light'
+    if profile!='maximum':name+='-'+profile
     if not name.endswith(('-diffuse','-noField')):img.save('out/'+name+'.jpg',quality=95)
     img.save('out/'+name+'-web.png')
 import json,sys
@@ -137,5 +138,5 @@ for x,y,z,a,b,*_ in views.values():
     reproj.append(float(np.abs(q[:,:-offset]-r[:,offset:]).mean()))
 assert max(reproj)<.25
 results=dict(uncovered_320= int(holes),round_trip_exact=len(samples),overlap_shift_mae=reproj)
-Path('out/stability'+suffix+'.json').write_text(json.dumps(results,indent=2))
+Path('out/stability-'+profile+'.json').write_text(json.dumps(results,indent=2))
 print('Identical round trip',len(frames),'worst overlap MAE',max(reproj))

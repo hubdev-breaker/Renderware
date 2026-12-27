@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-PT"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Casa · Estudo 03.6</title>
+<title>Casa · Estudo 03.7</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none}
 body{margin:0;background:#1c1814;color:#fff6e5;font:14px system-ui;overflow:hidden}
@@ -32,19 +32,29 @@ aside button{font-size:20px;padding:8px 13px}
 body.studying :is(nav,aside,#pad,#hint){display:none}
 @media(max-width:480px),(max-height:450px){button,nav button{font-size:12px;min-width:32px;padding:10px 9px}nav{gap:4px;right:6px}#bar{gap:2px}#bar button{padding:10px 7px}}
 @media(max-width:650px){#bar{flex-wrap:wrap;width:100%;justify-content:center}nav button{padding:9px 6px}}
-#quality{position:fixed;z-index:2;left:max(16px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));display:flex;padding:4px;white-space:nowrap;font-size:13px;background:#191610e8;color:#fff6e5;font-weight:550}
-#quality span{padding:7px 12px;border-radius:20px}
-#quality[aria-checked=false] span:first-child,#quality[aria-checked=true] span:last-child{background:#f5e8ce;color:#21150a}
-#quality:disabled{opacity:.62;cursor:progress}
+#quality{position:fixed;z-index:2;left:max(16px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));display:flex;gap:2px;padding:4px;white-space:nowrap;font-size:13px;background:#191610e8;color:#fff6e5;font-weight:550;border-radius:24px;border:1px solid #fff3}
+#quality button{font:inherit;min-width:0;padding:8px 11px;background:none;border:0;color:inherit;backdrop-filter:none}
+#quality button[aria-pressed=true]{background:#f5e8ce;color:#21150a}
+#quality button:disabled{opacity:.62;cursor:progress}
+#quality #fps{font-size:11px;color:#d7cdb9;padding-inline:9px}
+#quality #fps[aria-pressed=true]{background:#c5dab1;color:#182014}
+#meter{position:fixed;left:50%;top:27%;transform:translateX(-50%);font:12px ui-monospace,monospace;background:#15100dd9;padding:5px 9px;border-radius:6px;pointer-events:none;white-space:nowrap}
 button:focus-visible{outline:2px solid white;outline-offset:3px}
-@media(max-width:720px){
+@media(max-width:825px){
   nav{top:calc(max(12px,env(safe-area-inset-top)) + 48px);right:8px;left:8px;justify-content:center;flex-wrap:wrap}
   #quality{top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%)}
 }
+@media(max-width:350px){#quality button{padding:8px 6px}}
 @media(max-height:460px){#hint{display:none}#plate span{top:auto;bottom:53px}}
 </style>
 <canvas id="scene"></canvas>
-<button id="quality" role="switch" aria-checked="false" aria-label="Modo Light" aria-keyshortcuts="L" disabled><span>Máx. 4K</span><span>Light</span></button>
+<div id="quality" role="group" aria-label="Qualidade">
+<button id="light" aria-keyshortcuts="1" disabled>Light</button>
+<button id="medium" aria-keyshortcuts="2" disabled>Medium</button>
+<button id="maximum" aria-keyshortcuts="3" disabled>Maximum</button>
+<button id="fps" aria-pressed="false" aria-keyshortcuts="P" title="Resolução e fotogramas por segundo em movimento">FPS</button>
+</div>
+<output id="meter" hidden></output>
 <nav><button id="compare" hidden>Comparar</button><button id="bake" aria-pressed="false" title="Isolar a luz difusa do Blender">Só bake</button><button id="tour">▶ Percurso</button><button id="reset" aria-label="Recomeçar">↺</button><button id="full" aria-label="Ecrã inteiro">⛶</button></nav>
 <section id="study" hidden aria-label="Comparação com Cycles">
 <div id="plate"><img id="reference" alt="Render do Blender"><div id="split"></div>

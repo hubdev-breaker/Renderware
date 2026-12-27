@@ -2,7 +2,7 @@ from pathlib import Path
 import base64,json
 from PIL import Image
 import numpy as np
-from shader import compile_shader
+from shader import compile_shader,profiles
 out=Path('out')
 def data(f,prefix=''):
     return prefix+base64.b64encode((out/f).read_bytes()).decode('ascii')
@@ -28,8 +28,8 @@ for name in ('hall','room','chair','handle','threshold','window'):
     path=out/(name+'-cycles.png')
     if path.exists() and path.stat().st_mtime>=cutoff:
         refs[name]=data(path.name,'data:image/png;base64,')
-assets=dict(poses=shots,refs=refs,lut=data('view.png','data:image/png;base64,'),vs=Path('room.vert').read_text(),fs=compile_shader(),distance=data('distance.png','data:image/png;base64,'),field=data('field.png','data:image/png;base64,'),sun=data('sun.png','data:image/png;base64,'),sunSmall=data('sun-2k.png','data:image/png;base64,'),mapSmall=data('light-2k.png','data:image/png;base64,'),grid=json.loads((out/'volume.json').read_text())['dim'],mesh=data('mesh'),index=data('index'),map=data('light.png','data:image/png;base64,'),tiles=[data('t%d.jpg'%i,'data:image/jpeg;base64,') for i in range(7)])
-(out/'compiled.frag').write_text(assets['fs'])
+assets=dict(poses=shots,refs=refs,lut=data('view.png','data:image/png;base64,'),vs=Path('room.vert').read_text(),profiles=profiles,fs={k:compile_shader(k) for k in profiles},distance=data('distance.png','data:image/png;base64,'),field=data('field.png','data:image/png;base64,'),sun=data('sun.png','data:image/png;base64,'),sunSmall=data('sun-2k.png','data:image/png;base64,'),mapSmall=data('light-2k.png','data:image/png;base64,'),grid=json.loads((out/'volume.json').read_text())['dim'],mesh=data('mesh'),index=data('index'),map=data('light.png','data:image/png;base64,'),tiles=[data('t%d.jpg'%i,'data:image/jpeg;base64,') for i in range(7)])
+for name,code in assets['fs'].items():(out/(name+'.frag')).write_text(code)
 html=Path('player.html').read_text()
 for name,code in [('MOTION',Path('motion.js').read_text()),('RUNTIME',Path('runtime.js').read_text()),('ASSETS',json.dumps(assets))]:
     html=html.replace('__'+name+'__',code)
