@@ -4,7 +4,9 @@ from shader import compile_shader
 from pathlib import Path
 from math import sin,cos
 from PIL import Image
-import numpy as np,os
+import numpy as np,os,json
+light=os.getenv("PROFILE","max")=="light"
+suffix="-2k" if light else ""
 os.environ['EGL_PLATFORM']='surfaceless'
 egl=CDLL('libEGL.so.1'); gl=CDLL('libGLESv2.so.2')
 ptr=c_void_p
@@ -31,6 +33,7 @@ for file,kind in [('room.vert',35633),('room.frag',35632)]:
     gl.glAttachShader(prog,s)
 gl.glLinkProgram(prog);gl.glGetProgramiv(prog,35714,byref(ok));assert ok.value
 gl.glUseProgram(prog)
+gl.glPixelStorei(3317,1)
 def uniform(k):return gl.glGetUniformLocation(prog,k.encode())
 for i,(target,name) in enumerate([(34962,'mesh'),(34963,'index')]):
     buf=c_uint();gl.glGenBuffers(1,byref(buf));gl.glBindBuffer(target,buf)
@@ -45,18 +48,35 @@ for i,(target,name) in enumerate([(3553,'light'),(35866,'grain')]):
         images=b''.join(Image.open('out/t%d.jpg'%j).convert('RGB').tobytes() for j in range(7))
         gl.glTexImage3D(target,0,32849,1024,1024,7,0,6407,5121,images)
         gl.glGenerateMipmap(target)
-    else:gl.glTexImage2D(target,0,32849,4096,4096,0,6407,5121,Image.open('out/light.png').tobytes())
+    else:
+        image=Image.open('out/light'+suffix+'.png')
+        gl.glTexImage2D(target,0,32849,*image.size,0,6407,5121,image.tobytes())
     gl.glTexParameteri(target,10241,9987 if i else 9729)
 gl.glActiveTexture(33986);t=c_uint();gl.glGenTextures(1,byref(t));gl.glBindTexture(3553,t)
 gl.glUniform1i(uniform('viewLut'),2)
 gl.glTexImage2D(3553,0,32849,2304,48,0,6407,5121,Image.open('out/view.png').convert('RGB').tobytes())
 gl.glTexParameteri(3553,10241,9729);gl.glTexParameteri(3553,10242,33071)
-for i,key,file in [(3,'environmentMap','field.png'),(4,'shadowDepth','shadow.png'),(5,'distances','distance.png')]:
-    gl.glActiveTexture(33984+i);t=c_uint();gl.glGenTextures(1,byref(t));gl.glBindTexture(3553,t)
-    im=Image.open('out/'+file).convert('RGB')
+for i,key,file in [(3,'environmentMap','field.png'),(4,'sunVisibility','sun'+suffix+'.png'),(5,'distances','distance.png')]:
+    target=32879 if i==5 else 3553
+    gl.glActiveTexture(33984+i);t=c_uint();gl.glGenTextures(1,byref(t));gl.glBindTexture(target,t)
+    im=Image.open('out/'+file)
     gl.glUniform1i(uniform(key),i)
-    gl.glTexImage2D(3553,0,32849,*im.size,0,6407,5121,im.tobytes())
-    for prop,value in [(10241,9729),(10242,33071),(10243,33071)]:gl.glTexParameteri(3553,prop,value)
+    if i==5:
+        X,Y,Z=json.loads(Path('out/volume.json').read_text())['dim']
+        # Exercise the same R8-to-volume copies as WebGL 2.
+        stage=c_uint();fb=c_uint()
+        gl.glGenTextures(1,byref(stage));gl.glBindTexture(3553,stage)
+        gl.glTexImage2D(3553,0,33321,*im.size,0,6403,5121,im.tobytes())
+        gl.glGenFramebuffers(1,byref(fb));gl.glBindFramebuffer(36160,fb)
+        gl.glFramebufferTexture2D(36160,36064,3553,stage,0)
+        assert gl.glCheckFramebufferStatus(36160)==36053
+        gl.glTexStorage3D(target,1,33321,X,Y,Z)
+        for k in range(Z):gl.glCopyTexSubImage3D(target,0,0,0,k,(k%8)*X,(k//8)*Y,X,Y)
+        gl.glBindFramebuffer(36160,0);gl.glDeleteFramebuffers(1,byref(fb));gl.glDeleteTextures(1,byref(stage))
+        assert gl.glGetError()==0
+        gl.glTexParameteri(target,32882,33071)
+    else:gl.glTexImage2D(target,0,32849 if i==3 else 33321,*im.size,0,6407 if i==3 else 6403,5121,im.tobytes())
+    for prop,value in [(10241,9729),(10242,33071),(10243,33071)]:gl.glTexParameteri(target,prop,value)
 gl.glEnable(2929);gl.glViewport(0,0,W,H)
 def view(name,x,y,z,a,b,*optics):
     F,cx,cy=optics or (916.48,768,512)
@@ -76,6 +96,7 @@ def view(name,x,y,z,a,b,*optics):
     if name.startswith('scan'):return holes
     assert holes==0, name
     if name=="motion":return np.array(img,dtype="f")
+    if light:name+='-light'
     if not name.endswith(('-diffuse','-noField')):img.save('out/'+name+'.jpg',quality=95)
     img.save('out/'+name+'-web.png')
 import json,sys
@@ -116,5 +137,5 @@ for x,y,z,a,b,*_ in views.values():
     reproj.append(float(np.abs(q[:,:-offset]-r[:,offset:]).mean()))
 assert max(reproj)<.25
 results=dict(uncovered_320= int(holes),round_trip_exact=len(samples),overlap_shift_mae=reproj)
-Path('out/stability.json').write_text(json.dumps(results,indent=2))
+Path('out/stability'+suffix+'.json').write_text(json.dumps(results,indent=2))
 print('Identical round trip',len(frames),'worst overlap MAE',max(reproj))

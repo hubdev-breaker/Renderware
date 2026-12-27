@@ -1,86 +1,90 @@
-# Renderware · Casa 3.5
+# Renderware · Casa 3.6
 
-Dois espaços ligados por uma porta aberta. O visualizador deixa andar livremente, rodar a câmara e comparar seis enquadramentos com o Blender, sem ligação à internet.
+Abre **Casa.html** num navegador com WebGL 2. O ficheiro funciona offline e contém a cena, os dois modos e seis imagens de referência do Blender Cycles.
 
-## Ver a diferença
+## Qualidade
 
-Extrai o ZIP e abre **Casa.html**. Na versão do repositório, abre **player/index.html** e mantém junto dele os quatro ficheiros JavaScript. O navegador precisa de WebGL 2 e texturas de 4096 px.
+Usa o seletor **Máx. 4K / Light** no topo ou prime **L**. A troca mantém a câmara, o percurso e o divisor do comparador. O visualizador começa em Light quando o dispositivo assinala um ponteiro principal de baixa precisão, como um ecrã tátil. Nos restantes dispositivos começa em Máx. Guarda a escolha no navegador quando o armazenamento local está disponível.
 
-1. Toca em **Comparar** e escolhe **Corredor**, **Sala**, **Poltrona**, **Puxador**, **Entrada** ou **Janela**.
-2. Arrasta o divisor. À esquerda está o PNG do Cycles. À direita, o navegador desenha a malha em tempo real. As duas vistas usam posição, rotação, lente e descentramento idênticos. A comparação fixa a câmara a 3∶2 e ativa os reflexos do visualizador.
-3. Toca em **Sair** para andar a partir dessa posição. O campo de visão alarga-se ao iniciar o movimento.
-
-Para andar, usa WASD ou o comando tátil. Arrasta para olhar. Q e E ou as setas laterais alteram a altura. T inicia ou interrompe o percurso. R volta ao corredor. **Só bake** isola a luz difusa. Os PNG de comparação ficam numa camada separada e nunca são usados para iluminar ou texturizar a cena.
-
-## Cycles à esquerda e tempo real à direita
-
-[Corredor em tamanho completo](preview/hall-cycles-pair.jpg)
-
-![Corredor, render e tempo real](preview/hall-cycles-pair.jpg)
-
-[Sala em tamanho completo](preview/room-cycles-pair.jpg)
-
-![Sala, render e tempo real](preview/room-cycles-pair.jpg)
-
-[Pormenor da poltrona](preview/chair-cycles-pair.jpg) · [Puxador](preview/handle-cycles-pair.jpg) · [Entrada](preview/threshold-cycles-pair.jpg) · [Janela](preview/window-cycles-pair.jpg)
-
-## Fase 1 · Cena e render de referência
-
-A porta fica aberta. Retirámos as 92 tachas da poltrona, mantivemos o debrum de couro e ajustámos a forma do assento. Reduzimos o granulado das texturas de reboco, pedra e tapete. O [ficheiro do Blender](assets/Casa.blend) inclui as imagens, as duas câmaras principais e [15 malhas](geometry.json) com 177 484 triângulos.
-
-[Comparação de enquadramento](framing.json) com limites aproximados marcados à mão nas referências de 1536 × 1024. O maior desvio entre os quatro lados é de 4 px na poltrona, 1 px no quadro da sala e 6 px no portal. O conjunto do vaso e ramos do corredor ainda difere até 33 px. Estes valores medem a composição. A luz, o desgaste e os materiais precisam de avaliação visual.
-
-O Cycles calcula pelo menos 16 amostras e até 56 nas vistas gerais ou 40 nas restantes. Guardamos os passes lineares em EXR. O [filtro multiescala](resolve.cpp) trata separadamente a luz difusa e o brilho residual, com orientação pela profundidade, normais e cor do material. Recompomos a imagem antes de aplicar AgX. O Blender usado aqui não inclui OpenImageDenoise. F12 sozinho produz o render bruto. Para repetir o processamento completo, usa os comandos abaixo.
-
-[Detalhe de alta frequência em dois recortes de parede](noise.json), medido por RMS de diferenças locais em luminância de 8 bits. No corredor passou de 7,04 para 0,48 e na sala de 8,75 para 0,59. Esta medida também responde à textura da parede.
-
-## Fase 2 · Transferência para tempo real
-
-- A exportação mantém as posições, normais, cores e duas camadas UV das malhas avaliadas. O [extrator](extract.py) lê os parâmetros dos materiais e das luzes no Blender.
-- O bake de luz difusa direta e indireta usa 24 amostras num atlas de 4096 × 4096. A geometria determina a posição das 13 sondas de reflexão. Cada uma regista as superfícies visíveis em 192 × 96 direções. A luz e os materiais das superfícies alimentam seis níveis de rugosidade GGX.
-- O [shader](room.frag) interpola as sondas com correção de paralaxe, estima a oclusão local a partir da distância à geometria e calcula o brilho do sol com um mapa de sombras. A transformação de cor usa uma tabela AgX exportada do Blender. As câmaras de validação e os renders de referência ficam fora desse cálculo.
-
-## Comparação técnica
-
-Erro absoluto médio por canal RGB entre o Cycles filtrado e o resultado em tempo real, de 0 a 255. Quanto menor, melhor. Medição em 1080 × 720 antes de comprimir os JPEG, sem realinhamento ou correção de exposição. As duas colunas usam a mesma cena 3.5. Ao desligar as sondas mantemos a luz difusa e o brilho solar. As vistas de entrada e janela ficaram reservadas para verificar o resultado após o ajuste das quatro primeiras.
-
-| Vista | Sem sondas | Com sondas |
+| Recurso | Máx. 4K | Light |
 |---|---:|---:|
-| Corredor | 10,71 | 7,18 |
-| Sala | 7,85 | 6,04 |
-| Poltrona | 6,17 | 5,09 |
-| Puxador | 8,13 | 4,84 |
-| Média das quatro vistas | 8,22 | 5,79 |
-| Entrada · reservada | 9,21 | 5,28 |
-| Janela · reservada | 6,69 | 5,66 |
-| Média das duas vistas reservadas | 7,95 | 5,47 |
-| Média global | 8,13 | 5,68 |
+| Atlas de luz e visibilidade solar | 4096 × 4096 | 2048 × 2048 |
+| Teto da imagem interna | 8,29 MP | 1,05 MP |
+| Limite da escala de píxeis | 3× | 1,5× |
+| Triângulos | 177 484 | 177 484 |
+| Sondas de reflexão | 13 | 13 |
+| Materiais | 10 | 10 |
 
-O teste separado de luz difusa teve erro médio de 2,05 em 12 vistas. Usa o mesmo atlas no Blender e no visualizador. Ainda se veem diferenças no brilho do couro, nos contornos das lajes e nas folhas da oliveira.
+A resolução interna respeita a janela, a densidade do ecrã e os limites da GPU. A 3.5 já usava luz em 4096 × 4096, com teto de 2,9 MP para a imagem e um mapa de profundidade solar de 1024 × 1024. Os dois atlas do Light usam 75% menos texels que os do Máx. Essa redução aplica-se apenas a esses mapas. Os dois conjuntos ficam comprimidos no mesmo HTML. Durante a troca, a GPU mantém o par anterior até validar o novo e depois liberta o anterior.
 
-[Resultados](comparison.json) · [Câmaras](views.json) · [Estabilidade](stability.json)
+## Explorar a casa
 
-O teste gráfico correu em Mesa OpenGL ES 3 com os shaders e dados da build. Nas 320 vistas de cobertura não se detetaram aberturas para o fundo. Os 36 fotogramas do percurso de ida coincidiram com os do regresso nas mesmas poses. Os testes de teclado, toque e interface usam eventos simulados. Falta medir compatibilidade e desempenho num dispositivo Android real.
+- Usa WASD ou o comando tátil para andar. Arrasta para olhar. Q e E ou os botões ↑ e ↓ alteram a altura.
+- T inicia ou interrompe o percurso. R volta ao corredor. **Só bake** isola a luz difusa.
+- Em **Comparar**, escolhe uma das seis câmaras e arrasta o divisor. À esquerda está o Cycles e à direita o desenho em tempo real. As duas câmaras usam o mesmo enquadramento 3∶2. A comparação ativa reflexos. Ao sair, a definição anterior é reposta.
 
-## Reprodução
+Os PNG de referência ficam numa camada independente. A compilação da iluminação e os shaders não usam essas imagens.
 
-Em Linux usa Git, Blender 4.3.2 com Cycles, GNU Make, g++ com C++17 e OpenMP, Python 3 com NumPy, SciPy e Pillow, Node.js e Mesa com EGL e GLES 3. A partir de um clone Git, para recalcular a luz, criar o visualizador, gerar as seis referências, executar os testes e construir os dois ZIP, corre na raiz do repositório
+## Alterações da 3.6
 
-```sh
-make release
-```
+- O compilador lança raios contra os objetos que projetam sombras. Amostra o centro e a periferia do disco solar. Quando deteta cobertura parcial, integra 64 direções. Guarda a visibilidade nas coordenadas de iluminação das superfícies.
+- A visibilidade orienta o filtro da luz difusa onde existe correlação local com o bake. O brilho direto do sol usa a mesma visibilidade. O Light reduz a luz em espaço linear com a margem das ilhas UV.
+- O compilador integra as nove rugosidades distintas das superfícies refletoras. Cada sonda ativa passa de duas leituras para uma. O shader aplica uma aproximação analítica da resposta GGX (Lazarov) e mantém a correção de paralaxe. O volume de oclusão R8 usa interpolação trilinear da GPU.
+- A poltrona conserva a contagem de triângulos. Os contornos são amostrados por comprimento de arco e a rugosidade do couro passou de 0,325 para 0,395. O Blender recalculou o bake a 24 amostras e as seis referências.
+- Quando a câmara está parada, sem alterações no desenho, o visualizador deixa de emitir chamadas de desenho da cena. Mantém a leitura dos controlos.
 
-Para uma execução por etapas, usa `make` e depois `make references`. Os resultados ficam em `out/`. Para gerar apenas o ZIP portátil, executa `python3 package.py --player` depois de gerar o HTML. A opção `make master` usa também ImageMagick para reconstruir a cena procedural a partir dos scripts e de [surfaces.png](source/surfaces.png). Nesse caso usa `make release BLEND=out/Casa.blend`.
+## Desempenho
 
-Para reconstruir o HTML com a iluminação já calculada e sem os PNG de comparação, usa
+| Versão | Resolução medida | Mediana por fotograma | Redução face à 3.5 |
+|---|---:|---:|---:|
+| 3.5 | 1920 × 1080 | 362,34 ms | — |
+| 3.6 Máx. | 1920 × 1080 | 303,93 ms | 16,1% |
+| 3.6 Light | 1365 × 768 | 168,52 ms | 53,5% |
+
+Medição em Mesa OpenGL ES 3 por software (llvmpipe), sem MSAA, interface, apresentação ou leitura de imagem. Três vistas de aquecimento e duas passagens pelas mesmas 12 poses com sincronização após cada desenho. A comparação simula uma janela Full HD à escala 1×. A vantagem do Light inclui a redução de resolução. O tempo absoluto depende do equipamento e estes dados não medem FPS em Android. Consulta [as amostras](performance.json).
+
+## Comparação com o Cycles
+
+Erro absoluto médio por canal RGB em 1080 × 720, de 0 a 255. Menor é melhor. Para isolar o efeito dos atlas, o teste fixa a mesma resolução nos dois modos. Cada versão usa o render da sua própria cena. As imagens da 3.6 foram geradas novamente após as alterações à poltrona.
+
+| Vista | 3.5 | 3.6 Máx. | 3.6 Light |
+|---|---:|---:|---:|
+| [Corredor](preview/hall-cycles-pair.jpg) | 7,185 | 6,870 | 6,892 |
+| [Sala](preview/room-cycles-pair.jpg) | 6,043 | 5,905 | 6,009 |
+| [Poltrona](preview/chair-cycles-pair.jpg) | 5,090 | 4,892 | 5,055 |
+| [Puxador](preview/handle-cycles-pair.jpg) | 4,839 | 5,275 | 5,365 |
+| [Entrada](preview/threshold-cycles-pair.jpg) | 5,275 | 5,047 | 5,017 |
+| [Janela](preview/window-cycles-pair.jpg) | 5,658 | 5,389 | 5,477 |
+| **Média** | **5,682** | **5,563** | **5,636** |
+
+A vista do puxador continua a precisar de trabalho. O erro aumentou nos dois modos. O recorte da mesa é mais sensível à resolução do atlas de luz. Persistem diferenças nos reflexos, nas folhas e nas juntas das lajes. [Métricas individuais e recortes](comparison.json) · [Ruído local](noise.json) · [Enquadramento](framing.json).
+
+Em cada perfil, as 320 vistas de cobertura não mostraram aberturas para o fundo. As 36 posições repetidas no percurso de volta produziram a mesma imagem. [Estabilidade Máx.](stability.json) · [Estabilidade Light](stability-2k.json).
+
+O teste de GL usa os shaders compilados e os dados da cena em Mesa. O teste da interface usa um DOM e eventos simulados em Node.js. Verifica a troca de qualidade, a libertação das texturas, a recuperação perante uma falha de carregamento, o comparador, o toque, o teclado, o percurso e 50 000 passos de colisão. Falta validar num navegador com GPU e num Android físico.
+
+## Reproduzir
+
+A cena requer WebGL 2 com texturas 2D de 4096 px e volume 3D de 140 × 376 × 72. A iluminação, a porta e o fundo exterior são estáticos. O compilador pressupõe as camadas UV Atlas e Detail, ilhas retangulares com margem de dois texels, materiais com rugosidade constante, um sol e luzes de área retangulares. Alterar a geometria exige rever o bake e as colisões.
+
+Para reconstruir o HTML no diretório extraído, usa Blender 4.3.2, Make, Python 3, NumPy e Pillow. Os dois atlas Light são derivados dos ficheiros em alta resolução. O comando de cópia das referências é apenas para a cena incluída e sem alterações.
 
 ```sh
 mkdir -p out
 blender -b assets/Casa.blend --python-exit-code 1 -P export.py
 cp assets/*.png assets/*.json out/
+cp comparisons/*-cycles.png out/
 make web
+node test.cjs
 ```
 
-## Limites
+Para repetir toda a compilação, instala também SciPy, g++ com C++17 e OpenMP, Mesa EGL e GLES 3, Node.js e Git. O pacote inclui o histórico em Renderware.bundle. Para refazer todos os resultados, incluindo o ZIP, a partir do diretório extraído, executa
 
-Esta versão suporta os materiais Principled e de emissão preparados para a casa, as camadas UV Atlas e Detail, cores Base, índices de material e sete texturas. O filtro do atlas pressupõe ilhas retangulares com margem. As sondas usam caixas alinhadas com os eixos, um sol e luzes de área retangulares. O modelo de reflexos é aproximado. A porta e a iluminação são estáticas e o jardim é um fundo. Mudar a geometria pode exigir rever colisões e UV e repetir o bake. A navegação livre é em primeira pessoa.
+```sh
+git clone Renderware.bundle casa-src
+cp -r assets casa-src/
+cd casa-src
+make release
+```
+
+A reconstrução procedural do ficheiro Blender usa também ImageMagick. Executa `make master` e depois `make release BLEND=out/Casa.blend`. Com a cena já compilada, executa `PROFILE=max python3 bench.py` e `PROFILE=light python3 bench.py` para repetir as medições da 3.6. Para a linha de base, copia o mesmo script para o diretório preparado da 3.5 e usa `PROFILE=3.5 python3 bench.py`. Os resultados gerados ficam em `out/`.

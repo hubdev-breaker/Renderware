@@ -6,7 +6,7 @@ def verify(path):
     with zipfile.ZipFile(path) as z:
         assert z.testzip() is None and z.read('Casa.html')==(out/'Casa.html').read_bytes()
     print(path.name,path.stat().st_size,hashlib.sha256(path.read_bytes()).hexdigest())
-player=out/'Casa_3.5.zip'
+player=out/'Casa_3.6.zip'
 with zipfile.ZipFile(player,'w',zipfile.ZIP_DEFLATED,6) as z:
     z.write(out/'Casa.html','Casa.html')
 verify(player)
@@ -14,12 +14,12 @@ if '--player' in sys.argv:sys.exit()
 bundle=out/'Renderware.bundle'
 sp.run(['git','bundle','create',str(bundle),'--all'],check=True)
 sp.run(['git','bundle','verify',str(bundle)],check=True)
-file=out/'Renderware_3.5.zip'
+file=out/'Renderware_3.6.zip'
 with zipfile.ZipFile(file,'w',zipfile.ZIP_DEFLATED,6) as z:
-    for name in ['Casa.html','Renderware.bundle','comparison.json','geometry.json','framing.json','stability.json','noise.json']:
+    for name in ['Casa.html','Renderware.bundle','comparison.json','geometry.json','framing.json','stability.json','stability-2k.json','noise.json']:
         z.write(out/name,name)
     z.write(out/'Casa.blend' if (out/'Casa.blend').exists() else 'assets/Casa.blend','assets/Casa.blend')
-    for name in ['light.png','field.png','shadow.png','distance.png','volume.json','lighting.json']:
+    for name in ['light.png','field.png','sun.png','distance.png','volume.json','lighting.json']:
         z.write(out/name,'assets/'+name)
     for path in sorted(out.glob('*-cycles.png')):
         z.write(path,'comparisons/'+path.name)

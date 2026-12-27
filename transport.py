@@ -22,6 +22,7 @@ pix=np.rint(verts[:,6:8]*N-.5).astype('i')
 lo=np.full((count,2),N);hi=np.zeros_like(lo)
 np.minimum.at(lo,labels,pix);np.maximum.at(hi,labels,pix)
 encoded=np.zeros((N,N,3),np.uint8)
+sun=np.asarray(Image.open(out/'sun.png'))
 # Polar UV rows converge to one physical vertex. Pool only valid samples
 # near those poles instead of stretching black degenerate triangles across a cap.
 
@@ -60,6 +61,21 @@ for i,((x,y),(a,b)) in enumerate(zip(lo,hi)):
         # Retain the sun boundary, even when the neighbour is dark.
         mask=blur(slope,.87)
         raw=estimate+mask*(blur(clean,.49)-estimate)
+        # Reconstruct solar transitions using the same disc visibility as
+        # specular. Regress only where Cycles and visibility agree locally.
+        # Constant visibility leaves indirect/contact shadows untouched.
+        guide=sun[y:b+1,x:a+1]
+        if min(w,h)>=4 and np.ptp(guide)>0:
+            g=guide[:,:,None].astype('f')/255.
+            mean=blur(g,1.65)
+            var=np.maximum(0,blur(g*g,1.65)-mean*mean)
+            avg=blur(raw,1.65)
+            cov=blur(raw*g,1.65)-avg*mean
+            response=np.clip(cov/(var+.0006),0.,9.)
+            variance=np.maximum(0,blur(raw*raw,1.65)-avg*avg)
+            agree=(np.maximum(cov,0.)**2/((var+.0006)*(variance+.003))).mean(2,keepdims=True)
+            weight=np.clip((agree-.35)*1.6,0.,.90)
+            raw+=weight*(avg+response*(g-mean)-raw)
     # Avoid pinholes at UV poles where collapsed triangles have zero area.
     if min(w,h)>3:
         for i,j in [(0,1),(-1,-2)]:

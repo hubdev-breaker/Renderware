@@ -47,18 +47,3 @@ extern "C" void prefilter(int w,int h,int count,V* dirs,V* radiance,int levels,f
    }
  }
 }
-// Orthographic solar depth map. All visible shadow casters participate.
-extern "C" void raster(int w,int n,V* tris,float* z){
- for(int i=0;i<n;i++,tris+=3){
-  V a=tris[0],b=tris[1],c=tris[2];
-  int x0=max(0,int(min({a.x,b.x,c.x}))),x1=min(w-1,int(max({a.x,b.x,c.x})));
-  int y0=max(0,int(min({a.y,b.y,c.y}))),y1=min(w-1,int(max({a.y,b.y,c.y})));
-  float det=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
-  if(abs(det)<1e-8f)continue;
-  for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){
-    float X=x+.5f-a.x,Y=y+.5f-a.y;
-    float u=(X*(c.y-a.y)-Y*(c.x-a.x))/det,v=((b.x-a.x)*Y-(b.y-a.y)*X)/det;
-    if(u>=0&&v>=0&&u+v<=1)z[y*w+x]=max(z[y*w+x],a.z+u*(b.z-a.z)+v*(c.z-a.z));
-  }
- }
-}

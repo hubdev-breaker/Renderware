@@ -11,12 +11,12 @@ def compile_shader():
         return 'const vec%d %s[%d]=vec%d[]('%(len(values[0]),name,len(values),len(values[0]))+','.join(map(val,values))+');'
     p=f['probes'];m=f['materials']
     defs=['const int count=%d;'%len(p),
+        'const float bands[%d]=float[]('%len(m)+','.join(val(q['band']) for q in m)+');',
         table('origin',[q['p'] for q in p]),table('lower',[q['lo'] for q in p]),table('upper',[q['hi'] for q in p]),
         table('mapData',[[q[k] for k in ('tile','gain','offset','gamma')] for q in m]),
-        table('surface',[[q[k] for k in ('rough','F0','height','emit')] for q in m]),
-        table('projection',f['shadow'])]
+        table('surface',[[q[k] for k in ('rough','F0','height','emit')] for q in m])]
     for key,v in [('voxel',volume['cell']),('gridOrigin',volume['lo']),('gridDim',volume['dim']),('sunL',f['sun']['L']),('sunEnergy',f['sun']['energy']),
                   ('res',[f['width'],f['height']]),('levels',f['levels']),('encoding',f['logRange']),
-                  ('bias',f['bias']),('sunRadius',f['sun']['angle']*.5)]:
+                  ('sunRadius',f['sun']['angle']*.5)]:
         defs.append('const %s %s=%s;'%('vec%d'%len(v) if isinstance(v,list) else 'float',key,val(v)))
     return Path('room.frag').read_text().replace('// SCENE_DATA','\n'.join(defs))

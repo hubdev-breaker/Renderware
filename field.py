@@ -9,21 +9,6 @@ lib=C.CDLL(str(root/'radiance.so'))
 V=np.fromfile(root/'mesh','<f4').reshape(-1,14)
 F=np.fromfile(root/'index','<u4').reshape(-1,3)
 cast=np.fromfile(root/'casters','u1').astype(bool)
-def unit(x):return x/np.linalg.norm(x)
-L=unit(np.array(scene['sun']['L']))
-axes=np.eye(3)
-X=unit(np.cross(L,axes[np.argmin(abs(L))]));Y=np.cross(L,X)
-mat=np.array([X,Y,L]);q=V[:,:3]@mat.T
-a,b=q.min(0)-.04,q.max(0)+.04
-S=1024
-tris=np.ascontiguousarray(((q-a)/(b-a)*[S,S,1])[F[cast]],'f')
-z=np.zeros((S,S),'f')
-lib.raster.restype=None
-lib.raster(S,len(tris),C.c_void_p(tris.ctypes.data),C.c_void_p(z.ctypes.data))
-shadow=np.rint(z*65535).astype('u2')
-Image.fromarray(np.stack([shadow>>8,shadow&255,np.zeros_like(shadow)],axis=-1).astype('u1')).save(root/'shadow.png')
-scene['shadow']=np.c_[mat/(b-a)[:,None],-a/(b-a)].tolist()
-scene['bias']=float(np.linalg.norm((b-a)[:2])/S/(b-a)[2])
 # Reconstruct the surface hit using the exported loop attributes.
 hits=np.load(root/'hits.npz')
 dirs=hits['directions'];D=hits['distance'];ids=hits['ids']
@@ -60,8 +45,12 @@ for light in scene['area']:
         t=np.array(light[axis]);take&=np.abs(dot(q,t))<=dot(t,t)
     radiance[take]+=light['radiance']
 # Tabulate GGX reflection integrals in a single atlas, padding azimuth for wrapping.
-levels=6
-rough=np.linspace(0,1,levels,dtype='f')
+# The exported surfaces have constant roughness. Integrate each actual
+# GGX lobe once to avoid an approximation and a second sample per probe.
+rough=np.unique(np.array([m['rough'] for m in M if not m['emit']],dtype='f'))
+levels=len(rough)
+assert levels*(w+2)<=4096
+for m in M:m['band']=0 if m['emit'] else int(np.searchsorted(rough,np.float32(m['rough'])))
 R=np.ascontiguousarray(radiance.transpose(1,0,2),'f')
 assert len(probes)<=24 and np.isfinite(R).all()
 filtered=np.empty((len(probes),levels,h,w,3),'f')

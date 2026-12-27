@@ -9,7 +9,8 @@ layout(location=4) in vec4 tint;
 uniform vec3 eye,R,U,F;
 uniform vec2 scale,shift;
 out vec3 P,N,albedo;
-out vec2 uv,lm;
+out vec2 uv;
+centroid out vec2 lm;
 flat out int k;
 void main(){
   vec3 d=pos-eye;

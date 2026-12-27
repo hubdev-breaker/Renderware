@@ -71,15 +71,22 @@ def rod(a,b,r,m,n=8):
     patch([a+ring,b+ring],m,density=60)
 def lathe(x,y,z,profile,m,n=28):
     patch([[(x+r*cos(t),y+r*sin(t),z+h) for t in np.linspace(0,2*pi,n+1)] for h,r in profile],m,density=104)
+def contour(half_a,half_b,k,count,lo=0,hi=2*pi):
+    # Arc length sampling prevents a single triangle from spanning the seat centre.
+    t=np.linspace(lo,hi,2049)
+    def power(x):return np.sign(x)*abs(x)**k
+    coords=np.stack((half_a*power(np.cos(t)),half_b*power(np.sin(t))))
+    arc=np.r_[0,np.cumsum(np.linalg.norm(np.diff(coords),axis=0))]
+    return np.stack([np.interp(np.linspace(0,arc[-1],count),arc,c) for c in coords],axis=1)
 def cushion(x,y,z,w,l,h,m,k=.4,tilt=0):
-    def pw(x):return math.copysign(abs(x)**k,x)
-    def point(a,t):
-        X=w*.5*pw(cos(a))*pw(cos(t))
-        Y=l*.5*pw(sin(a))*pw(cos(t))
-        Z=h*.5*pw(sin(t))
-        return (x+X,y+Y*cos(tilt)-Z*sin(tilt),z+Z*cos(tilt)+Y*sin(tilt))
-    points=np.array([[point(a,t) for a in np.linspace(0,2*pi,65)] for t in np.linspace(-pi/2,pi/2,33)])
     if group=='Poltrona' and m[3]==3:
+        ring=contour(w/2,l/2,k,65)
+        section=contour(max(w,l)/2,h/2,k,33,-pi/2,pi/2)
+        ring[-1]=ring[0]
+        section[[0,-1],0]=0
+        X,Y=np.moveaxis(ring[None,:,:]*(section[:,None,:1]*2/max(w,l)),-1,0)
+        Z=section[:,1:2]
+        points=np.stack([x+X,y+Y*cos(tilt)-Z*sin(tilt),z+Z*cos(tilt)+Y*sin(tilt)],-1)
         if abs(w-.221)<.0001:
             # Terminate the roll inside the padded end piece.
             points[:,:,1]+=np.clip((-.39-points[:,:,1])*.16,0,.012)
@@ -90,13 +97,21 @@ def cushion(x,y,z,w,l,h,m,k=.4,tilt=0):
                 mask=np.exp(-np.maximum(Y+.105,0)*30)
                 points[:,:,1]+=mask*(.017*np.exp(-(X/.015)**2)+.014*np.exp(-((Z+.19)/.09)**2)+.005*np.cos(X*53+Z*3)*np.exp(-((Z+.23)/.125)**2))
             else:
-                points[:,:,2]-=.026*np.exp(-9*(X**2+Y**2))*np.clip(Z*20,0,1)
+                points[:,:,2]-=.021*np.exp(-19*(X**2+Y**2))*np.clip(Z*20,0,1)
                 fold=np.exp(-((Y+.292)/.052)**2)*np.clip(Z*28,0,1)
                 points[:,:,2]+=fold*(.0035*np.sin(66*X+.9*np.sin(Y*28))+.0018*np.sin(118*X+18*Y))
             points[:,:,0]+=.002*np.sin(90*Y+61*Z)*np.sin(28*Y+43*X)
         # A local planar UV basis per face prevents pinching at the seat poles.
+        patch(points,m,density=148)
+    else:
+        def pw(x):return math.copysign(abs(x)**k,x)
+        def point(a,t):
+            X=w*.5*pw(cos(a))*pw(cos(t))
+            Y=l*.5*pw(sin(a))*pw(cos(t))
+            Z=h*.5*pw(sin(t))
+            return (x+X,y+Y*cos(tilt)-Z*sin(tilt),z+Z*cos(tilt)+Y*sin(tilt))
+        points=np.array([[point(a,t) for a in np.linspace(0,2*pi,65)] for t in np.linspace(-pi/2,pi/2,33)])
         patch(points,m,density=115)
-    else:patch(points,m,density=115)
 def border(cx,y,z,w,h,profile):
     # Closed, bevelled mitres for frames, raised panels and mouldings
     for (a,d,m),(b,e,_) in zip(profile,profile[1:]):
@@ -351,23 +366,18 @@ cushion(0,.308,.648,.942,.289,.822,skin,.34,-.164)
 cushion(0,-.082,.409,.743,.718,.219,vary(skin,1.16),.34)
 # Welt cord follows the same superellipsoid as each cushion.
 def welt(x,y,z,w,l,h,k,tilt,level):
-    def pw(v):return math.copysign(abs(v)**k,v)
     r=(1-abs(level)**(2/k))**(k/2)
     path=[]
-    for t in np.linspace(0,2*pi,145):
-        X=(w/2*r+.001)*pw(cos(t))
-        Y=(l/2*r+.001)*pw(sin(t))
+    for X,Y in contour(w/2*r+.001,l/2*r+.001,k,145):
         Z=h*.5*level
         path.append((x+X,y+Y*cos(tilt)-Z*sin(tilt),z+Z*cos(tilt)+Y*sin(tilt),.0038,.0038))
     sweep(path,seam,8)
 # Perimeter seam on the backrest, following the reclined silhouette
 path=[]
-for t in np.linspace(0,2*pi,193):
-    def power(v):return math.copysign(abs(v)**.34,v)
-    x=.466*power(cos(t));z=.406*power(sin(t))
+for x,z in contour(.466,.406,.34,193):
     path.append((x,.308-.091*cos(.164)+z*sin(.164),.648+.091*sin(.164)+z*cos(.164),.004,.004))
 sweep(path,seam,10)
-for level in [-.72,.72]:welt(0,-.082,.409,.743,.718,.219,.33,0,level)
+for level in [-.72,.72]:welt(0,-.082,.409,.743,.718,.219,.34,0,level)
 welt(0,0,.227,.966,.82,.207,.21,0,-.7)
 for s in [-1,1]:
     cushion(s*.424,-.03,.376,.17,.812,.508,skin,.25)

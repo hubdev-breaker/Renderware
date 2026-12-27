@@ -32,48 +32,97 @@ async function main(){
   });
   const arr=gl.TEXTURE_2D_ARRAY,tex=gl.TEXTURE_2D;
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);
-  gl.bindTexture(tex,gl.createTexture());
-  gl.texImage2D(tex,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,await decode(assets.map));
-  gl.texParameteri(tex,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-  gl.uniform1i(loc('light'),0);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+  const quality=el('quality'),storageKey='renderware.casa.profile';
+  let light=matchMedia('(pointer: coarse)').matches,activeMaps=[],dirty=true;
+  try {
+    const saved=localStorage.getItem(storageKey);
+    if(saved==='light'||saved==='max')light=saved==='light'
+  } catch {}
+  function upload(unit,pic,mono=false){
+    gl.activeTexture(gl.TEXTURE0+unit);
+    const handle=gl.createTexture();
+    gl.bindTexture(tex,handle);
+    gl.texImage2D(tex,0,mono?gl.R8:gl.RGB8,mono?gl.RED:gl.RGB,gl.UNSIGNED_BYTE,pic);
+    gl.texParameteri(tex,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(tex,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(tex,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    return handle
+  }
+  // Upload just the selected atlases. Keep the previous pair until both
+  // replacement textures are complete so a failed switch can be rolled back.
+  async function loadMaps(small){
+    const [map,sun]=await Promise.all([decode(small?assets.mapSmall:assets.map),decode(small?assets.sunSmall:assets.sun)]);
+    const next=[upload(0,map),upload(4,sun,true)];
+    if(gl.getError()!==gl.NO_ERROR){
+      next.forEach(t=>gl.deleteTexture(t));
+      activeMaps.forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+(i?4:0));gl.bindTexture(tex,t)});
+      throw Error('Memória insuficiente para mudar a qualidade.')
+    }
+    activeMaps.forEach(t=>gl.deleteTexture(t));activeMaps=next;
+    light=small;
+    quality.setAttribute('aria-checked',String(light));
+    quality.title=light?'Light · ativar Máx. 4K':'Máx. 4K · ativar Light'
+  }
+  gl.uniform1i(loc('light'),0);gl.uniform1i(loc('sunVisibility'),4);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(arr,gl.createTexture());
   gl.texStorage3D(arr,11,gl.RGBA8,1024,1024,7);
   for(let i=0;i<7;i++){
     const pic=await decode(assets.tiles[i]);
     gl.texSubImage3D(arr,0,0,0,i,1024,1024,1,gl.RGBA,gl.UNSIGNED_BYTE,pic)
   }
-  delete assets.map;delete assets.tiles;
+  delete assets.tiles;
   gl.generateMipmap(arr);gl.texParameteri(arr,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   gl.uniform1i(loc('grain'),1);gl.enable(gl.DEPTH_TEST);
-  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(tex,gl.createTexture());
-  gl.texImage2D(tex,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,await decode(assets.lut));
-  gl.texParameteri(tex,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-  gl.texParameteri(tex,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-  gl.uniform1i(loc('viewLut'),2);
-  for(const [i,key,name] of [[3,'field','environmentMap'],[4,'shadow','shadowDepth'],[5,'distance','distances']]){
-    gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(tex,gl.createTexture());
-    gl.texImage2D(tex,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,await decode(assets[key]));
-    gl.texParameteri(tex,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-    gl.texParameteri(tex,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-    gl.texParameteri(tex,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-    gl.uniform1i(loc(name),i);delete assets[key]
-  }
+  upload(2,await decode(assets.lut));gl.uniform1i(loc('viewLut'),2);
+  upload(3,await decode(assets.field));gl.uniform1i(loc('environmentMap'),3);
+  // Unpack the R8 distance slices once. The GPU interpolates all three axes.
+  const [X,Y,Z]=assets.grid,volume=gl.TEXTURE_3D;
+  const slices=upload(5,await decode(assets.distance),true);
+  const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,tex,slices,0);
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Erro ao preparar a oclusão 3D.');
+  gl.bindTexture(volume,gl.createTexture());
+  gl.texStorage3D(volume,1,gl.R8,X,Y,Z);
+  for(let i=0;i<Z;i++)gl.copyTexSubImage3D(volume,0,0,0,i,(i%8)*X,Math.floor(i/8)*Y,X,Y);
+  gl.texParameteri(volume,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])gl.texParameteri(volume,axis,gl.CLAMP_TO_EDGE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fb);gl.deleteTexture(slices);
+  gl.uniform1i(loc('distances'),5);
+  delete assets.lut;delete assets.field;delete assets.distance;
   if(gl.getError()!==gl.NO_ERROR)throw Error('Erro de memória ou formato de textura WebGL.');
+  await loadMaps(light);
+  quality.disabled=false;
+  quality.onclick=async()=>{
+    if(quality.disabled)return;
+    quality.disabled=true;
+    try {
+      await loadMaps(!light);
+      resize();
+      try{localStorage.setItem(storageKey,light?'light':'max')}catch{}
+    }catch(e){
+      el('status').textContent=e.message;el('status').hidden=false;
+      setTimeout(()=>el('status').hidden=true,4000)
+    }finally{quality.disabled=false}
+  };
   const eye=loc('eye'),right=loc('R'),up=loc('U'),forward=loc('F'),scale=loc('scale');
   let only=false;
   el('bake').onclick=()=>{
-    only=!only;gl.uniform1i(loc('diffuseOnly'),Number(only));
+    dirty=true;only=!only;gl.uniform1i(loc('diffuseOnly'),Number(only));
     el('bake').classList.toggle('active',only);
     el('bake').setAttribute('aria-pressed',String(only));
   };
   const shift=loc('shift');
   let study=null,lens=assets.poses.hall.slice(5),walk=0,free=false;
   function resize(){
-    let dpr=Math.min(devicePixelRatio,2,Math.sqrt(2900000/(innerWidth*innerHeight)));
+    const budget=light?1048576:3840*2160;
+    const dpr=Math.min(devicePixelRatio,light?1.5:3,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)),
+      gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)/Math.max(1,innerWidth,innerHeight));
     canvas.width=Math.max(1,Math.round(innerWidth*dpr));canvas.height=Math.max(1,Math.round(innerHeight*dpr));
     projection()
   }
   function projection(){
+    dirty=true;
     const W=canvas.width,H=canvas.height;
     const dim=Math.min(W/3,H/2);
     const w=study?Math.round(dim*3):W,h=study?Math.round(dim*2):H;
@@ -130,8 +179,10 @@ async function main(){
   el('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
   if(!document.fullscreenEnabled)el('full').hidden=true;
   onkeydown=e=>{
+    if(e.code==='KeyL'&&!e.repeat){quality.click();return}
     if(study){if(e.code==="Escape")el("exit").onclick();return}
     if(e.repeat)return;
+    if(!/^(Key[WASDQETR]|Arrow(Left|Right|Up|Down)|ShiftLeft)$/.test(e.code))return;
     keys.add(e.code);
     if(e.code==='KeyT')tour();else if(e.code==='KeyR')reset();else auto(null);
   };
@@ -142,7 +193,7 @@ async function main(){
   };
   canvas.onpointermove=e=>{
     if(drag&&drag.id===e.pointerId){
-      free=true;
+      dirty=true;free=true;
       const s=3/Math.max(innerWidth,innerHeight);
       p.a+=(e.clientX-drag.x)*s;p.b=clamp(p.b-(e.clientY-drag.y)*s,-1.569,1.569);
       drag.x=e.clientX;drag.y=e.clientY
@@ -170,8 +221,9 @@ async function main(){
   function frame(now){
     const dt=clamp((now-last)*.001,0,.06);last=now;
     if(t!==null){
-      t+=dt;p=tourAt(t);if(t>=40)auto(null)
-    }else if(!study){
+      dirty=true;t+=dt;p=tourAt(t);if(t>=40)auto(null)
+    }else if(!study&&(keys.size||lateral||longitudinal||(free&&walk<1))){
+      dirty=true;
       p.a+=(has('ArrowRight')-has('ArrowLeft'))*dt*1.77;
       p.b=clamp(p.b+(has('ArrowUp')-has('ArrowDown'))*dt*1.35,-1.569,1.569);
       let x=has('KeyD')-has('KeyA')+lateral,y=has('KeyW')-has('KeyS')+longitudinal;
@@ -180,10 +232,12 @@ async function main(){
       const step=dt*(has('ShiftLeft')?3:1.46)/Math.max(1,Math.hypot(x,y));
       move(p,(x*Math.cos(p.a)+y*Math.sin(p.a))*step,(y*Math.cos(p.a)-x*Math.sin(p.a))*step,dt*(has('KeyE')-has('KeyQ')))
     }
+    requestAnimationFrame(frame);
+    if(!dirty)return;
+    dirty=false;
     const c=Math.cos(p.a),s=Math.sin(p.a),h=Math.cos(p.b),v=Math.sin(p.b);
     gl.uniform3f(eye,p.x,p.y,p.z);gl.uniform3f(right,c,-s,0);gl.uniform3f(up,-s*v,-c*v,h);gl.uniform3f(forward,s*h,c*h,v);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.drawElements(gl.TRIANGLES,idx.length/4,gl.UNSIGNED_INT,0);
-    requestAnimationFrame(frame)
   }
   frame(last);
   el('status').hidden=true;

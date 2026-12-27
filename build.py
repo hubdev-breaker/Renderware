@@ -1,9 +1,24 @@
 from pathlib import Path
 import base64,json
+from PIL import Image
+import numpy as np
 from shader import compile_shader
 out=Path('out')
 def data(f,prefix=''):
     return prefix+base64.b64encode((out/f).read_bytes()).decode('ascii')
+# The two-pixel edge extension guarantees a 2x2 footprint stays inside each
+# chart's gutter. Average irradiance in linear space before log compression.
+def light_profile():
+    src=np.asarray(Image.open(out/'light.png'))
+    assert src.shape==(4096,4096,3)
+    linear=np.exp2(np.arange(256,dtype='f')/51.)
+    dst=np.zeros((2048,2048,3),'u1')
+    for i in range(3):
+        samples=linear[src[:,:,i]].reshape(2048,2,2048,2)
+        dst[:,:,i]=np.rint(np.log2(samples.mean((1,3)))*51).astype('u1')
+    Image.fromarray(dst).save(out/'light-2k.png')
+    Image.open(out/'sun.png').resize((2048,2048),Image.Resampling.BOX).save(out/'sun-2k.png')
+light_profile()
 shots=json.loads(Path('views.json').read_text())
 # The optional comparison overlay is never sampled by the scene shaders.
 # Do not present a previous export's cameras as a control for the new geometry.
@@ -13,7 +28,7 @@ for name in ('hall','room','chair','handle','threshold','window'):
     path=out/(name+'-cycles.png')
     if path.exists() and path.stat().st_mtime>=cutoff:
         refs[name]=data(path.name,'data:image/png;base64,')
-assets=dict(poses=shots,refs=refs,lut=data('view.png','data:image/png;base64,'),vs=Path('room.vert').read_text(),fs=compile_shader(),distance=data('distance.png','data:image/png;base64,'),field=data('field.png','data:image/png;base64,'),shadow=data('shadow.png','data:image/png;base64,'),mesh=data('mesh'),index=data('index'),map=data('light.png','data:image/png;base64,'),tiles=[data('t%d.jpg'%i,'data:image/jpeg;base64,') for i in range(7)])
+assets=dict(poses=shots,refs=refs,lut=data('view.png','data:image/png;base64,'),vs=Path('room.vert').read_text(),fs=compile_shader(),distance=data('distance.png','data:image/png;base64,'),field=data('field.png','data:image/png;base64,'),sun=data('sun.png','data:image/png;base64,'),sunSmall=data('sun-2k.png','data:image/png;base64,'),mapSmall=data('light-2k.png','data:image/png;base64,'),grid=json.loads((out/'volume.json').read_text())['dim'],mesh=data('mesh'),index=data('index'),map=data('light.png','data:image/png;base64,'),tiles=[data('t%d.jpg'%i,'data:image/jpeg;base64,') for i in range(7)])
 (out/'compiled.frag').write_text(assets['fs'])
 html=Path('player.html').read_text()
 for name,code in [('MOTION',Path('motion.js').read_text()),('RUNTIME',Path('runtime.js').read_text()),('ASSETS',json.dumps(assets))]:

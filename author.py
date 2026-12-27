@@ -53,7 +53,7 @@ for k,name in enumerate(['Cal','Nogueira','Calcário','Couro','Linho','Latão','
     nodes=mat.node_tree.nodes;link=mat.node_tree.links.new
     shader=nodes.get('Principled BSDF')
     if k==5:shader.inputs['IOR'].default_value=2.22
-    shader.inputs['Roughness'].default_value=[.81,.387,.31,.325,.83,.206,.55,.96,.56,.39][k]
+    shader.inputs['Roughness'].default_value=[.81,.387,.31,.395,.83,.206,.55,.96,.56,.39][k]
     shader.inputs['Specular IOR Level'].default_value=[.12,.33,.42,.53,.1,.9,.15,0,.25,.42][k]
     def node(n,x,y):
         t=nodes.new('ShaderNode'+n);t.location=(x,y);return t
