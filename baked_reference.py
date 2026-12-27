@@ -28,7 +28,10 @@ for mat in B.data.materials:
     link(em.outputs[0],nodes['Material Output'].inputs[0])
 sc.cycles.samples=3;sc.cycles.use_denoising=False
 for name,pose in json.loads(Path('views.json').read_text()).items():
-    x,y,z,a,b=pose
+    x,y,z,a,b,*optics=pose
+    F,cx,cy=optics or (916.48,768,512)
+    cam=sc.camera.data
+    cam.lens=F*36/1536;cam.shift_x=(768-cx)/1536;cam.shift_y=(cy-512)/1536
     sc.camera.location=(x,y,z);sc.camera.rotation_euler=(math.pi/2+b,0,-a)
     sc.render.filepath=str(out/(name+'-baked.png'))
     B.ops.render.render(write_still=True)

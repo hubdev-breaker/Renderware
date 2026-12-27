@@ -17,9 +17,9 @@ def frame(x=0,y=0,a=0):
 def mat(hexcode,k=0):
     return tuple(bytes.fromhex(hexcode))+(k,)
 # material indices: lime, oak, flags, leather, rug, brass, art, garden, leaves, glaze
-lime=mat('d9c3a6'); ivory=mat('e7d7bd'); oak=mat('75482d',1); dark=mat('50301f',1)
-trim=mat('875739',1); brass=mat('c9964e',5); gold=mat('aa763e',5)
-skin=mat('864426',3); seam=mat('63341c',3); clay=mat('c5a786',9)
+lime=mat('c7ad8d'); ivory=mat('dbc3a5'); oak=mat('58402e',1); dark=mat('452d1e',1)
+trim=mat('6b4d36',1); brass=mat('785a32',5); gold=mat('714a24',5)
+skin=mat('825034',3); seam=mat('472619',3); clay=mat('b8a384',9)
 def vary(m,f):
     return tuple(min(255,int(v*f)) for v in m[:3])+(m[3],)
 def patch(points,m,flip=False,density=100,uv=None):
@@ -83,6 +83,15 @@ def cushion(x,y,z,w,l,h,m,k=.4,tilt=0):
         if abs(w-.221)<.0001:
             # Terminate the roll inside the padded end piece.
             points[:,:,1]+=np.clip((-.39-points[:,:,1])*.16,0,.012)
+        # Soft leather gathers around the seams, not a rigid lathed pad.
+        X,Y,Z=np.moveaxis(points-[x,y,z],-1,0)
+        if w>.6 and z>.3:
+            if z>.6:
+                mask=np.exp(-np.maximum(Y+.105,0)*30)
+                points[:,:,1]+=mask*(.009*np.exp(-(X/.015)**2)+.014*np.exp(-((Z+.19)/.09)**2)+.005*np.cos(X*53+Z*3)*np.exp(-((Z+.23)/.125)**2))
+            else:
+                points[:,:,2]-=.019*np.exp(-7*(X**2+Y**2))*np.clip(Z*20,0,1)
+            points[:,:,0]+=.002*np.sin(90*Y+61*Z)*np.sin(28*Y+43*X)
         # A local planar UV basis per face prevents pinching at the seat poles.
         patch(points,m,density=115)
     else:patch(points,m,density=115)
@@ -97,49 +106,63 @@ def wall(x,y,angle,length,window=None,height=2.76):
     # Local +y faces inside
     frame(x,y,angle)
     def slab(lo,hi,z0,z1):
-        if hi>lo:box((lo+hi)/2,-.072,(z0+z1)/2,hi-lo,.144,z1-z0,lime,77)
+        # Only the outside window walls have deep masonry. The partition is 170 mm.
+        depth=.286 if window else .16
+        if hi>lo:box((lo+hi)/2,-depth/2,(z0+z1)/2,hi-lo,depth,z1-z0,lime,77)
     if window:
         a,b=window
         slab(0,a,0,height);slab(b,length,0,height)
         slab(a,b,0,.9);slab(a,b,2.56,height)
         mid=(a+b)/2
-        box(mid,-.04,.9,b-a+.13,.30,.055,ivory,edge=.008)
-        box(mid,.043,.865,b-a+.06,.09,.03,trim,edge=.004)
+        box(mid,-.104,.9,b-a+.05,.35,.038,mat("bead95",2),edge=.008)
+        box(mid,.028,.865,b-a+.03,.066,.03,trim,edge=.004)
         for i in range(5):
             u=a+(b-a)*i/4
-            width=.052 if i%2==0 else .021
-            box(u,-.109,1.73,width,.052,1.66,dark,edge=.003)
-            box(u,-.082,1.73,width*.63,.012,1.66,oak,edge=.002)
+            width=.052 if i%2==0 else .019
+            box(u,-.248,1.73,width,.052,1.66,dark,edge=.003)
+            box(u,-.221,1.73,width*.63,.012,1.66,oak,edge=.002)
             if i==4:break
             v=a+(b-a)*(i+1)/4
-            end=v-(.026 if i%2 else .0105)
+            end=v-(.026 if i%2 else .0095)
             start=u+width*.5
-            for j in range(6):
-                box((start+end)/2,-.109,.9+1.66*j/5,end-start+.001,.049,.062 if j in [0,5] else .023,oak,edge=.0025)
-        box(mid,-.072,1.68,.03,.016,.105,gold,edge=.006)
-        rod((mid,-.07,1.69),(mid,-.024,1.69),.009,brass,20)
-        cushion(mid,-.024,1.657,.019,.022,.088,brass,.74)
+            for j in range(5):
+                box((start+end)/2,-.248,.9+1.66*j/4,end-start+.001,.049,.062 if j in [0,4] else .023,oak,edge=.0025)
+        box(mid,-.211,1.68,.03,.016,.105,gold,edge=.006)
+        rod((mid,-.21,1.69),(mid,-.164,1.69),.009,brass,20)
+        cushion(mid,-.164,1.657,.019,.022,.088,brass,.74)
+        # Vertical slats beyond the painted garden break up the direct beam.
+        # They sit outside the camera backdrop, so only their shadows enter the room.
+        for j,depth in enumerate([.23,.165,.265,.18]):
+            box(a+j*(b-a)/4-.031,-.37,1.73,depth,.018,1.79,dark,8)
         # exterior set back to give perspective
-        patch([[(u,-.154,z) for u in (mid+1.2,mid-1.2)] for z in (.76,2.69)],mat('ffffff',7),density=1)
+        patch([[(u,-.298,z) for u in (mid+1.2,mid-1.2)] for z in (.76,2.69)],mat('ffffff',7),density=1)
     else:slab(0,length,0,height)
+    first_panel=len(charts)
     box(length/2,.012,.445,length,.03,.89,dark)
-    for z,a,b,m in [(.07,.14,.067,oak),(.142,.024,.056,trim),(.797,.084,.044,oak),(.842,.014,.065,dark),(.862,.026,.071,trim),(.883,.016,.082,dark),(.896,.01,.076,trim),(2.638,.018,.027,ivory),(2.662,.032,.046,ivory),(2.696,.056,.063,lime),(2.735,.05,.095,ivory),(2.75,.02,.146,ivory)]:
+    for z,a,b,m in [(.065,.13,.067,oak),(.142,.024,.056,trim),(.797,.084,.044,oak),(.842,.014,.065,dark),(.862,.026,.071,trim),(.883,.016,.082,dark),(.896,.01,.076,trim),(2.638,.018,.027,ivory),(2.662,.032,.046,ivory),(2.696,.056,.063,lime),(2.735,.05,.095,ivory),(2.75,.02,.146,ivory)]:
         box(length/2,b/2,z,length,b,a,m)
-    n=max(1,round(length/.45));w=length/n
+    n=max(1,round(length/.489));w=length/n
     for j in range(n):
         u=(j+.5)*w
         box(u,.03,.45,w-.068,.017,.59,vary(oak,rnd(.81,1.08)))
         border(u,0,.45,w-.093,.565,[(0,.037,dark),(.006,.047,trim),(.012,.051,oak),(.018,.051,trim),(.024,.043,dark),(.024,.024,dark)])
         box(u-w/2+.009,.03,.45,.032,.036,.61,oak)
+    # Terminate wainscot profiles against the outer edge of the jamb.
+    if y in (7.46,7.63) and angle in (0,pi):
+        for _,_,p,_,_,_ in charts[first_panel:]:
+            if p[:,:,2].min()>1:continue
+            xx=p[:,:,0]
+            outer=abs(x) if abs(x)>.54 else length+.53
+            xx[:]=np.sign(xx)*(.66+(abs(xx)-.53)*(outer-.66)/(outer-.53))
     frame()
-for l,r,a,b,u,v in [(-1.235,1.1,-.75,7.46,4.15,6.32),(-2.69,2.33,7.63,14.31,11.35,13.56)]:
+for l,r,a,b,u,v in [(-1.235,1.1,-.75,7.46,4.38,6.55),(-2.69,2.33,7.63,14.31,11.43,13.64)]:
     wall(l,b,-pi/2,b-a,(b-v,b-u));wall(r,a,pi/2,b-a)
     if a<0:
         wall(l,a,0,r-l);wall(r,b,pi,r-.53);wall(-.53,b,pi,-.53-l)
     else:
         wall(r,b,pi,r-l);wall(l,a,0,-.53-l);wall(.53,a,0,r-.53)
     patch([[(x,y,2.76) for x in (l,r)] for y in (a,b)],ivory,True,57)
-    patch([[(x,y,-.007) for x in (l,r)] for y in (a,b+.18)],mat('cabb9e'),False,44)
+    patch([[(x,y,-.0026) for x in (l,r)] for y in (a,b+.18)],mat('cabb9e'),False,44)
     count=round((b-a)/.597)
     dy=(b-a)/count
     for j in range(count):
@@ -148,7 +171,7 @@ for l,r,a,b,u,v in [(-1.235,1.1,-.75,7.46,4.15,6.32),(-2.69,2.33,7.63,14.31,11.3
             dx=min(r-x,rnd(.53,.99))
             if r-x-dx<.28:dx=r-x
             # inset, bevelled stone
-            y=a+dy*j; z=rnd(-.001,.0009);m=vary(mat('b4a08b',2),rnd(.86,1.1))
+            y=a+dy*j; z=rnd(-.001,.0009);m=vary(mat('948273',2),rnd(.86,1.1))
             def ring(e,h):return [(x+e,y+e,h),(x+dx-e,y+e,h),(x+dx-e,y+dy-e,h),(x+e,y+dy-e,h)]
             p=ring(.0047,z);q=ring(.0005,-.003)
             patch([p[:2],p[3:1:-1]],m,density=137)
@@ -207,6 +230,8 @@ for s in [-1,1]:
                 for _,_,xyz,_,_,_ in charts[-6:]:
                     xyz[:,:,1]=7.644+x+(xyz[:,:,1]-7.644-x)*(.282/.31)
     x=.944
+    cushion(x,s*.0445,.968,.044,.009,.209,gold,.36)
+    for z in (.882,1.055):boss(x,.048*s,z,s,[(0,.003),(.002,.0025),(.003,0)],brass,12)
     boss(x,.041*s,1,s,[(0,.029),(.006,.034),(.01,.032),(.012,.027),(.013,.019),(.018,.018),(.021,.015),(.04,.014),(.043,.017),(.048,.017),(.052,.013),(.053,0)],brass,36)
     boss(x,.041*s,.916,s,[(0,.018),(.006,.021),(.01,.018),(.011,0)],gold)
     boss(x,.051*s,.921,s,[(0,.005),(.002,.005),(.002,0)],dark,16)
@@ -230,17 +255,17 @@ def painting(x,y,a,z,w,h):
     border(0,0,z,w-.084,h-.084,[(0,.022,dark),(0,.051,brass),(.007,.06,gold),(.015,.055,dark),(.018,.048,oak),(.03,.055,trim),(.035,.061,gold),(.039,.057,dark),(.049,.049,oak),(.056,.055,gold),(.067,.065,dark),(.075,.065,gold),(.08,.059,dark),(.081,.001,dark)])
     frame()
 group='Quadro - corredor'
-painting(1.10,2.86,pi/2,1.93,.82,.57)
+painting(1.10,2.96,pi/2,1.82,.714,.59)
 group='Quadro - sala'
-painting(-.046,14.31,pi,1.75,1.13,.8)
+painting(-.012,14.31,pi,1.773,1.137,.83)
 def vase(x,y,z,k):
     lathe(x,y,z,[(a*k,b*k) for a,b in [(0,.061),(.02,.068),(.112,.093),(.155,.094),(.195,.084),(.223,.057),(.253,.047),(.268,.059),(.276,.059),(.275,.044),(.249,.042),(.235,.001)]],clay,64)
     for j in range(14):
         t=2*pi*j/14
         p=np.array([x,y,z+.25*k])
-        length=rnd(.14,.3)*k
-        D=np.array([cos(t)*length,sin(t)*length,rnd(.17,.4)*k])
-        if x<-.8:D[0]*=.35
+        length=rnd(.124,.308)*k
+        D=np.array([cos(t)*length,sin(t)*length,rnd(.125,.295)*k])
+        if x<-.8:D[0]*=.42
         else:D[1]*=.59
         rod(p,p+D,.0029*k,dark,9)
         for i in range(3,12):
@@ -255,22 +280,25 @@ def vase(x,y,z,k):
                 leaf.append([M-R,M+[0,0,.002*sin(pi*f)],M+R])
             patch(leaf,vary(mat('627234',8),rnd(.62,1.27)),density=60)
 group='Consola'
-box(-.996,2.57,.994,.416,1.32,.04,trim,edge=.006)
-box(-.996,2.57,.965,.405,1.294,.024,dark,edge=.004)
-box(-.996,2.57,.867,.38,1.26,.194,oak,edge=.003)
-box(-.797,2.57,.867,.022,1.128,.142,trim,edge=.005)
-frame(-.785,2.57,-pi/2)
+box(-.996,2.46,.994,.416,1.32,.04,trim,edge=.006)
+box(-.996,2.46,.965,.405,1.294,.024,dark,edge=.004)
+box(-.996,2.46,.867,.38,1.26,.194,oak,edge=.003)
+box(-.797,2.46,.867,.022,1.128,.142,trim,edge=.005)
+frame(-.785,2.46,-pi/2)
 border(0,0,.867,1.07,.09,[(0,0,oak),(.007,.006,trim),(.012,0,oak)])
 boss(0,0,.867,1,[(0,.018),(.006,.024),(.009,.015),(.012,.009),(.023,.009),(.027,.018),(.033,.019),(.039,.014),(.041,0)],brass,32)
 frame()
-for y in [1.979,3.161]:
+for y in [1.869,3.051]:
     for x in [-1.149,-.841]:
-        lathe(x,y,0,[(0,.018),(.014,.021),(.031,.019),(.054,.014),(.1,.024),(.124,.026),(.149,.021),(.17,.024),(.189,.017),(.52,.023),(.606,.028),(.625,.032),(.655,.025),(.664,.028),(.684,.027),(.696,.022),(.715,.029),(.731,.028)],oak,32)
-        box(x,y,.757,.057,.062,.10,dark,edge=.003)
+        # Square legs with a subtle taper
+        def corner(h,w,i):
+            return (x+w*[-1,1,1,-1][i],y+w*[-1,-1,1,1][i],h)
+        for q in range(4):
+            patch([[corner(h,w,q-1),corner(h,w,q)] for h,w in [(0,.021),(.047,.022),(.71,.031),(.79,.031)]],oak)
     box(-.995,y,.112,.31,.038,.036,oak,edge=.004)
-box(-1.149,2.57,.112,.036,1.18,.036,dark,edge=.004)
+box(-1.149,2.46,.112,.036,1.18,.036,dark,edge=.004)
 group='Oliveira - corredor'
-vase(-1.052,2.23,1.014,.96)
+vase(-1.052,2.157,1.014,.873)
 group='Estante'
 # Shelves
 box(-.046,14.235,.57,1.915,.045,.91,dark)
@@ -287,7 +315,7 @@ def book(x,y,z,w,d,h,m):
     box(x,y-d/2,z,w,.014,h,m,edge=.003)
     for s in [-1,1]:box(x,y-d/2-.008,z,w*.8,.003,h*.09,gold)
 group='Livros'
-for x,z,n in [(-.88,.576,11),(.264,.206,5)]:
+for x,z,n in [(-.88,.576,9),(.264,.206,5)]:
     for i in range(n):
         w=rnd(.044,.068);h=rnd(.234,.303);m=vary(random.choice([trim,skin,dark,mat('544830',3)]),rnd(.81,1.28))
         box(x+w*.5,13.976,z+h*.5,w-.002,.202,h,m,edge=.006)
@@ -297,22 +325,22 @@ for x,z,n in [(-.88,.576,11),(.264,.206,5)]:
         x+=w
 for i in range(3):book(.582,13.98,.6055+i*.059,.31-i*.012,.185,.059,oak)
 group='Oliveira - sala'
-vase(-.795,14.018,1.0635,1.02)
+vase(-.795,14.018,1.0635,.96)
 group='Tapete'
 # Club chair faces local -Y
-box(-1.525,11.27,.009,1.93,1.72,.012,mat('ab8461',4),120)
+box(-1.525,11.27,.009,1.93,1.72,.012,mat('a48a6f',4),120)
 for sign in (-1,1):
     for offset,width,color in [(0,.022,oak),(.026,.006,trim),(.045,.004,dark)]:
         box(-1.525+sign*(.95-offset),11.27,.015, width,1.697,.003,mat("826045",4))
         box(-1.525,11.27+sign*(.845-offset),.015,1.86-offset*2,width,.003,mat("826045",4))
 group='Poltrona'
-frame(-1.56,11.685,.96)
+frame(-1.515,11.65,1.01)
 for x in [-.376,.376]:
     for y in [-.308,.308]:
         lathe(x,y,.015,[(0,.024),(.022,.03),(.05,.045),(.085,.032),(.119,.049),(.147,.046)],dark,32)
 cushion(0,0,.227,.966,.82,.207,skin,.21)
-cushion(0,.308,.648,.942,.289,.822,skin,.37,-.137)
-cushion(0,-.082,.409,.743,.718,.219,vary(skin,1.1),.33)
+cushion(0,.308,.648,.942,.289,.822,skin,.34,-.164)
+cushion(0,-.082,.409,.743,.718,.219,vary(skin,1.16),.34)
 # Welt cord follows the same superellipsoid as each cushion.
 def welt(x,y,z,w,l,h,k,tilt,level):
     def pw(v):return math.copysign(abs(v)**k,v)
@@ -324,6 +352,13 @@ def welt(x,y,z,w,l,h,k,tilt,level):
         Z=h*.5*level
         path.append((x+X,y+Y*cos(tilt)-Z*sin(tilt),z+Z*cos(tilt)+Y*sin(tilt),.0038,.0038))
     sweep(path,seam,8)
+# Perimeter seam on the backrest, following the reclined silhouette
+path=[]
+for t in np.linspace(0,2*pi,193):
+    def power(v):return math.copysign(abs(v)**.34,v)
+    x=.466*power(cos(t));z=.406*power(sin(t))
+    path.append((x,.308-.091*cos(.164)+z*sin(.164),.648+.091*sin(.164)+z*cos(.164),.004,.004))
+sweep(path,seam,10)
 for level in [-.72,.72]:welt(0,-.082,.409,.743,.718,.219,.33,0,level)
 welt(0,0,.227,.966,.82,.207,.21,0,-.7)
 for s in [-1,1]:
@@ -334,16 +369,16 @@ for s in [-1,1]:
     boss(s*.445,-.395,.604,-1,[(0,.092),(.052,.095),(.065,.091),(.069,.083),(.07,0)],pad,40)
     boss(s*.445,-.456,.604,-1,[(0,.092),(.006,.093),(.011,.089),(.012,.086),(.008,.083)],seam,40)
     cushion(s*.444,-.423,.359,.106,.043,.406,pad,.22)
-    for i in range(23):
-        t=-.97+5.08*i/22
+    for i in range(30):
+        t=-.97+5.08*i/29
         # Flat front at -.465, rivet base at -.461
         boss(s*(.445+.073*cos(t)),-.461,.604+.073*sin(t),-1,
-             [(0,.006),(.005,.0065),(.008,.0045),(.009,0)],gold,12)
+             [(0,.006),(.005,.0045),(.008,.0038),(.009,0)],gold,12)
     for z in np.linspace(.186,.52,16):
         boss(s*.461,-.412,z,-1,[(0,.0055),(.033,.006),(.036,.004),(.037,0)],gold,12)
 frame()
 group='Mesa'
-frame(-1.778,10.875)
+frame(-1.755,10.819)
 lathe(0,0,.015,[(0,0),(0,.025),(.013,.035),(.025,.031),(.044,.038),(.09,.043),
     (.112,.048),(.124,.053),(.131,.052),(.139,.041),(.15,.039),(.158,.043),(.17,.033),
     (.193,.035),(.213,.042),(.231,.043),(.246,.038),(.265,.032),(.31,.027),(.39,.02),
@@ -354,7 +389,7 @@ lathe(0,0,.015,[(0,0),(0,.025),(.013,.035),(.025,.031),(.044,.038),(.09,.043),
 disk=np.array([[(r*cos(t),r*sin(t),.577) for t in np.linspace(0,2*pi,73)] for r in np.linspace(.216,0,10)])
 patch(disk,trim,density=96,uv=disk[:,:,:2]+1.)
 for i in range(3):
-    frame(-1.778,10.875,2*pi*i/3)
+    frame(-1.755,10.819,2*pi*i/3)
     path=[]
     for t in np.linspace(0,1,41):
         r=.025+.191*t
@@ -364,9 +399,32 @@ for i in range(3):
     sweep(path,dark,24)
     cushion(.213,0,.033,.057,.05,.036,oak,.65)
 group='Livro'
-frame(-1.778,10.875,.29)
+frame(-1.755,10.819,.29)
 book(0,0,.605,.169,.121,.055,mat("593629",3))
 frame()
+# Calibrate prop proportions as rigid assemblies before calculating normals.
+for _,_,p,_,_,_ in charts:
+    name=groups[id(p)]
+    def fit(origin,dest,factors):
+        p[:]=(p-origin)*factors+dest
+    if name=='Poltrona':
+        fit([-1.515,11.65,.015],[-1.796,11.77,.015],[.895,.895,.934])
+    if name in ('Livro','Mesa'):
+        fit([-1.755,10.819,.015],[-1.866,10.905,.015],[1,1,1.06])
+    if name=='Livro':p[:,:,2]-=.0016
+    if name=='Tapete':
+        fit([-1.525,11.27,0],[-1.393,11.60,0],[.936,1.137,1.])
+    if name=='Estante' or name=='Livros':
+        fit([-.046,14.031,0],[-.122,14.031,0],[.955,1,1.021])
+    if name=='Oliveira - sala':
+        fit([-.795,14.018,1.0635],[-.934,14.018,1.0858],[1.16,1.16,1.1])
+    if name=='Consola':
+        fit([-.996,2.46,0],[-1.008,2.455,0],[.916,.89,.978])
+    if name=='Oliveira - corredor':
+        fit([-1.052,2.157,1.014],[-1.065,2.177,.9917],[1.13,1.16,1.075])
+    if name=='Porta':
+        a=.047
+        p[:,:,:2]=(p[:,:,:2]-[-.488,7.644])@np.array([[cos(a),sin(a)],[-sin(a),cos(a)]])+[-.488,7.644]
 # Shelf packing with two pixels of padding per edge
 def pack(scale):
     x=y=row=0; result=[]
@@ -396,7 +454,7 @@ for x,y,w,h,p,uv,m,flip in packed:
             if i and j:
                 tri=[k-W-1,k-W,k,k,k-1,k-W-1]
                 indices.extend(tri[::-1] if flip else tri)
-            st=uv[j,i]*[(.72,.72),(.87,1.58),(1.4,1.4),(1.9,1.9),(1.5,1.5),(1,1),(1,1),(1,1),(1,1),(2,2)][m[3]]
+            st=uv[j,i]*[(.72,.72),(.93,1.74),(1.05,1.05),(1.9,1.9),(1.14,1.14),(1,1),(1,1),(1,1),(1,1),(2,2)][m[3]]
             verts.append([*p[j,i],*n[j,i],(x+.5+i*(w-1)/(W-1))/atlas,(y+.5+j*(h-1)/(H-1))/atlas,*st,*m])
 np.array(verts,'<f4').tofile(out/'input.mesh')
 np.array(indices,'<u4').tofile(out/'input.index')

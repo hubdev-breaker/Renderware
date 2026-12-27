@@ -3,7 +3,16 @@ import base64,json
 out=Path('out')
 def data(f,prefix=''):
     return prefix+base64.b64encode((out/f).read_bytes()).decode('ascii')
-assets=dict(lut=data('view.png','data:image/png;base64,'),vs=Path('room.vert').read_text(),fs=Path('room.frag').read_text(),mesh=data('mesh'),index=data('index'),map=data('light.png','data:image/png;base64,'),tiles=[data('t%d.jpg'%i,'data:image/jpeg;base64,') for i in range(7)])
+shots=json.loads(Path('views.json').read_text())
+# The optional comparison overlay is never sampled by the scene shaders.
+# Do not present a previous export's cameras as a control for the new geometry.
+cutoff=max((out/'mesh').stat().st_mtime,Path('views.json').stat().st_mtime)
+refs={}
+for name in ('hall','room','chair','handle'):
+    path=out/(name+'-cycles.png')
+    if path.exists() and path.stat().st_mtime>=cutoff:
+        refs[name]=data(path.name,'data:image/png;base64,')
+assets=dict(poses=shots,refs=refs,lut=data('view.png','data:image/png;base64,'),vs=Path('room.vert').read_text(),fs=Path('room.frag').read_text(),mesh=data('mesh'),index=data('index'),map=data('light.png','data:image/png;base64,'),tiles=[data('t%d.jpg'%i,'data:image/jpeg;base64,') for i in range(7)])
 html=Path('player.html').read_text()
 for name,code in [('MOTION',Path('motion.js').read_text()),('RUNTIME',Path('runtime.js').read_text()),('ASSETS',json.dumps(assets))]:
     html=html.replace('__'+name+'__',code)
@@ -15,13 +24,13 @@ folder=out/'player'
 folder.mkdir(exist_ok=True)
 loader=''
 external={}
-for key in ['mesh','map','index']:
+for key in ['mesh','map','index','refs']:
     s=assets.pop(key)
     (folder/(key+'.js')).write_text('const '+key+'Data='+json.dumps(s)+';')
     loader+='<script src="'+key+'.js"></script>'
     external[key]=s
 small=Path('player.html').read_text()
-small=small.replace('<script>',loader+'<script>').replace('__ASSETS__','Object.assign('+json.dumps(assets)+',{mesh:meshData,map:mapData,index:indexData})')
+small=small.replace('<script>',loader+'<script>').replace('__ASSETS__','Object.assign('+json.dumps(assets)+',{mesh:meshData,map:mapData,index:indexData,refs:refsData})')
 for key,file in [('MOTION','motion.js'),('RUNTIME','runtime.js')]:
     small=small.replace('__'+key+'__',Path(file).read_text())
 (folder/'index.html').write_text(small)

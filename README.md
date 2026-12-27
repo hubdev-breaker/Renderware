@@ -1,45 +1,61 @@
-# Renderware · Casa 3.3
+# Renderware · Casa 3.4
 
-Uma casa navegável em primeira pessoa, com geometria exportada do Blender e luz pré-calculada pelo Cycles. A câmara desloca-se livremente entre o corredor e a sala.
+Dois espaços ligados por uma porta aberta. O visualizador deixa andar livremente, rodar a câmara e comparar quatro enquadramentos com o Blender, sem ligação à internet.
 
-![Sala em WebGL](preview/room.jpg)
+## Ver a diferença
 
-## Testar
+Extrai o ZIP e abre **Casa.html**. Na versão do repositório, abre **player/index.html** e mantém junto dele os quatro ficheiros JavaScript. O navegador precisa de WebGL 2 e texturas de 4096 px.
 
-Descarrega o repositório e extrai a pasta inteira. Abre **player/index.html** em Chrome ou Firefox com WebGL 2. Mantém os três ficheiros JavaScript ao lado do HTML. Também podes usar um servidor HTTP local. A distribuição portátil contém apenas **Casa.html** com os mesmos dados incorporados.
+1. Toca em **Comparar** e escolhe **Corredor**, **Sala**, **Poltrona** ou **Puxador**.
+2. Arrasta o divisor. À esquerda está o PNG do Cycles. À direita, o navegador desenha a malha em tempo real. As duas vistas usam posição, rotação, lente e descentramento idênticos. A comparação fixa a câmara a 3∶2 e ativa os reflexos do visualizador.
+3. Toca em **Sair** para andar a partir dessa posição. O campo de visão alarga-se ao iniciar o movimento.
 
-- WASD ou comando tátil para andar. Arrasta para olhar. Q e E ou setas laterais para ajustar a altura. Baixa a câmara se esta ficar acima da porta.
-- Percurso ou T inicia e para a visita. R volta ao início.
-- **Só bake** isola o resultado difuso do Blender. Desativa o botão para ver os reflexos aproximados em função da câmara.
+Para andar, usa WASD ou o comando tátil. Arrasta para olhar. Q e E ou as setas laterais alteram a altura. T inicia ou interrompe o percurso. R volta ao corredor. **Só bake** isola a luz difusa. Os PNG de comparação ficam numa camada separada e nunca são usados para iluminar ou texturizar a cena.
 
-## Comparação visual
+## Cycles à esquerda e tempo real à direita
 
-Em cada par o Blender está à esquerda e o visualizador à direita. As imagens do visualizador usam a mesma malha, os mesmos shaders e texturas do HTML, executados em Mesa OpenGL ES 3. Os testes de interface usaram um DOM simulado. Ainda falta validar a versão 3.3 num navegador Android real.
+[Corredor em tamanho completo](preview/hall-cycles-pair.jpg)
 
-| Vista | Comparação |
-|---|---|
-| Poltrona | [Bake difuso](preview/chair-baked-pair.jpg) |
-| Puxador | [Bake difuso](preview/handle-baked-pair.jpg) |
-| Ombreira | [Bake difuso](preview/corner-baked-pair.jpg) |
-| Mesa | [Bake difuso](preview/table-baked-pair.jpg) |
-| Sala | [Cycles completo e reflexos em tempo real](preview/room-cycles-pair.jpg) |
+![Corredor, render e tempo real](preview/hall-cycles-pair.jpg)
 
-O erro médio absoluto RGB é calculado nas imagens originais de 1080 × 720 antes da compressão JPEG, com igual peso por vista. A escala de cada canal vai de 0 a 255. A coluna a 1/6 usa médias em blocos de 6 × 6 para avaliar o impacto do ruído e dos detalhes finos.
+[Sala em tamanho completo](preview/room-cycles-pair.jpg)
 
-| Referência | Vistas | Resolução total | 1/6 |
-|---|---:|---:|---:|
-| Bake difuso reaplicado no Blender e modo Só bake | 10 | 2,64 | 0,83 |
-| Cycles com 16 amostras e visualizador normal | 4 | 13,68 | 5,64 |
+![Sala, render e tempo real](preview/room-cycles-pair.jpg)
 
-A primeira comparação partilha a iluminação pré-calculada. Mede a fidelidade da transferência. A segunda também inclui ruído do path tracing, reflexos, filtragem e diferenças de sombreamento. As quatro câmaras de controlo do Cycles foram renderizadas durante os ajustes de acabamento, com a vista do puxador repetida depois do último ajuste. Os 10 pares difusos usam a malha final. Ver [resultados individuais](comparison.json), [câmaras](views.json) e [triângulos por objeto](geometry.json).
+Ver também [poltrona](preview/chair-cycles-pair.jpg), [puxador](preview/handle-cycles-pair.jpg) e [sala da versão 3.3](https://github.com/hubdev-breaker/Renderware/blob/c13098a9dbe123ecc616939b11d6ac48ae8d1565/preview/room.jpg). A versão anterior usava outra lente.
 
-## Origem e reprodução
+## Aproximação às referências de arte
 
-A referência desta versão é **assets/Casa.blend**, reconstruída porque o modelo inicial não estava disponível. Tem 15 objetos de malha, 181 180 triângulos e texturas incorporadas. O cenário usa o atlas partilhado **assets/light.png**. O bake inclui correções localizadas nas molduras e na porta. Uma nova execução completa pode variar devido à amostragem de luz.
+A cena foi reconstruída em 3D. A porta permanece aberta nas duas vistas. As alterações desta versão incluem a profundidade dos vãos, os caixilhos, o recorte do sol, a cor da nogueira, os veios da madeira e da pele, as costuras, a posição da mobília e as texturas de paisagem e jardim. As quatro texturas de origem estão em [source/surfaces.png](source/surfaces.png).
 
-Para Linux, usa Blender 4.3.2 com Cycles, GNU Make, Python 3 com NumPy, SciPy e Pillow, Node.js e Mesa com EGL e GLES 3.
+O teste [framing.py](framing.py) projeta os vértices exportados nas duas câmaras e compara os limites dos objetos com marcações aproximadas feitas à mão nas imagens de 1536 × 1024. [Desvios por objeto](framing.json) em píxeis, por ordem esquerda, topo, direita e base. Valores negativos indicam deslocamentos para a esquerda ou para cima. Os limites projetados incluem geometria oculta e podem sair do enquadramento. Os valores nulos identificam lados sem marcação.
 
-Para repetir a exportação conservando a luz desta versão, executa na raiz
+- Na ombreira, as quatro diferenças ficam entre 1 e 6 px em valor absoluto. Na moldura da sala chegam a 1 px.
+- A poltrona passou de 379 para 329 px de largura, contra cerca de 328 px na referência. O desvio do quadro do corredor caiu para 5 px ou menos. O vaso com os ramos do corredor ainda difere até 33 px.
+- A medição cobre composição. O desgaste do couro e das lajes, o padrão de luz, os reflexos e a vegetação continuam a exigir avaliação visual.
+
+## Comparação técnica
+
+O primeiro teste usa o render completo de Cycles, com 48 amostras nas duas vistas gerais e 24 nos pormenores. O segundo testa apenas a transferência da luz difusa, reaplicando a mesma textura de luz no Blender e no visualizador. As imagens do visualizador foram calculadas com Mesa OpenGL ES 3, com os mesmos dados e shaders do HTML. A interface foi testada com eventos simulados. Falta validar o resultado num navegador Android real.
+
+Erro médio absoluto dos canais RGB entre 0 e 255, antes de comprimir as prévias em JPEG. A última coluna mede as mesmas imagens depois de fazer médias em blocos de 6 × 6. Assim reduz-se o peso do ruído das amostras do Cycles e dos detalhes finos. As vistas de controlo também foram usadas para afinar o visualizador.
+
+| Referência | 1080 × 720 | 180 × 120 |
+|---|---:|---:|
+| Corredor · Cycles | 10,81 | 6,82 |
+| Sala · Cycles | 8,97 | 5,34 |
+| Poltrona · Cycles | 9,66 | 4,45 |
+| Puxador · Cycles | 8,92 | 4,72 |
+| Cycles · média de quatro vistas | 9,59 | 5,33 |
+| Só bake · média de dez vistas | 2,38 | 0,70 |
+
+[Resultados individuais](comparison.json) · [Câmaras](views.json) · [Triângulos por objeto](geometry.json)
+
+## Reprodução
+
+O ficheiro **assets/Casa.blend** contém 15 objetos de malha, 183 192 triângulos, as duas câmaras principais e as texturas incorporadas. A iluminação difusa direta e indireta foi calculada em Cycles com 16 amostras num atlas de 4096 × 4096. O código exporta os atributos por canto das malhas avaliadas, conserva as duas camadas UV e verifica que a deduplicação de vértices preserva os valores float32. O visualizador usa a tabela de cor AgX exportada do Blender e aproxima os brilhos das janelas, do sol e das luzes de preenchimento.
+
+Em Linux usa Blender 4.3.2 com Cycles, GNU Make, Python 3 com NumPy, SciPy e Pillow, Node.js e Mesa com EGL e GLES 3. Para gerar o HTML sem recalcular a luz, executa na raiz do repositório
 
 ```sh
 mkdir -p out
@@ -48,18 +64,17 @@ cp assets/light.png out/light.png
 make web check
 ```
 
-Para recalcular a luz após editar o modelo
+O modo de comparação aparece quando há renders em out. Para recalcular a iluminação, gerar os renders e reconstruir o HTML com o comparador, executa
 
 ```sh
-make SPP=14
+make
 make references
+make check
 python3 package.py --player
 ```
 
-O exportador lê as malhas avaliadas em coordenadas mundiais. Preserva os atributos por canto e verifica que a deduplicação recompõe os dados de origem exatamente em float32. A segunda camada UV controla o grão dos materiais. A tabela de cor vem do AgX da cena. O visualizador usa um atlas logarítmico de iluminação difusa e uma aproximação dos brilhos do sol, das janelas e das luzes de preenchimento.
-
-O ficheiro Blender é a entrada para a exportação. Os scripts scene.py, textures.py e author.py servem apenas para recriar a cena inicial em out/Casa.blend via make master. Recriar a cena procedural não inclui edições manuais posteriores.
+A opção `make master` usa ImageMagick e os scripts de autoria para gerar uma nova cena em out/Casa.blend. Para exportá-la usa `make BLEND=out/Casa.blend`. Esta operação recria a cena procedural de origem sem as edições manuais feitas posteriormente no Blender.
 
 ## Limites
 
-O exportador requer os canais Atlas e Detail, cores Base por vértice, materiais com o atributo slot e imagens incorporadas desta família. O processamento de luz pressupõe ilhas retangulares separadas por margens de dois píxeis no atlas de 4096 × 4096. Um material arbitrário do Blender precisa de conversão. Mudanças de geometria podem exigir novo mapeamento UV, ajustes às colisões e novo bake. A luz é estática, a porta está aberta e o exterior é um fundo. O percurso é um ensaio de navegação e não uma medição de desempenho móvel.
+A transferência pressupõe as camadas UV Atlas e Detail, cores Base por vértice, materiais com o atributo slot e imagens incorporadas preparadas para esta cena. O filtro de iluminação espera ilhas retangulares com margens de dois píxeis. Alterações de geometria podem exigir alterações às colisões, às UV e um novo bake. A iluminação e a porta são estáticas. A vegetação exterior é um fundo. Uma nova execução do Cycles pode produzir diferenças de amostragem.

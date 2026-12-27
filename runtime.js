@@ -58,13 +58,26 @@ async function main(){
     el('bake').classList.toggle('active',only);
     el('bake').setAttribute('aria-pressed',String(only));
   };
+  const shift=loc('shift');
+  let study=null,lens=assets.poses.hall.slice(5),walk=0,free=false;
   function resize(){
     let dpr=Math.min(devicePixelRatio,2,Math.sqrt(2900000/(innerWidth*innerHeight)));
     canvas.width=Math.max(1,Math.round(innerWidth*dpr));canvas.height=Math.max(1,Math.round(innerHeight*dpr));
-    gl.viewport(0,0,canvas.width,canvas.height);
-    const aspect=canvas.width/canvas.height;
-    const f=Math.min(1.79,aspect*1.54);
-    gl.uniform2f(scale,f/aspect,f);
+    projection()
+  }
+  function projection(){
+    const W=canvas.width,H=canvas.height;
+    const dim=Math.min(W/3,H/2);
+    const w=study?Math.round(dim*3):W,h=study?Math.round(dim*2):H;
+    gl.viewport(Math.round((W-w)/2),Math.round((H-h)/2),w,h);
+    const [f,cx,cy]=lens.length?lens:[916.48,768,512];
+    // A 3:2 sensor gate in study mode. Extend the view on other displays.
+    const zoom=study?h/1024:Math.min(h/1024,Math.max(w/1536,h*.63/1024));
+    const ease=walk*walk*(3-2*walk);
+    const wide=Math.min(1.79*h,1.68*w);
+    const fpx=(1-ease)*2*f*zoom+ease*wide;
+    gl.uniform2f(scale,fpx/w,fpx/h);
+    gl.uniform2f(shift,(1-ease)*2*(cx-768)*zoom/w,(1-ease)*2*(512-cy)*zoom/h);
   }
   resize();addEventListener('resize',resize);
   let p=start(),t=null,last=performance.now(),drag=null,joy=null,lateral=0,longitudinal=0;
@@ -74,12 +87,42 @@ async function main(){
     el('tour').textContent=t===null?'▶ Percurso':'Ⅱ Parar';
     el('tour').classList.toggle('active',t!==null)
   }
-  function tour(){auto(t===null?0:null)}
-  function reset(){p=start();auto(null)}
+  function tour(){
+    if(t===null){lens=[];walk=1;free=true;projection()}
+    auto(t===null?0:null)
+  }
+  function place(key){
+    const [x,y,z,a,b,...optics]=assets.poses[key];
+    p={x,y,z,a,b};lens=optics;walk=0;free=false;auto(null);projection()
+  }
+  function reset(){place('hall')}
+  reset();
+  const scenes=Object.keys(assets.refs);
+  const slider=el('slider');
+  slider.oninput=()=>el('plate').style.setProperty('--cut',slider.value+'%');
+  function compare(key){
+    study=key;keys.clear();drag=null;lateral=longitudinal=0;joy=null;
+    gl.uniform1i(loc('diffuseOnly'),0);
+    document.body.classList.toggle('studying',true);el('study').hidden=false;
+    for(const k of scenes)el(k).classList.toggle('active',k===key);
+    el('reference').src=assets.refs[key];
+    el('reference').alt='Cycles · '+el(key).textContent;
+    place(key)
+  }
+  for(const k of ['hall','room','chair','handle']){
+    el(k).hidden=!assets.refs[k];el(k).onclick=()=>compare(k)
+  }
+  el('compare').hidden=!scenes.length;
+  el('compare').onclick=()=>compare((p.y>7.55&&assets.refs.room)?'room':scenes[0]);
+  el('exit').onclick=()=>{
+    study=null;el('study').hidden=true;document.body.classList.toggle('studying',false);
+    gl.uniform1i(loc('diffuseOnly'),Number(only));projection()
+  };
   el('tour').onclick=tour;el('reset').onclick=reset;
   el('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
   if(!document.fullscreenEnabled)el('full').hidden=true;
   onkeydown=e=>{
+    if(study){if(e.code==="Escape")el("exit").onclick();return}
     if(e.repeat)return;
     keys.add(e.code);
     if(e.code==='KeyT')tour();else if(e.code==='KeyR')reset();else auto(null);
@@ -91,6 +134,7 @@ async function main(){
   };
   canvas.onpointermove=e=>{
     if(drag&&drag.id===e.pointerId){
+      free=true;
       const s=3/Math.max(innerWidth,innerHeight);
       p.a+=(e.clientX-drag.x)*s;p.b=clamp(p.b-(e.clientY-drag.y)*s,-1.569,1.569);
       drag.x=e.clientX;drag.y=e.clientY
@@ -119,10 +163,12 @@ async function main(){
     const dt=clamp((now-last)*.001,0,.06);last=now;
     if(t!==null){
       t+=dt;p=tourAt(t);if(t>=40)auto(null)
-    }else{
+    }else if(!study){
       p.a+=(has('ArrowRight')-has('ArrowLeft'))*dt*1.77;
       p.b=clamp(p.b+(has('ArrowUp')-has('ArrowDown'))*dt*1.35,-1.569,1.569);
       let x=has('KeyD')-has('KeyA')+lateral,y=has('KeyW')-has('KeyS')+longitudinal;
+      if(x||y||['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyQ','KeyE'].some(has))free=true;
+      if(free&&walk<1){walk=Math.min(1,walk+dt*2.6);projection()}
       const step=dt*(has('ShiftLeft')?3:1.46)/Math.max(1,Math.hypot(x,y));
       move(p,(x*Math.cos(p.a)+y*Math.sin(p.a))*step,(y*Math.cos(p.a)-x*Math.sin(p.a))*step,dt*(has('KeyE')-has('KeyQ')))
     }

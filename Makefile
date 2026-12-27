@@ -1,5 +1,5 @@
 BLEND ?= assets/Casa.blend
-SPP ?= 14
+SPP ?= 16
 BLENDER = blender -b "$(BLEND)" --python-exit-code 1
 .PHONY: all master web check references package
 all:
@@ -18,8 +18,10 @@ check:
 	node test.cjs
 	python3 verify.py
 references: check
+	python3 framing.py
 	$(BLENDER) -P baked_reference.py
 	$(BLENDER) -P reference.py
 	python3 compare.py
+	python3 build.py
 package:
 	python3 package.py

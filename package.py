@@ -6,7 +6,7 @@ def verify(path):
     with zipfile.ZipFile(path) as z:
         assert z.testzip() is None and z.read('Casa.html')==(out/'Casa.html').read_bytes()
     print(path.name,path.stat().st_size,hashlib.sha256(path.read_bytes()).hexdigest())
-player=out/'Casa_3.3.zip'
+player=out/'Casa_3.4.zip'
 with zipfile.ZipFile(player,'w',zipfile.ZIP_DEFLATED,6) as z:
     z.write(out/'Casa.html','Casa.html')
 verify(player)
@@ -14,13 +14,15 @@ if '--player' in sys.argv:sys.exit()
 bundle=out/'Renderware.bundle'
 sp.run(['git','bundle','create',str(bundle),'--all'],check=True)
 sp.run(['git','bundle','verify',str(bundle)],check=True)
-file=out/'Renderware_3.3.zip'
+file=out/'Renderware_3.4.zip'
 with zipfile.ZipFile(file,'w',zipfile.ZIP_DEFLATED,6) as z:
     for name in ['Casa.html','Renderware.bundle','comparison.json','geometry.json']:
         z.write(out/name,name)
     z.write(out/'Casa.blend' if (out/'Casa.blend').exists() else 'assets/Casa.blend','assets/Casa.blend')
     z.write(out/'light.png','assets/light.png')
-    for path in out.glob('*-*-pair.jpg'):
+    for path in sorted(out.glob('*-cycles.png')):
+        z.write(path,'comparisons/'+path.name)
+    for path in sorted(out.glob('*-*-pair.jpg')):
         z.write(path,'comparisons/'+path.name)
     for name in sp.check_output(['git','ls-files'],text=True).splitlines():
         if name in z.namelist() or name.startswith(('assets/','build/','preview/','player/')):continue

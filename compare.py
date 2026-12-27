@@ -9,6 +9,10 @@ for source in ['cycles','baked']:
     for name in json.loads(Path('views.json').read_text()):
         path=out/(name+'-'+source+'.png')
         if not path.exists():continue
+        inputs=[out/'mesh',Path('views.json')]
+        if source=='baked':inputs.append(out/'light.png')
+        if any(src.stat().st_mtime>path.stat().st_mtime for src in inputs):
+            raise ValueError('Stale reference, render again: '+str(path))
         pair=[Image.open(p).convert('RGB') for p in [path,out/(name+('-diffuse' if source=='baked' else '')+'-web.png')]]
         assert pair[0].size==pair[1].size==(1080,720)
         metrics={}

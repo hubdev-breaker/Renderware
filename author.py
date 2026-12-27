@@ -7,28 +7,38 @@ out=Path('out').resolve()
 B.ops.wm.read_factory_settings(use_empty=True)
 sc=B.context.scene
 sc.render.engine='CYCLES'
-sc.cycles.samples=18;sc.cycles.use_denoising=False;sc.cycles.max_bounces=5
-sc.cycles.diffuse_bounces=4
-sc.cycles.sample_clamp_indirect=8
+sc.cycles.samples=48;sc.cycles.use_denoising=False;sc.cycles.max_bounces=2
+sc.cycles.diffuse_bounces=1
+sc.cycles.use_light_tree=False
+sc.cycles.sample_clamp_indirect=1.25
 sc.view_settings.view_transform='AgX'
 sc.view_settings.look='AgX - Medium High Contrast'
-sc.view_settings.exposure=.22
+sc.view_settings.exposure=-.07
 sc.render.resolution_x=1080;sc.render.resolution_y=720;sc.render.resolution_percentage=100
 sc.world=B.data.worlds.new('Luz do céu');sc.world.use_nodes=True
 sc.world.node_tree.nodes['Background'].inputs[0].default_value=(.73,.84,1,1)
-sc.world.node_tree.nodes['Background'].inputs[1].default_value=1.1
+sc.world.node_tree.nodes['Background'].inputs[1].default_value=.23
 def light(name,k,p,d,power,color,w=1,h=1):
     l=B.data.lights.new(name,k);o=B.data.objects.new(name,l)
     sc.collection.objects.link(o);o.location=p;o.rotation_euler=Vector(d).to_track_quat('-Z','Y').to_euler()
     l.energy=power;l.color=color
     if k=='AREA':l.shape='RECTANGLE';l.size=w;l.size_y=h
-    else:l.angle=.013
-light('Sol','SUN',(0,0,6),(1,-.49,-.512),14,(1,.729,.447))
-for i,(x,y) in enumerate([(-1.43,5.235),(-2.86,12.455)]):
-    light('Janela','AREA',(x,y,1.73),(1,0,-.19),60,(.84,.92,1),1.96,1.47)
-    light('Rebatimento','AREA',(0,y-1.6,2.63),(0,0,-1),45+41*i,(1,.83,.68),2,4)
-B.ops.object.camera_add(location=(.075,.11,1.43),rotation=(pi/2-.13,0,.034))
-sc.camera=B.context.object;sc.camera.data.lens=21.48;sc.camera.data.clip_start=.03
+    else:l.angle= .012
+light('Sol','SUN',(0,0,6),(1,-.464,-.552),22.5,(1,.705,.414))
+for i,(x,y) in enumerate([(-1.57,5.465),(-3.03,12.535)]):
+    light('Janela','AREA',(x,y,1.73),(1,0,-.19),76,(.83,.904,1),1.96,1.47)
+    light('Rebatimento','AREA',(0,y-1.6,2.63),(0,0,-1),24+23*i,(1,.855,.708),2,4)
+light('Rebatedor da entrada','AREA',(.32,.31,1.93),(-.35,1,-.23),21,(1,.88,.78),1.34,1.47)
+light('Luz do corredor','AREA',(.06,7.84,1.98),(-.28,1,-.34),28,(1,.83,.67),1.35,1.48)
+light('Rebatimento do vão','AREA',(-1.26,10.32,2.12),(-.28,1,-1),27,(1,.9,.79),1.2,1.2)
+for key,t in json.loads(Path('views.json').read_text()).items():
+    if key not in ['room','hall']:continue
+    x,y,z,a,b,F,cx,cy=t
+    B.ops.object.camera_add(location=(x,y,z),rotation=(pi/2+b,0,-a))
+    cam=B.context.object;cam.name=key
+    cam.data.lens=F*36/1536;cam.data.clip_start=.03
+    cam.data.shift_x=(768-cx)/1536;cam.data.shift_y=(cy-512)/1536
+    if key=='hall':sc.camera=cam
 V=np.fromfile(out/'input.mesh','<f4').reshape(-1,14)
 F=np.fromfile(out/'input.index','<u4').reshape(-1,3)
 groups=np.empty(len(F),object);tags=json.loads((out/'tags.json').read_text())+[[len(F),'']]
@@ -40,8 +50,9 @@ for k,name in enumerate(['Cal','Nogueira','Calcário','Couro','Linho','Latão','
     mat=B.data.materials.new(name);mat.use_nodes=True;mat['slot']=k;materials.append(mat)
     nodes=mat.node_tree.nodes;link=mat.node_tree.links.new
     shader=nodes.get('Principled BSDF')
-    shader.inputs['Roughness'].default_value=[.86,.42,.47,.37,.81,.235,.49,.96,.59,.29][k]
-    shader.inputs['Specular IOR Level'].default_value=[.12,.32,.27,.46,.1,.9,.19,0,.25,.51][k]
+    if k==5:shader.inputs['IOR'].default_value=2.22
+    shader.inputs['Roughness'].default_value=[.81,.387,.31,.325,.83,.206,.55,.96,.56,.39][k]
+    shader.inputs['Specular IOR Level'].default_value=[.12,.33,.42,.53,.1,.9,.15,0,.25,.42][k]
     def node(n,x,y):
         t=nodes.new('ShaderNode'+n);t.location=(x,y);return t
     uv=node('UVMap',-1160,80);uv.uv_map='Detail'
@@ -49,19 +60,20 @@ for k,name in enumerate(['Cal','Nogueira','Calcário','Couro','Linho','Latão','
     link(uv.outputs[0],tex.inputs[0])
     attr=node('VertexColor',-630,380);attr.layer_name='Base'
     if k==7:
-        em=node('Emission',-120,600);em.inputs[1].default_value=4.3
-        link(tex.outputs[0],em.inputs[0]);link(em.outputs[0],nodes['Material Output'].inputs[0])
+        mat.cycles.emission_sampling='NONE'
+        em=node('Emission',-120,600);em.inputs[1].default_value=4.2
+        g=node('Gamma',-500,0);g.inputs[1].default_value=2.13;link(tex.outputs[0],g.inputs[0]);link(g.outputs[0],em.inputs[0]);link(em.outputs[0],nodes['Material Output'].inputs[0])
         continue
     if k==6:
-        gamma=node('Gamma',-500,0);gamma.inputs[1].default_value=1.8
+        gamma=node('Gamma',-500,0);gamma.inputs[1].default_value=2.12
         link(tex.outputs[0],gamma.inputs[0]);link(gamma.outputs[0],shader.inputs[0])
         continue
-    gain=[1.25,2.9,2.4,3.2,2.2,.65,1,1,1.4,2.8][k]
-    m=node('Math',-620,30);m.operation='MULTIPLY_ADD';m.inputs[1].default_value=gain;m.inputs[2].default_value=1-.502*gain
+    gain=[1.36,2.12,2.15,2.37,2.18,.65,1,1,1.4,4.15][k]
+    m=node('Math',-620,30);m.operation='MULTIPLY_ADD';m.inputs[1].default_value=gain;m.inputs[2].default_value=1-[.502,.257,.502,.418,.502,.502,.502,.502,.502,.502][k]*gain
     link(tex.outputs[0],m.inputs[0])
     mul=node('VectorMath',-315,260);mul.operation='SCALE'
     link(attr.outputs[0],mul.inputs[0]);link(m.outputs[0],mul.inputs['Scale']);link(mul.outputs[0],shader.inputs[0])
-    bump=node('Bump',-315,-240);bump.inputs['Strength'].default_value=.24;bump.inputs['Distance'].default_value=.002
+    bump=node('Bump',-315,-240);bump.inputs['Strength'].default_value=.36;bump.inputs['Distance'].default_value=[.002,.0017,.0042,.003,.004,.001,0,0,.001,.004][k]
     link(tex.outputs[0],bump.inputs['Height']);link(bump.outputs[0],shader.inputs['Normal'])
 for name in dict.fromkeys(groups):
     idx,faces=np.unique(F[groups==name].reshape(-1),return_inverse=True)
@@ -86,7 +98,7 @@ for name in dict.fromkeys(groups):
         cut=np.abs(normal).argmax(axis=1)
         for axis in range(3):
             take=(cut==axis)&(v[f[:,0],13]==3)
-            st[take]=xyz[take][:,:,[j for j in range(3) if j!=axis]]*2.9
+            st[take]=xyz[take][:,:,[j for j in range(3) if j!=axis]]*1.74
         mesh.uv_layers['Detail'].data.foreach_set('uv',st.ravel())
     mesh.uv_layers.active_index=0
     col=mesh.color_attributes.new(name='Base',type='FLOAT_COLOR',domain='POINT')

@@ -49,8 +49,10 @@ gl.glUniform1i(uniform('viewLut'),2)
 gl.glTexImage2D(3553,0,32849,2304,48,0,6407,5121,Image.open('out/view.png').convert('RGB').tobytes())
 gl.glTexParameteri(3553,10241,9729);gl.glTexParameteri(3553,10242,33071)
 gl.glEnable(2929);gl.glViewport(0,0,W,H)
-gl.glUniform2f(uniform('scale'),c_float(1.79*H/W),c_float(1.79))
-def view(name,x,y,z,a,b):
+def view(name,x,y,z,a,b,*optics):
+    F,cx,cy=optics or (916.48,768,512)
+    gl.glUniform2f(uniform('scale'),c_float(F/768),c_float(F/512))
+    gl.glUniform2f(uniform('shift'),c_float(cx/768-1),c_float(1-cy/512))
     gl.glClearColor(c_float(1),c_float(0),c_float(1),c_float(1))
     gl.glClear(16640)
     for key,vec in [('eye',(x,y,z)),('R',(cos(a),-sin(a),0)),('U',(-sin(a)*sin(b),-cos(a)*sin(b),cos(b))),('F',(sin(a)*cos(b),cos(a)*cos(b),sin(b)))]:
@@ -66,8 +68,11 @@ def view(name,x,y,z,a,b):
     assert holes==0, name
     if not name.endswith('-diffuse'):img.save('out/'+name+'.jpg',quality=95)
     img.save('out/'+name+'-web.png')
-import json
-for name,pose in json.loads(Path('views.json').read_text()).items():view(name,*pose)
+import json,sys
+views=json.loads(Path('views.json').read_text())
+for name,pose in views.items():
+    if len(sys.argv)==1 or name in sys.argv[1:]:view(name,*pose)
+if len(sys.argv)>1:sys.exit(0)
 gl.glUniform1i(uniform('diffuseOnly'),1)
 for name,pose in json.loads(Path('views.json').read_text()).items():view(name+'-diffuse',*pose)
 gl.glUniform1i(uniform('diffuseOnly'),0)

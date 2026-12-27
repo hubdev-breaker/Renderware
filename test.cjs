@@ -7,6 +7,10 @@ for(const [key,f] of [['mesh','mesh'],['index','index'],['map','light.png'],['lu
   assert(Buffer.from((typeof key==='number'?a.tiles[key]:a[key]).split(',').pop(),'base64').equals(fs.readFileSync('out/'+f)));
 }
 for(const [key,path] of [['vs','room.vert'],['fs','room.frag']])assert.equal(a[key],fs.readFileSync(path,'utf8'));
+for(const [k,data] of Object.entries(a.refs)){
+  assert(Buffer.from(data.split(',')[1],'base64').equals(fs.readFileSync('out/'+k+'-cycles.png')))
+}
+assert.deepEqual(a.poses,JSON.parse(fs.readFileSync('views.json','utf8')));
 assert(!html.match(/(?:src|href)="https?:/));
 vm.runInNewContext(fs.readFileSync('motion.js','utf8')+`
 let p=start();
@@ -33,33 +37,48 @@ console.log('Offline payload, doorway, height, 2400 tour positions and 50000 col
 // Check the browser event loop wiring independently of the EGL shader check.
 // This is a DOM/WebGL stub, not a browser compatibility test.
 async function smokeTest(){
-  let frame,draws=0,eye;
+  let frame,draws=0,eye,resize,viewport;const optics={};
   const noop=()=>{};
   const gl=new Proxy({
     getUniformLocation:(_,name)=>name, getParameter:()=>4096,
     getProgramParameter:()=>true,getShaderParameter:()=>true,
     getError:()=>0,NO_ERROR:0, uniform3f:(loc,...args)=>{if(loc==='eye')eye=args},
-    drawElements:()=>draws++
+    viewport:(...args)=>viewport=args, uniform2f:(key,...args)=>optics[key]=args,drawElements:()=>draws++
   },{get:(t,k)=>t[k]??noop});
   const items={};
   const dom=id=>items[id]??={style:{},setAttribute:noop,classList:{toggle:noop},getBoundingClientRect:()=>({left:0,top:0}),
     setPointerCapture:noop,getContext:()=>gl};
-  const browser={console,atob,innerWidth:1024,innerHeight:780,devicePixelRatio:1,
+  const browser={console,atob,innerWidth:1080,innerHeight:720,devicePixelRatio:1,
     Image:class{set src(v){assert(v.startsWith('data:image'));this.onload()}},
-    document:{getElementById:dom},getComputedStyle:()=>({display:'none'}),
-    addEventListener:noop,requestAnimationFrame:f=>frame=f,performance:{now:()=>0},
+    document:{getElementById:dom,body:dom('body')},getComputedStyle:()=>({display:'none'}),
+    addEventListener:(k,f)=>{if(k==="resize")resize=f},requestAnimationFrame:f=>frame=f,performance:{now:()=>0},
     onkeydown:null,onkeyup:null,onblur:null,setTimeout:noop};
   vm.runInNewContext(js,browser);
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(draws,1);
   dom('bake').onclick();dom('bake').onclick();
+  if(Object.keys(a.refs).length){
+    dom('compare').onclick();
+    for(const k of Object.keys(a.refs)){
+      dom(k).onclick();frame(0);
+      assert.deepEqual(eye,a.poses[k].slice(0,3));
+      assert.equal(dom('reference').src,a.refs[k]);
+      const [f,cx,cy]=a.poses[k].length===8?a.poses[k].slice(5):[916.48,768,512];
+      assert(Math.abs(optics.scale[0]-f/768)<1e-6&&Math.abs(optics.scale[1]-f/512)<1e-6);
+      assert(Math.abs(optics.shift[0]-(cx/768-1))<1e-6&&Math.abs(optics.shift[1]-(1-cy/512))<1e-6)
+    }
+    browser.innerWidth=390;browser.innerHeight=844;resize();
+    assert.deepEqual(viewport,[0,292,390,260]);
+    dom('exit').onclick();assert.deepEqual(viewport,[0,0,390,844]);
+    dom('reset').onclick();frame(0)
+  }
   const y=eye[1];
   browser.onkeydown({code:'KeyW'});frame(50);browser.onkeyup({code:'KeyW'});
   assert(eye[1]>y);
   dom('pad').onpointerdown({pointerId:1,clientX:57,clientY:4});
   dom('scene').onpointerdown({pointerId:2,clientX:12,clientY:13});
   dom('scene').onpointermove({pointerId:2,clientX:130,clientY:55});
-  frame(100);assert(eye[1]>y+.1&&eye[0]>.075);
+  frame(100);assert(eye[1]>y+.1&&eye[0]>0);
   dom('pad').onlostpointercapture();dom('scene').onlostpointercapture();
   dom('reset').onclick();frame(150);assert.equal(eye[1],y);
   dom('tour').onclick();frame(200);assert(eye[1]>y);

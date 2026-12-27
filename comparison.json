@@ -1,62 +1,62 @@
 {
   "cycles": {
     "hall": {
-      "mae_rgb_8bit_1": 14.497,
-      "mae_rgb_8bit_6": 5.979
+      "mae_rgb_8bit_1": 10.809,
+      "mae_rgb_8bit_6": 6.818
     },
     "room": {
-      "mae_rgb_8bit_1": 13.733,
-      "mae_rgb_8bit_6": 5.703
+      "mae_rgb_8bit_1": 8.973,
+      "mae_rgb_8bit_6": 5.342
     },
     "chair": {
-      "mae_rgb_8bit_1": 13.689,
-      "mae_rgb_8bit_6": 5.91
+      "mae_rgb_8bit_1": 9.661,
+      "mae_rgb_8bit_6": 4.452
     },
     "handle": {
-      "mae_rgb_8bit_1": 12.799,
-      "mae_rgb_8bit_6": 4.974
+      "mae_rgb_8bit_1": 8.917,
+      "mae_rgb_8bit_6": 4.723
     }
   },
   "baked": {
     "hall": {
-      "mae_rgb_8bit_1": 2.79,
-      "mae_rgb_8bit_6": 0.926
+      "mae_rgb_8bit_1": 2.505,
+      "mae_rgb_8bit_6": 0.743
     },
     "room": {
-      "mae_rgb_8bit_1": 3.28,
-      "mae_rgb_8bit_6": 1.035
+      "mae_rgb_8bit_1": 3.318,
+      "mae_rgb_8bit_6": 0.936
     },
     "chair": {
-      "mae_rgb_8bit_1": 3.346,
-      "mae_rgb_8bit_6": 0.958
+      "mae_rgb_8bit_1": 3.495,
+      "mae_rgb_8bit_6": 0.878
     },
     "handle": {
-      "mae_rgb_8bit_1": 2.127,
-      "mae_rgb_8bit_6": 0.766
+      "mae_rgb_8bit_1": 2.077,
+      "mae_rgb_8bit_6": 0.724
     },
     "corner": {
-      "mae_rgb_8bit_1": 1.948,
-      "mae_rgb_8bit_6": 0.755
+      "mae_rgb_8bit_1": 1.578,
+      "mae_rgb_8bit_6": 0.563
     },
     "table": {
-      "mae_rgb_8bit_1": 2.482,
-      "mae_rgb_8bit_6": 0.632
+      "mae_rgb_8bit_1": 2.095,
+      "mae_rgb_8bit_6": 0.588
     },
     "return": {
-      "mae_rgb_8bit_1": 2.748,
-      "mae_rgb_8bit_6": 0.799
+      "mae_rgb_8bit_1": 2.209,
+      "mae_rgb_8bit_6": 0.615
     },
     "door": {
-      "mae_rgb_8bit_1": 2.51,
-      "mae_rgb_8bit_6": 0.938
+      "mae_rgb_8bit_1": 1.954,
+      "mae_rgb_8bit_6": 0.696
     },
     "rear": {
-      "mae_rgb_8bit_1": 2.499,
-      "mae_rgb_8bit_6": 0.753
+      "mae_rgb_8bit_1": 1.7,
+      "mae_rgb_8bit_6": 0.481
     },
     "detail": {
-      "mae_rgb_8bit_1": 2.676,
-      "mae_rgb_8bit_6": 0.771
+      "mae_rgb_8bit_1": 2.833,
+      "mae_rgb_8bit_6": 0.76
     }
   }
 }
