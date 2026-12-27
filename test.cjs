@@ -1,0 +1,67 @@
+const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
+const html=fs.readFileSync('out/Casa.html','utf8');
+const js=html.split('<script>')[1].split('</script>')[0];
+new vm.Script(js);
+const a=JSON.parse(js.split('const assets=')[1].split(';\n')[0]);
+for(const [key,f] of [['mesh','mesh'],['index','index'],['map','light.png'],...a.tiles.map((s,i)=>[i,'t'+i+'.jpg'])]){
+  assert(Buffer.from((typeof key==='number'?a.tiles[key]:a[key]).split(',').pop(),'base64').equals(fs.readFileSync('out/'+f)));
+}
+for(const [key,path] of [['vs','room.vert'],['fs','room.frag']])assert.equal(a[key],fs.readFileSync(path,'utf8'));
+assert(!html.match(/(?:src|href)="https?:/));
+vm.runInNewContext(fs.readFileSync('motion.js','utf8')+`
+let p=start();
+move(p,0,13,0);assert(p.y>13);
+move(p,0,-13,0);assert(Math.abs(p.y-start().y)<.001);
+move(p,-12,0,0);assert(p.x>-.97);
+move(p,0,4,0);assert(p.y<1.8);
+p=start();move(p,0,0,3);move(p,0,9,0);assert(p.y<=7.16);
+let last=tourAt(0);
+for(let i=1;i<=2400;i++){
+ let q=tourAt(i/60);
+ move(last,q.x-last.x,q.y-last.y,0);
+ assert(Math.hypot(q.x-last.x,q.y-last.y)<.001);
+ last=q
+}
+for(let j=0;j<50000;j++){
+  move(p,Math.sin(j*.013)*.062,Math.cos(j*.037)*.046,Math.sin(j*.003)*.02);
+  assert(p.x>-2.43&&p.x<2.06&&p.y>-.49&&p.y<14.04);
+  for(const [a,b,c,d] of walls)assert(Math.hypot(p.x-clamp(p.x,a,b),p.y-clamp(p.y,c,d))>.182);
+}`,{assert});
+console.log('Offline payload, doorway, height, 2400 tour positions and 50000 collision steps passed.');
+
+
+// Check the browser event loop wiring independently of the EGL shader check.
+// This is a DOM/WebGL stub, not a browser compatibility test.
+async function smokeTest(){
+  let frame,draws=0,eye;
+  const noop=()=>{};
+  const gl=new Proxy({
+    getUniformLocation:(_,name)=>name, getParameter:()=>4096,
+    getProgramParameter:()=>true,getShaderParameter:()=>true,
+    getError:()=>0,NO_ERROR:0, uniform3f:(loc,...args)=>{if(loc==='eye')eye=args},
+    drawElements:()=>draws++
+  },{get:(t,k)=>t[k]??noop});
+  const items={};
+  const dom=id=>items[id]??={style:{},classList:{toggle:noop},getBoundingClientRect:()=>({left:0,top:0}),
+    setPointerCapture:noop,getContext:()=>gl};
+  const browser={console,atob,innerWidth:1024,innerHeight:780,devicePixelRatio:1,
+    Image:class{set src(v){assert(v.startsWith('data:image'));this.onload()}},
+    document:{getElementById:dom},getComputedStyle:()=>({display:'none'}),
+    addEventListener:noop,requestAnimationFrame:f=>frame=f,performance:{now:()=>0},
+    onkeydown:null,onkeyup:null,onblur:null,setTimeout:noop};
+  vm.runInNewContext(js,browser);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(draws,1);
+  const y=eye[1];
+  browser.onkeydown({code:'KeyW'});frame(50);browser.onkeyup({code:'KeyW'});
+  assert(eye[1]>y);
+  dom('pad').onpointerdown({pointerId:1,clientX:57,clientY:4});
+  dom('scene').onpointerdown({pointerId:2,clientX:12,clientY:13});
+  dom('scene').onpointermove({pointerId:2,clientX:130,clientY:55});
+  frame(100);assert(eye[1]>y+.1&&eye[0]>.075);
+  dom('pad').onlostpointercapture();dom('scene').onlostpointercapture();
+  dom('reset').onclick();frame(150);assert.equal(eye[1],y);
+  dom('tour').onclick();frame(200);assert(eye[1]>y);
+  console.log('Keyboard, multitouch, reset and tour event wiring passed in stub DOM.');
+}
+smokeTest().catch(e=>{console.error(e);process.exitCode=1});
