@@ -23,6 +23,6 @@ with zipfile.ZipFile(file,'w',zipfile.ZIP_DEFLATED,6) as z:
     for path in out.glob('*-*-pair.jpg'):
         z.write(path,'comparisons/'+path.name)
     for name in sp.check_output(['git','ls-files'],text=True).splitlines():
-        if name.startswith(('assets/','build/','preview/','player/')):continue
+        if name in z.namelist() or name.startswith(('assets/','build/','preview/','player/')):continue
         z.write(name,name)
 verify(file)
