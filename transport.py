@@ -22,11 +22,30 @@ pix=np.rint(verts[:,6:8]*N-.5).astype('i')
 lo=np.full((count,2),N);hi=np.zeros_like(lo)
 np.minimum.at(lo,labels,pix);np.maximum.at(hi,labels,pix)
 encoded=np.zeros((N,N,3),np.uint8)
-for (x,y),(a,b) in zip(lo,hi):
+# Polar UV rows converge to one physical vertex. Pool only valid samples
+# near those poles instead of stretching black degenerate triangles across a cap.
+
+def poles(y):
+    take=pix[:,1]==y[labels]
+    low=np.full((count,3),1e6);high=-low
+    np.minimum.at(low,labels[take],verts[take,:3])
+    np.maximum.at(high,labels[take],verts[take,:3])
+    return (high-low).max(axis=1)<.0001
+start,end=poles(lo[:,1]),poles(hi[:,1])
+for i,((x,y),(a,b)) in enumerate(zip(lo,hi)):
     w=a+1-x;h=b+1-y
     assert x>=2 and y>=2 and a<N-2 and b<N-2
     # Match the 2px margin reserved by this scene's rectangular charts.
     raw=data[y:b+1,x:a+1]
+    if w>=6:
+        for polar,edge in [(start[i],raw),(end[i],raw[::-1])]:
+            if not polar:continue
+            cap=edge[:min(5,max(1,h//4))]
+            good=cap[cap[:,:,0]>.012]
+            if len(good):
+                value=np.median(good,axis=0)
+                cap[:]=np.where(cap[:,:,:1]<.009,value,cap)
+                cap[0]=value
     def blur(A,sigma):
         return gaussian_filter(A,(sigma,sigma,0),mode='nearest')
     if h*w>=20:

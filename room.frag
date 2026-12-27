@@ -50,6 +50,19 @@ void main(){
     float shade=smoothstep(.018,.41,irr.g);
     reflected+=shade*win.x*win.y*vec3(1.8,1.9,2.)/(1.+3.*r*r);
   }
+  // Ceiling softboxes reflected in the turned brass and waxed wood.
+  vec3 fillD=vec3(0.,P.y<7.55?3.635:10.855,2.63)-P;
+  if(refl.z>.01){
+    vec2 q=abs(fillD.xy-refl.xy*fillD.z/refl.z);
+    vec2 boxHalf=vec2(P.y<7.55?1.:2.,2.);
+    float blur=.08+length(fillD)*r*r*1.7;
+    vec2 coverage=1.-smoothstep(boxHalf-blur,boxHalf+blur,q);
+    reflected+=coverage.x*coverage.y*vec3(2.25,1.89,1.6)/(1.+blur*blur*2.);
+  }
+  if(k==5){
+    float env=pow(max(dot(refl,normalize(vec3(.58,.39,.71))),0.),18.);
+    reflected+=vec3(2.1,1.85,1.6)*env;
+  }
   vec3 sun=normalize(vec3(-1.,.49,.512));
   float alpha=max(.04,r*r),h=clamp(dot(n,normalize(v+sun)),0.,1.);
   float d=1.+h*h*(alpha*alpha-1.);

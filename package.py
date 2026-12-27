@@ -19,9 +19,10 @@ with zipfile.ZipFile(file,'w',zipfile.ZIP_DEFLATED,6) as z:
     for name in ['Casa.html','Renderware.bundle','comparison.json','geometry.json']:
         z.write(out/name,name)
     z.write(out/'Casa.blend' if (out/'Casa.blend').exists() else 'assets/Casa.blend','assets/Casa.blend')
-    for path in out.glob('*-pair.jpg'):
+    z.write(out/'light.png','assets/light.png')
+    for path in out.glob('*-*-pair.jpg'):
         z.write(path,'comparisons/'+path.name)
     for name in sp.check_output(['git','ls-files'],text=True).splitlines():
-        if name.startswith(('assets/','build/','preview/')):continue
+        if name.startswith(('assets/','build/','preview/','player/')):continue
         z.write(name,name)
 verify(file)

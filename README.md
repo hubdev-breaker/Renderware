@@ -1,43 +1,65 @@
-# Renderware · Casa Spatial · Step 3.2
+# Renderware · Casa 3.3
 
-Estudo de navegação contínua em primeira pessoa entre um corredor e uma sala de leitura. O cenário foi reconstruído de raiz a partir de duas referências. A porta fica aberta.
+Uma casa navegável em primeira pessoa, com geometria exportada do Blender e luz pré-calculada pelo Cycles. A câmara desloca-se livremente entre o corredor e a sala.
 
-## Abrir
+![Sala em WebGL](preview/room.jpg)
 
-Extrai o ZIP e abre **Casa.html** num navegador com WebGL 2. O ficheiro contém a malha, as texturas e o código. Funciona sem servidor e sem rede. No Android, extrai primeiro e abre no navegador em vez de usar a pré-visualização do Drive.
+## Testar
 
-- WASD para andar. Arrasta a imagem ou usa as setas para olhar. Shift acelera.
-- Q e E alteram a altura. Baixa a câmara se estiver acima da porta.
-- T inicia ou interrompe o percurso de 40 segundos. R volta ao início.
-- No ecrã tátil usa o círculo à esquerda, arrasta com o outro dedo e usa as setas à direita para subir ou descer.
+Descarrega o repositório e extrai a pasta inteira. Abre **player/index.html** em Chrome ou Firefox com WebGL 2. Mantém os três ficheiros JavaScript ao lado do HTML. Também podes usar um servidor HTTP local. A distribuição portátil contém apenas **Casa.html** com os mesmos dados incorporados.
 
-## O que é pré-calculado
+- WASD ou comando tátil para andar. Arrasta para olhar. Q e E ou setas laterais para ajustar a altura. Baixa a câmara se esta ficar acima da porta.
+- Percurso ou T inicia e para a visita. R volta ao início.
+- **Só bake** isola o resultado difuso do Blender. Desativa o botão para ver os reflexos aproximados em função da câmara.
 
-A malha define a posição e a visibilidade de cada superfície. O programa em C++ calcula com Embree 4 a luz das janelas, a visibilidade do sol e a oclusão ambiente, em 8097 regiões de um atlas de 4096 × 4096. O shader combina estes dados com materiais procedurais, iluminação indireta aproximada e reflexos dependentes do observador. Há 28 746 triângulos. O exterior é um fundo com paralaxe aproximada, inacessível ao jogador.
+## Comparação visual
 
-A iluminação é fixa. Esta versão não reutiliza as capturas RGB-D do Step 2. Para medir a fidelidade ao Cycles é preciso recuperar o projeto original, alinhar as câmaras e confrontar capturas independentes. A validação abaixo deteta buracos e regressões de navegação, não mede equivalência fotográfica.
+Em cada par o Blender está à esquerda e o visualizador à direita. As imagens do visualizador usam a mesma malha, os mesmos shaders e texturas do HTML, executados em Mesa OpenGL ES 3. Os testes de interface usaram um DOM simulado. Ainda falta validar a versão 3.3 num navegador Android real.
 
-## Reproduzir
+| Vista | Comparação |
+|---|---|
+| Poltrona | [Bake difuso](preview/chair-baked-pair.jpg) |
+| Puxador | [Bake difuso](preview/handle-baked-pair.jpg) |
+| Ombreira | [Bake difuso](preview/corner-baked-pair.jpg) |
+| Mesa | [Bake difuso](preview/table-baked-pair.jpg) |
+| Sala | [Cycles completo e reflexos em tempo real](preview/room-cycles-pair.jpg) |
 
-Linux x86-64 com Python 3, NumPy, SciPy, Pillow, GNU Make, G++ com OpenMP e libembree4.so.4. Para testar usa Node.js e Mesa com EGL e OpenGL ES 3.
+O erro médio absoluto RGB é calculado nas imagens originais de 1080 × 720 antes da compressão JPEG, com igual peso por vista. A escala de cada canal vai de 0 a 255. A coluna a 1/6 usa médias em blocos de 6 × 6 para avaliar o impacto do ruído e dos detalhes finos.
+
+| Referência | Vistas | Resolução total | 1/6 |
+|---|---:|---:|---:|
+| Bake difuso reaplicado no Blender e modo Só bake | 10 | 2,64 | 0,83 |
+| Cycles com 16 amostras e visualizador normal | 4 | 13,68 | 5,64 |
+
+A primeira comparação partilha a iluminação pré-calculada. Mede a fidelidade da transferência. A segunda também inclui ruído do path tracing, reflexos, filtragem e diferenças de sombreamento. As quatro câmaras de controlo do Cycles foram renderizadas durante os ajustes de acabamento, com a vista do puxador repetida depois do último ajuste. Os 10 pares difusos usam a malha final. Ver [resultados individuais](comparison.json), [câmaras](views.json) e [triângulos por objeto](geometry.json).
+
+## Origem e reprodução
+
+A referência desta versão é **assets/Casa.blend**, reconstruída porque o modelo inicial não estava disponível. Tem 15 objetos de malha, 181 180 triângulos e texturas incorporadas. O cenário usa o atlas partilhado **assets/light.png**. O bake inclui correções localizadas nas molduras e na porta. Uma nova execução completa pode variar devido à amostragem de luz.
+
+Para Linux, usa Blender 4.3.2 com Cycles, GNU Make, Python 3 com NumPy, SciPy e Pillow, Node.js e Mesa com EGL e GLES 3.
+
+Para repetir a exportação conservando a luz desta versão, executa na raiz
 
 ```sh
-make
-make check
+mkdir -p out
+blender -b assets/Casa.blend --python-exit-code 1 -P export.py
+cp assets/light.png out/light.png
+make web check
 ```
 
-A saída é out/Casa.html. Para iterar só nos shaders, HTML ou controlos depois de uma compilação, usa python3 build.py. As imagens em out/ são geradas por verify.py com os mesmos shaders e dados do HTML. O teste desenha seis vistas e procura píxeis sem cobertura em 320 ângulos. test.cjs verifica o conteúdo integrado, o percurso e as colisões.
-
-## Histórico Git
-
-O ZIP inclui uma cópia Git autónoma. Para recuperar a branch main e a tag v3.2.0, executa na pasta extraída
+Para recalcular a luz após editar o modelo
 
 ```sh
-git clone Casa-Spatial.bundle Casa-Spatial
-cd Casa-Spatial
-git log --oneline
+make SPP=14
+make references
+python3 package.py --player
 ```
 
-## Repositório
+O exportador lê as malhas avaliadas em coordenadas mundiais. Preserva os atributos por canto e verifica que a deduplicação recompõe os dados de origem exatamente em float32. A segunda camada UV controla o grão dos materiais. A tabela de cor vem do AgX da cena. O visualizador usa um atlas logarítmico de iluminação difusa e uma aproximação dos brilhos do sol, das janelas e das luzes de preenchimento.
 
-O destino é [hubdev-breaker/Renderware](https://github.com/hubdev-breaker/Renderware). Para continuar o desenvolvimento depois da publicação, clona o repositório remoto. O ficheiro bundle preserva os commits locais da produção.
+O ficheiro Blender é a entrada para a exportação. Os scripts scene.py, textures.py e author.py servem apenas para recriar a cena inicial em out/Casa.blend via make master. Recriar a cena procedural não inclui edições manuais posteriores.
+
+## Limites
+
+O exportador requer os canais Atlas e Detail, cores Base por vértice, materiais com o atributo slot e imagens incorporadas desta família. O processamento de luz pressupõe ilhas retangulares separadas por margens de dois píxeis no atlas de 4096 × 4096. Um material arbitrário do Blender precisa de conversão. Mudanças de geometria podem exigir novo mapeamento UV, ajustes às colisões e novo bake. A luz é estática, a porta está aberta e o exterior é um fundo. O percurso é um ensaio de navegação e não uma medição de desempenho móvel.

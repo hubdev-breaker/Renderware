@@ -66,3 +66,13 @@ async function smokeTest(){
   console.log('Keyboard, multitouch, reset and tour event wiring passed in stub DOM.');
 }
 smokeTest().catch(e=>{console.error(e);process.exitCode=1});
+// Check the offline folder against the single-file edition including all binary fields.
+const folder='out/player/';
+const page=fs.readFileSync(folder+'index.html','utf8');
+const assembled={};
+for(const match of page.matchAll(/<script src="([^"]+)"><\/script>/g)){
+  vm.runInNewContext(fs.readFileSync(folder+match[1],'utf8'),assembled)
+}
+const line=page.split('const assets=')[1].split(';\n')[0];
+assert.equal(JSON.stringify(Object.entries(vm.runInNewContext(line,assembled)).sort()),JSON.stringify(Object.entries(a).sort()));
+console.log('Portable and folder editions match');

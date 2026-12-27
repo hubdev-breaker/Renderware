@@ -9,3 +9,19 @@ for name,code in [('MOTION',Path('motion.js').read_text()),('RUNTIME',Path('runt
     html=html.replace('__'+name+'__',code)
 (out/'Casa.html').write_text(html)
 
+# Source checkout variant. Classic script resources work on file:// without a server.
+# Keep the same raw payload as Casa.html, split at asset boundaries for hosting.
+folder=out/'player'
+folder.mkdir(exist_ok=True)
+loader=''
+external={}
+for key in ['mesh','map','index']:
+    s=assets.pop(key)
+    (folder/(key+'.js')).write_text('const '+key+'Data='+json.dumps(s)+';')
+    loader+='<script src="'+key+'.js"></script>'
+    external[key]=s
+small=Path('player.html').read_text()
+small=small.replace('<script>',loader+'<script>').replace('__ASSETS__','Object.assign('+json.dumps(assets)+',{mesh:meshData,map:mapData,index:indexData})')
+for key,file in [('MOTION','motion.js'),('RUNTIME','runtime.js')]:
+    small=small.replace('__'+key+'__',Path(file).read_text())
+(folder/'index.html').write_text(small)

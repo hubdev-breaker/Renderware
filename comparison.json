@@ -1,0 +1,62 @@
+{
+  "cycles": {
+    "hall": {
+      "mae_rgb_8bit_1": 14.497,
+      "mae_rgb_8bit_6": 5.979
+    },
+    "room": {
+      "mae_rgb_8bit_1": 13.733,
+      "mae_rgb_8bit_6": 5.703
+    },
+    "chair": {
+      "mae_rgb_8bit_1": 13.689,
+      "mae_rgb_8bit_6": 5.91
+    },
+    "handle": {
+      "mae_rgb_8bit_1": 12.799,
+      "mae_rgb_8bit_6": 4.974
+    }
+  },
+  "baked": {
+    "hall": {
+      "mae_rgb_8bit_1": 2.79,
+      "mae_rgb_8bit_6": 0.926
+    },
+    "room": {
+      "mae_rgb_8bit_1": 3.28,
+      "mae_rgb_8bit_6": 1.035
+    },
+    "chair": {
+      "mae_rgb_8bit_1": 3.346,
+      "mae_rgb_8bit_6": 0.958
+    },
+    "handle": {
+      "mae_rgb_8bit_1": 2.127,
+      "mae_rgb_8bit_6": 0.766
+    },
+    "corner": {
+      "mae_rgb_8bit_1": 1.948,
+      "mae_rgb_8bit_6": 0.755
+    },
+    "table": {
+      "mae_rgb_8bit_1": 2.482,
+      "mae_rgb_8bit_6": 0.632
+    },
+    "return": {
+      "mae_rgb_8bit_1": 2.748,
+      "mae_rgb_8bit_6": 0.799
+    },
+    "door": {
+      "mae_rgb_8bit_1": 2.51,
+      "mae_rgb_8bit_6": 0.938
+    },
+    "rear": {
+      "mae_rgb_8bit_1": 2.499,
+      "mae_rgb_8bit_6": 0.753
+    },
+    "detail": {
+      "mae_rgb_8bit_1": 2.676,
+      "mae_rgb_8bit_6": 0.771
+    }
+  }
+}
