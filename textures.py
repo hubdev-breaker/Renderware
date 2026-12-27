@@ -51,14 +51,3 @@ def scene(garden):
     rgb=np.asarray(pic.filter(ImageFilter.GaussianBlur(.66)),float)
     return Image.fromarray(np.uint8(np.clip(rgb+(wall*.51+fine*5)[:,:,None],0,255)))
 for j in range(2):scene(j).save(out/f't{j+5}.jpg',quality=93)
-# Filter irradiance within each chart. Keep direct sun sharply resolved.
-a=np.fromfile(out/'light','u1').reshape(4096,4096,3)
-rect=np.fromfile(out/'rect','i4').reshape(-1,4)
-for X,Y,w,h in rect:
-    region=a[Y:Y+h,X:X+w]
-    if w*h>70:
-        for channel,sigma in [(0,1.48),(2,.78)]:
-            region[:,:,channel]=gaussian_filter(region[:,:,channel],sigma,mode='nearest')
-    a[Y-2:Y+h+2,X-2:X+w+2]=np.pad(region,((2,2),(2,2),(0,0)),mode='edge')
-Image.fromarray(a).save(out/'light.png',compress_level=5)
-
