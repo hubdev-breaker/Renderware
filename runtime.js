@@ -26,6 +26,7 @@ async function main(){
   for(const [target,data] of [[gl.ARRAY_BUFFER,binary(assets.mesh)],[gl.ELEMENT_ARRAY_BUFFER,idx]]){
     gl.bindBuffer(target,gl.createBuffer());gl.bufferData(target,data,gl.STATIC_DRAW)
   }
+  delete assets.index;delete assets.mesh;
   [[3,0],[3,12],[2,24],[2,32],[4,40]].forEach(([size,offset],i)=>{
     gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,size,gl.FLOAT,false,56,offset)
   });
@@ -41,10 +42,22 @@ async function main(){
     const pic=await decode(assets.tiles[i]);
     gl.texSubImage3D(arr,0,0,0,i,1024,1024,1,gl.RGBA,gl.UNSIGNED_BYTE,pic)
   }
+  delete assets.map;delete assets.tiles;
   gl.generateMipmap(arr);gl.texParameteri(arr,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   gl.uniform1i(loc('grain'),1);gl.enable(gl.DEPTH_TEST);
+  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(tex,gl.createTexture());
+  gl.texImage2D(tex,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,await decode(assets.lut));
+  gl.texParameteri(tex,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(tex,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.uniform1i(loc('viewLut'),2);
   if(gl.getError()!==gl.NO_ERROR)throw Error('Erro de memória ou formato de textura WebGL.');
   const eye=loc('eye'),right=loc('R'),up=loc('U'),forward=loc('F'),scale=loc('scale');
+  let only=false;
+  el('bake').onclick=()=>{
+    only=!only;gl.uniform1i(loc('diffuseOnly'),Number(only));
+    el('bake').classList.toggle('active',only);
+    el('bake').setAttribute('aria-pressed',String(only));
+  };
   function resize(){
     let dpr=Math.min(devicePixelRatio,2,Math.sqrt(2900000/(innerWidth*innerHeight)));
     canvas.width=Math.max(1,Math.round(innerWidth*dpr));canvas.height=Math.max(1,Math.round(innerHeight*dpr));

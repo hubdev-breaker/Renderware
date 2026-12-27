@@ -1,7 +1,7 @@
 import bpy as B,json,os,math
 from pathlib import Path
 s=B.context.scene
-s.cycles.samples=int(os.getenv('REF_SPP',12));s.cycles.use_denoising=False
+s.cycles.samples=int(os.getenv('REF_SPP',16));s.cycles.use_denoising=False
 s.render.resolution_percentage=100
 s.render.image_settings.file_format='PNG'
 views=json.loads(Path('views.json').read_text())

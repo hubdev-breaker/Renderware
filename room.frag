@@ -6,89 +6,55 @@ in vec3 P,N,albedo;
 in vec2 uv,lm;
 flat in int k;
 uniform vec3 eye;
-uniform sampler2D light;
+uniform bool diffuseOnly;
+uniform sampler2D light,viewLut;
 uniform sampler2DArray grain;
 out vec4 pixel;
-float sq(float f){return f*f;}
+
+// Interpolate the view transform exported by the original Blender scene.
+vec3 displayColor(vec3 linearRGB){
+  vec3 t=47.*pow(clamp(linearRGB/16.,0.,1.),vec3(1./3.));
+  vec2 xy=vec2((t.x+.5)/2304.,1.-(t.z+.5)/48.);
+  vec2 a=xy+vec2(floor(t.y)/48.,0.);
+  return mix(texture(viewLut,a).rgb,texture(viewLut,a+vec2(1./48.,0.)).rgb,fract(t.y));
+}
+const float gain[10]=float[](1.25,2.9,2.4,3.2,2.2,.65,1.,1.,1.4,2.8);
+const float rough[10]=float[](.86,.42,.47,.37,.81,.235,.49,.96,.59,.29);
+const float spec[10]=float[](.12,.32,.27,.46,.1,.9,.19,0.,.25,.51);
 void main(){
-  vec3 n=normalize(N+vec3(.00001));
-  vec3 v=normalize(eye-P);
-  if(k==8&&dot(n,v)<0.) n=-n;
+  vec3 n=normalize(N+vec3(.000001)),v=normalize(eye-P);
+  if(dot(n,v)<0.)n=-n;
+  vec3 tex=texture(grain,vec3(uv.x,1.-uv.y,float(k<5?k:(k==6?5:k==7?6:0)))).rgb;
+  if(k==7){pixel=vec4(displayColor(tex*4.3),1.);return;}
+  vec3 base=k==6?pow(tex,vec3(1.8)):albedo*albedo*max(.002,1.+(tex.r-.502)*gain[k]);
   vec3 m=texture(light,lm).rgb;
-  vec2 t=uv;
-  if(k==0)t=P.xy*abs(n.z)+P.xz*abs(n.y)+P.yz*abs(n.x);
-  if(k==4)t*=2.6;
-  if(k==1)t*=vec2(.81,1.54);
-  if(k==3||k==9)t*=2.38;
-  if(k==2)t*=1.43;
-  if(k==7){
-    vec2 uvGarden=(P.yz-(P.y<7.55?vec2(5.235,1.73):vec2(12.455,1.73)))-2.2*v.yz/max(v.x,.12);
-    t=vec2(.5,.48)+vec2(.153,-.178)*uvGarden;
-  }
-  if(k==3)t=P.xy*2.1;
-  vec3 tex=texture(grain,vec3(t,k>4?(k==6?5.:(k==7?6.:0.)):float(k))).rgb;
-  if(k==7){pixel=vec4(min(vec3(1.),tex*1.43+vec3(.21,.191,.146)),1);return;}
-  float noise=tex.r-.502;
-  if(k==0)noise*=.43;
-  if(k==3){
-    vec3 weight=pow(abs(n),vec3(5.));
-    weight/=max(.0001,weight.x+weight.y+weight.z);
-    noise=dot(weight,vec3(texture(grain,vec3(P.yz*2.1,3.)).r,
-                          texture(grain,vec3(P.xz*2.1,3.)).r,tex.r))-.502;
-  }
-  if(k==2||k==3||k==1){
-    vec2 st=(k==1?uv*vec2(2.2,4.5):t*2.03);
-    vec3 micro=texture(grain,vec3(st,float(k))).rgb-.502;
-    noise+=k==3?.12*micro.r:.7*micro.r;
-    n=normalize(n+(micro.r*vec3(.81,.41,.32)+noise*vec3(-.52,.67,-.36))*.72);
-  }
-  vec3 color=k==6?tex*1.32:albedo*(1.+noise*(k==1?1.16:1.38));
-  vec3 sun=normalize(vec3(-1.,.342,.549));
-  vec3 windowPos=P.y<7.55?vec3(-1.35,5.235,1.73):vec3(-2.81,12.455,1.73);
-  vec3 D=windowPos-P;
-  float sky=2.2*sq(m.r);
-  float ao=m.b;
-  if(k==2)ao=max(ao,.73);
-  if(k==3){
-    float patina=1.-smoothstep(.51,.96,max(max(abs(N.x),abs(N.y)),abs(N.z)));
-    color*=vec3(.91,.95,1.)*(.97+patina*.56+noise*.64);
-  }
-  if(k==1)color*=vec3(.89,.925,.97);
-  if(P.z<.014 && k==0)ao=max(ao,.64);
-  if(P.z<.024&&k!=1){
-    vec2 dChair=(P.xy-vec2(-1.56,11.685))/.585;
-    ao*=1.-.76*exp(-1.34*dot(dChair,dChair));
-    vec2 dCase=(P.xy-vec2(-.046,14.036))/vec2(1.,.36);
-    ao*=1.-.56*exp(-sq(sq(dCase.x))-sq(dCase.y));
-  }
-  float fill=.078+.64/(1.+dot(D,D)*.25)+.088*smoothstep(0.,1.7,P.z);
-  float bounce=.33/(1.+sq(D.y-1.)*.42+sq(D.x+2.5)*.43+sq(P.z)*.41);
-  vec3 irradiance=(vec3(1.,.832,.667)*(fill+bounce))*(.092+.908*pow(ao,1.62));
-  irradiance+=vec3(1.,.99,1.04)*sky*1.42;
-  irradiance+=max(0.,dot(n,sun))*m.g*vec3(7.3,4.83,2.61);
+  vec3 irr=exp2(m*5.)-1.;
+  vec3 rgb=base*irr;
+  // Surface gradient from the same height map used by Blender.
+  vec3 dx=dFdx(P),dy=dFdy(P);
+  vec3 rx=cross(dy,n),ry=cross(n,dx);
+  float det=dot(dx,rx);
+  vec3 slope=(rx*dFdx(tex.r)+ry*dFdy(tex.r))*sign(det)/max(1e-10,abs(det));
+  if(k!=6)n=normalize(n-.00048*slope);
+  // Directional residual. Window and sun glints remain camera-dependent.
+  vec3 w=(P.y<7.55?vec3(-1.43,5.235,1.73):vec3(-2.86,12.455,1.73))-P;
   vec3 refl=reflect(-v,n);
-  if(k==4){
-    vec2 a=abs(P.xy-vec2(-1.525,11.27));
-    float hem=min(.965-a.x,.86-a.y);
-    color*=.87+.13*cos(P.x*620.)*sin(P.y*602.);
-    if(hem<.027)color*=.76;
+  float r=rough[k],dist=length(w);
+  float fresnel=.08*spec[k]+.38*pow(1.-clamp(dot(n,v),0.,1.),5.);
+  float gloss=clamp(1.+(tex.r-.5)*1.55,.55,1.45);
+  vec3 reflected=irr*.36;
+  if(refl.x<-.001){
+    vec2 delta=w.yz-refl.yz*w.x/refl.x;
+    float softness=.05+r*r*dist*1.65;
+    vec2 win=1.-smoothstep(vec2(1.04,.78)-softness,vec2(1.04,.78)+softness,abs(delta));
+    float shade=smoothstep(.018,.41,irr.g);
+    reflected+=shade*win.x*win.y*vec3(1.8,1.9,2.)/(1.+3.*r*r);
   }
-  if(k==9)color*=.91+.12*sin(P.z*277.+noise*4.);
-  float shine=k==5?.53:(k==3?.18:(k==1?.038:(k==2?.049:(k==9?.077:.003))));
-  float gloss=clamp(1.+noise*4.,.18,2.);
-  vec3 H=normalize(v+normalize(D));
-  float spec=pow(max(0.,dot(n,H)),k==5?88.:22.)*sky*2.5;
-  if(refl.x<-.01){
-    vec3 s=D-refl*D.x/refl.x;
-    float soft=.19+length(D)*.07;
-    vec2 inside=1.-smoothstep(vec2(1.07,.83)-soft,vec2(1.07,.83)+soft,abs(s.yz));
-    spec+=inside.x*inside.y*(k==5?3.:(k==2?.53:.76))*ao;
-    if(k==2||k==1)spec+=.18*exp(-.18*dot(s.yz,s.yz))*ao;
-  }
-  spec+=m.g*(.22+pow(max(dot(refl,sun),0.),16.)*3.);
-  vec3 radiance=color*color*irradiance+shine*gloss*(spec+.039*ao)*(k==5?vec3(1.,.62,.21):vec3(1.));
-  // Filmic highlight roll-off, output in display space.
-  if(k==5)radiance+=vec3(.17,.093,.023)*pow(1.-abs(dot(n,v)),2.)*ao;
-  vec3 col=sqrt(radiance*1.29/(1.+radiance*1.07));
-  pixel=vec4(pow(col,vec3(1.1)),1);
+  vec3 sun=normalize(vec3(-1.,.49,.512));
+  float alpha=max(.04,r*r),h=clamp(dot(n,normalize(v+sun)),0.,1.);
+  float d=1.+h*h*(alpha*alpha-1.);
+  reflected+=vec3(1.,.729,.447)*smoothstep(1.08,2.8,irr.r)*alpha*alpha/max(.001,d*d);
+  vec3 shine=mix(vec3(1.),vec3(1.,.63,.27),k==5?.88:0.);
+  if(!diffuseOnly)rgb+=fresnel*gloss*reflected*shine;
+  pixel=vec4(displayColor(rgb),1.);
 }

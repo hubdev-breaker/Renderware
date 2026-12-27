@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-PT"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Casa · Estudo 03.2</title>
+<title>Casa · Estudo 03.3</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none}
 body{margin:0;background:#1c1814;color:#fff6e5;font:14px system-ui;overflow:hidden}
@@ -21,7 +21,7 @@ aside button{font-size:20px;padding:8px 13px}
 @media (pointer:coarse),(max-width:800px){#pad{display:block} #hint{bottom:155px;font-size:12px}button{font-size:13px;padding:10px 13px}}
 </style>
 <canvas id="scene"></canvas>
-<nav><button id="tour">▶ Percurso</button><button id="reset" aria-label="Recomeçar">↺</button><button id="full" aria-label="Ecrã inteiro">⛶</button></nav>
+<nav><button id="bake" aria-pressed="false" title="Isolar a luz difusa do Blender">Só bake</button><button id="tour">▶ Percurso</button><button id="reset" aria-label="Recomeçar">↺</button><button id="full" aria-label="Ecrã inteiro">⛶</button></nav>
 <div id="pad"><span id="stick"></span></div>
 <aside><button id="up" aria-label="Subir">↑</button><button id="down" aria-label="Descer">↓</button></aside>
 <div id="hint" hidden></div><div id="status">A preparar a casa…</div>

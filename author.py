@@ -79,6 +79,15 @@ for name in dict.fromkeys(groups):
     for key,c in [('Atlas',6),('Detail',8)]:
         uv=mesh.uv_layers.new(name=key)
         uv.data.foreach_set('uv',v[f.ravel(),c:c+2].ravel())
+    if name=='Poltrona':
+        st=v[f,8:10].copy()
+        xyz=v[f,:3]
+        normal=np.cross(xyz[:,1]-xyz[:,0],xyz[:,2]-xyz[:,0])
+        cut=np.abs(normal).argmax(axis=1)
+        for axis in range(3):
+            take=(cut==axis)&(v[f[:,0],13]==3)
+            st[take]=xyz[take][:,:,[j for j in range(3) if j!=axis]]*2.9
+        mesh.uv_layers['Detail'].data.foreach_set('uv',st.ravel())
     mesh.uv_layers.active_index=0
     col=mesh.color_attributes.new(name='Base',type='FLOAT_COLOR',domain='POINT')
     rgba=np.ones((len(v),4),'f');rgba[:,:3]=(v[:,10:13]/255)**2

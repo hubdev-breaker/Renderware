@@ -1,0 +1,52 @@
+"""Denoise light only. Keep UV islands isolated and retain hard sunlit edges."""
+from pathlib import Path
+import numpy as np
+from scipy.ndimage import gaussian_filter,median_filter
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+from PIL import Image
+out=Path('out')
+N=4096
+data=np.fromfile(out/'transport-final',dtype='f2').reshape(N,N,3).astype('f')
+np.nan_to_num(data,copy=False,nan=0,posinf=16)
+print('Bake levels',np.percentile(data[::5,::5,0],[0,25,50,75,99,100]))
+verts=np.fromfile(out/'mesh','<f4').reshape(-1,14)
+faces=np.fromfile(out/'index','<u4').reshape(-1,3)
+# Split normals or material seams must not split a lighting island.
+_,reps,inv=np.unique(verts[:,6:8],axis=0,return_index=True,return_inverse=True)
+verts=verts[reps]
+faces=inv[faces]
+edges=coo_matrix((np.ones(faces.size,'b'),(faces.ravel(),faces[:,[1,2,0]].ravel())),shape=(len(verts),)*2)
+count,labels=connected_components(edges,directed=False)
+pix=np.rint(verts[:,6:8]*N-.5).astype('i')
+lo=np.full((count,2),N);hi=np.zeros_like(lo)
+np.minimum.at(lo,labels,pix);np.maximum.at(hi,labels,pix)
+encoded=np.zeros((N,N,3),np.uint8)
+for (x,y),(a,b) in zip(lo,hi):
+    w=a+1-x;h=b+1-y
+    assert x>=2 and y>=2 and a<N-2 and b<N-2
+    # Match the 2px margin reserved by this scene's rectangular charts.
+    raw=data[y:b+1,x:a+1]
+    def blur(A,sigma):
+        return gaussian_filter(A,(sigma,sigma,0),mode='nearest')
+    if h*w>=20:
+        # Reject isolated indirect fireflies. Use a guided local linear estimator.
+        base=blur(np.minimum(raw,9),.92)
+        clean=np.minimum(raw,base*2.8+.045)
+        L=clean.mean(axis=2,keepdims=True)
+        mu=blur(L,2.35)
+        variance=np.maximum(0,blur(L*L,2.35)-mu*mu)
+        slope=variance/(variance+.062+.18*mu*mu)
+        estimate=blur(clean,2.35)
+        # Retain the sun boundary, even when the neighbour is dark.
+        mask=blur(slope,.87)
+        raw=estimate+mask*(blur(clean,.49)-estimate)
+    # Avoid pinholes at UV poles where collapsed triangles have zero area.
+    if min(w,h)>3:
+        for i,j in [(0,1),(-1,-2)]:
+            raw[i]=np.maximum(raw[i],raw[j]*.51)
+            raw[:,i]=np.maximum(raw[:,i],raw[:,j]*.51)
+    chunk=np.clip(np.rint(np.log2(np.maximum(raw,0)+1)*51.),0,255).astype('uint8')
+    encoded[y-2:b+3,x-2:a+3]=np.pad(chunk,((2,2),(2,2),(0,0)),mode='edge')
+Image.fromarray(encoded).save(out/'light.png',compress_level=4)
+print(count,'islands')

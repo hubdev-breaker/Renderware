@@ -29,7 +29,7 @@ def patch(points,m,flip=False,density=100,uv=None):
     if uv is None:
         u,v=np.meshgrid(np.linspace(0,dx,w),np.linspace(0,dy,h))
         if m[3]==1 and dy>dx:u,v=v,u
-        if m[3] in (6,7):u,v=u/dx,1-v/dy
+        if m[3] in (6,7):u,v=u/dx,v/dy
         else:u,v=u+rnd(0,4),v+rnd(0,4)
         uv=np.stack((u,v),axis=2)
     groups[id(p)]=group
@@ -78,14 +78,21 @@ def cushion(x,y,z,w,l,h,m,k=.4,tilt=0):
         Y=l*.5*pw(sin(a))*pw(cos(t))
         Z=h*.5*pw(sin(t))
         return (x+X,y+Y*cos(tilt)-Z*sin(tilt),z+Z*cos(tilt)+Y*sin(tilt))
-    patch([[point(a,t) for a in np.linspace(0,2*pi,65)] for t in np.linspace(-pi/2,pi/2,33)],m,density=115)
+    points=np.array([[point(a,t) for a in np.linspace(0,2*pi,65)] for t in np.linspace(-pi/2,pi/2,33)])
+    if group=='Poltrona' and m[3]==3:
+        if abs(w-.221)<.0001:
+            # Terminate the roll inside the padded end piece.
+            points[:,:,1]+=np.clip((-.39-points[:,:,1])*.16,0,.012)
+        # A local planar UV basis per face prevents pinching at the seat poles.
+        patch(points,m,density=115)
+    else:patch(points,m,density=115)
 def border(cx,y,z,w,h,profile):
     # Closed, bevelled mitres for frames, raised panels and mouldings
     for (a,d,m),(b,e,_) in zip(profile,profile[1:]):
         def ring(r,t):
             return [(cx+i*(w/2+r),y+t,z+j*(h/2+r)) for i,j in [(-1,-1),(1,-1),(1,1),(-1,1)]]
         A,B=ring(a,d),ring(b,e)
-        for i in range(4):patch([[A[i-1],A[i]],[B[i-1],B[i]]],m,True)
+        for i in range(4):patch([[A[i-1],A[i]],[B[i-1],B[i]]],m,False)
 def wall(x,y,angle,length,window=None,height=2.76):
     # Local +y faces inside
     frame(x,y,angle)

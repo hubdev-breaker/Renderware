@@ -44,6 +44,10 @@ for i,(target,name) in enumerate([(3553,'light'),(35866,'grain')]):
         gl.glGenerateMipmap(target)
     else:gl.glTexImage2D(target,0,32849,4096,4096,0,6407,5121,Image.open('out/light.png').tobytes())
     gl.glTexParameteri(target,10241,9987 if i else 9729)
+gl.glActiveTexture(33986);t=c_uint();gl.glGenTextures(1,byref(t));gl.glBindTexture(3553,t)
+gl.glUniform1i(uniform('viewLut'),2)
+gl.glTexImage2D(3553,0,32849,2304,48,0,6407,5121,Image.open('out/view.png').convert('RGB').tobytes())
+gl.glTexParameteri(3553,10241,9729);gl.glTexParameteri(3553,10242,33071)
 gl.glEnable(2929);gl.glViewport(0,0,W,H)
 gl.glUniform2f(uniform('scale'),c_float(1.79*H/W),c_float(1.79))
 def view(name,x,y,z,a,b):
@@ -59,15 +63,14 @@ def view(name,x,y,z,a,b):
     holes=np.all(np.asarray(img)==[255,0,255],axis=-1).sum()
     if holes:print(name,'uncovered',holes)
     if name.startswith('scan'):return holes
-    img.save('out/'+name+'.jpg',quality=95)
-view('hall',.075,.11,1.43,-.034,-.13)
-view('room',.26,8.15,1.405,-.145,-.176)
-view('chair',.15,10.2,1.31,-.823,-.365)
-view('return',.21,12.57,1.57,3.15,-.13)
-view('door',.18,6.32,1.52,0,-.09)
-view('rear',.2,4.76,1.6,3.28,-.13)
-
-
+    assert holes==0, name
+    if not name.endswith('-diffuse'):img.save('out/'+name+'.jpg',quality=95)
+    img.save('out/'+name+'-web.png')
+import json
+for name,pose in json.loads(Path('views.json').read_text()).items():view(name,*pose)
+gl.glUniform1i(uniform('diffuseOnly'),1)
+for name,pose in json.loads(Path('views.json').read_text()).items():view(name+'-diffuse',*pose)
+gl.glUniform1i(uniform('diffuseOnly'),0)
 W,H=240,160
 gl.glViewport(0,0,W,H)
 holes=0

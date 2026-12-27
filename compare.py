@@ -1,0 +1,25 @@
+"""Compare independent camera renders in display space. No registration or exposure fit."""
+import numpy as np,json
+from pathlib import Path
+from PIL import Image
+out=Path('out')
+report={}
+for source in ['cycles','baked']:
+    report[source]={}
+    for name in json.loads(Path('views.json').read_text()):
+        path=out/(name+'-'+source+'.png')
+        if not path.exists():continue
+        pair=[Image.open(p).convert('RGB') for p in [path,out/(name+('-diffuse' if source=='baked' else '')+'-web.png')]]
+        assert pair[0].size==pair[1].size==(1080,720)
+        metrics={}
+        for factor in [1,6]:
+            A,B=[np.asarray(im.resize((1080//factor,720//factor),Image.Resampling.BOX),'f') for im in pair]
+            metrics['mae_rgb_8bit_'+str(factor)]=round(float(np.mean(abs(A-B))),3)
+        print(source,name,metrics)
+        report[source][name]=metrics
+        combo=Image.new('RGB',(2160,720))
+        for i,im in enumerate(pair):combo.paste(im,(i*1080,0))
+        combo.save(out/(name+'-'+source+'-pair.jpg'),quality=94)
+    if report[source]:
+        print('mean',source,np.mean([list(x.values()) for x in report[source].values()],axis=0))
+(out/'comparison.json').write_text(json.dumps(report,indent=2))

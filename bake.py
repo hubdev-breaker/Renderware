@@ -3,7 +3,7 @@ import bpy as B,numpy as np,os,time
 from pathlib import Path
 out=Path('out').resolve();sc=B.context.scene
 sc.render.engine='CYCLES'
-sc.cycles.samples=int(os.getenv('SPP','8'));sc.cycles.use_denoising=False
+sc.cycles.samples=int(os.getenv('SPP','14'));sc.cycles.use_denoising=False
 sc.cycles.use_adaptive_sampling=False
 N=4096
 image=B.data.images.new('Diffuse transport',width=N,height=N,float_buffer=True,alpha=False)
@@ -19,9 +19,11 @@ for o in sc.objects:
         if mat.get('prepared'):continue
         nodes=mat.node_tree.nodes;n=nodes.new('ShaderNodeTexImage');n.image=image;nodes.active=n
         mat['prepared']=True
+# Combine only the transient bake meshes to avoid clearing a full 4K image per prop.
+B.ops.object.join()
 print('Baking',sc.cycles.samples,flush=True)
 B.ops.object.bake(type='DIFFUSE',pass_filter={'DIRECT','INDIRECT'},margin=2,margin_type='EXTEND',use_clear=True,uv_layer='Atlas')
 data=np.empty((N,N,4),'f')
 image.pixels.foreach_get(data.ravel())
 print(data[:,:,:3].mean((0,1)),data.max())
-data[:,:,:3].astype('f2').tofile(out/'transport')
+data[:,:,:3].astype('f2').tofile(out/'transport-final')

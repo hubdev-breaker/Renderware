@@ -3,7 +3,7 @@ const html=fs.readFileSync('out/Casa.html','utf8');
 const js=html.split('<script>')[1].split('</script>')[0];
 new vm.Script(js);
 const a=JSON.parse(js.split('const assets=')[1].split(';\n')[0]);
-for(const [key,f] of [['mesh','mesh'],['index','index'],['map','light.png'],...a.tiles.map((s,i)=>[i,'t'+i+'.jpg'])]){
+for(const [key,f] of [['mesh','mesh'],['index','index'],['map','light.png'],['lut','view.png'],...a.tiles.map((s,i)=>[i,'t'+i+'.jpg'])]){
   assert(Buffer.from((typeof key==='number'?a.tiles[key]:a[key]).split(',').pop(),'base64').equals(fs.readFileSync('out/'+f)));
 }
 for(const [key,path] of [['vs','room.vert'],['fs','room.frag']])assert.equal(a[key],fs.readFileSync(path,'utf8'));
@@ -42,7 +42,7 @@ async function smokeTest(){
     drawElements:()=>draws++
   },{get:(t,k)=>t[k]??noop});
   const items={};
-  const dom=id=>items[id]??={style:{},classList:{toggle:noop},getBoundingClientRect:()=>({left:0,top:0}),
+  const dom=id=>items[id]??={style:{},setAttribute:noop,classList:{toggle:noop},getBoundingClientRect:()=>({left:0,top:0}),
     setPointerCapture:noop,getContext:()=>gl};
   const browser={console,atob,innerWidth:1024,innerHeight:780,devicePixelRatio:1,
     Image:class{set src(v){assert(v.startsWith('data:image'));this.onload()}},
@@ -52,6 +52,7 @@ async function smokeTest(){
   vm.runInNewContext(js,browser);
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(draws,1);
+  dom('bake').onclick();dom('bake').onclick();
   const y=eye[1];
   browser.onkeydown({code:'KeyW'});frame(50);browser.onkeyup({code:'KeyW'});
   assert(eye[1]>y);
