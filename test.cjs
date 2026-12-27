@@ -3,10 +3,10 @@ const html=fs.readFileSync('out/Casa.html','utf8');
 const js=html.split('<script>')[1].split('</script>')[0];
 new vm.Script(js);
 const a=JSON.parse(js.split('const assets=')[1].split(';\n')[0]);
-for(const [key,f] of [['mesh','mesh'],['index','index'],['map','light.png'],['lut','view.png'],...a.tiles.map((s,i)=>[i,'t'+i+'.jpg'])]){
+for(const [key,f] of [['mesh','mesh'],['index','index'],['map','light.png'],['field','field.png'],['shadow','shadow.png'],['distance','distance.png'],['lut','view.png'],...a.tiles.map((s,i)=>[i,'t'+i+'.jpg'])]){
   assert(Buffer.from((typeof key==='number'?a.tiles[key]:a[key]).split(',').pop(),'base64').equals(fs.readFileSync('out/'+f)));
 }
-for(const [key,path] of [['vs','room.vert'],['fs','room.frag']])assert.equal(a[key],fs.readFileSync(path,'utf8'));
+for(const [key,path] of [['vs','room.vert'],['fs','out/compiled.frag']])assert.equal(a[key],fs.readFileSync(path,'utf8'));
 for(const [k,data] of Object.entries(a.refs)){
   assert(Buffer.from(data.split(',')[1],'base64').equals(fs.readFileSync('out/'+k+'-cycles.png')))
 }

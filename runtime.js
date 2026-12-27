@@ -50,6 +50,14 @@ async function main(){
   gl.texParameteri(tex,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
   gl.texParameteri(tex,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
   gl.uniform1i(loc('viewLut'),2);
+  for(const [i,key,name] of [[3,'field','environmentMap'],[4,'shadow','shadowDepth'],[5,'distance','distances']]){
+    gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(tex,gl.createTexture());
+    gl.texImage2D(tex,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,await decode(assets[key]));
+    gl.texParameteri(tex,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(tex,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(tex,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.uniform1i(loc(name),i);delete assets[key]
+  }
   if(gl.getError()!==gl.NO_ERROR)throw Error('Erro de memória ou formato de textura WebGL.');
   const eye=loc('eye'),right=loc('R'),up=loc('U'),forward=loc('F'),scale=loc('scale');
   let only=false;
@@ -109,7 +117,7 @@ async function main(){
     el('reference').alt='Cycles · '+el(key).textContent;
     place(key)
   }
-  for(const k of ['hall','room','chair','handle']){
+  for(const k of ['hall','room','chair','handle','threshold','window']){
     el(k).hidden=!assets.refs[k];el(k).onclick=()=>compare(k)
   }
   el('compare').hidden=!scenes.length;

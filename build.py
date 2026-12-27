@@ -1,5 +1,6 @@
 from pathlib import Path
 import base64,json
+from shader import compile_shader
 out=Path('out')
 def data(f,prefix=''):
     return prefix+base64.b64encode((out/f).read_bytes()).decode('ascii')
@@ -8,11 +9,12 @@ shots=json.loads(Path('views.json').read_text())
 # Do not present a previous export's cameras as a control for the new geometry.
 cutoff=max((out/'mesh').stat().st_mtime,Path('views.json').stat().st_mtime)
 refs={}
-for name in ('hall','room','chair','handle'):
+for name in ('hall','room','chair','handle','threshold','window'):
     path=out/(name+'-cycles.png')
     if path.exists() and path.stat().st_mtime>=cutoff:
         refs[name]=data(path.name,'data:image/png;base64,')
-assets=dict(poses=shots,refs=refs,lut=data('view.png','data:image/png;base64,'),vs=Path('room.vert').read_text(),fs=Path('room.frag').read_text(),mesh=data('mesh'),index=data('index'),map=data('light.png','data:image/png;base64,'),tiles=[data('t%d.jpg'%i,'data:image/jpeg;base64,') for i in range(7)])
+assets=dict(poses=shots,refs=refs,lut=data('view.png','data:image/png;base64,'),vs=Path('room.vert').read_text(),fs=compile_shader(),distance=data('distance.png','data:image/png;base64,'),field=data('field.png','data:image/png;base64,'),shadow=data('shadow.png','data:image/png;base64,'),mesh=data('mesh'),index=data('index'),map=data('light.png','data:image/png;base64,'),tiles=[data('t%d.jpg'%i,'data:image/jpeg;base64,') for i in range(7)])
+(out/'compiled.frag').write_text(assets['fs'])
 html=Path('player.html').read_text()
 for name,code in [('MOTION',Path('motion.js').read_text()),('RUNTIME',Path('runtime.js').read_text()),('ASSETS',json.dumps(assets))]:
     html=html.replace('__'+name+'__',code)

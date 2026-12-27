@@ -3,14 +3,14 @@ import bpy as B,numpy as np,os,time
 from pathlib import Path
 out=Path('out').resolve();sc=B.context.scene
 sc.render.engine='CYCLES'
-sc.cycles.samples=int(os.getenv('SPP','14'));sc.cycles.use_denoising=False
+sc.cycles.samples=int(os.getenv('SPP','24'));sc.cycles.use_denoising=False
 sc.cycles.use_adaptive_sampling=False
 N=4096
 image=B.data.images.new('Diffuse transport',width=N,height=N,float_buffer=True,alpha=False)
 image.colorspace_settings.name='Non-Color'
 B.ops.object.select_all(action='DESELECT')
 for o in sc.objects:
-    if o.type!='MESH' or o.hide_render or o.name=='Jardim':continue
+    if o.type!='MESH' or o.hide_render or not o.visible_diffuse:continue
     assert 'Atlas' in o.data.uv_layers
     o.data.uv_layers.active=o.data.uv_layers['Atlas']
     o.select_set(True);B.context.view_layer.objects.active=o

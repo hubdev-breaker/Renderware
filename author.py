@@ -7,8 +7,10 @@ out=Path('out').resolve()
 B.ops.wm.read_factory_settings(use_empty=True)
 sc=B.context.scene
 sc.render.engine='CYCLES'
-sc.cycles.samples=48;sc.cycles.use_denoising=False;sc.cycles.max_bounces=2
+sc.cycles.samples=96;sc.cycles.use_denoising=False;sc.cycles.max_bounces=2
 sc.cycles.diffuse_bounces=1
+sc.cycles.use_adaptive_sampling=True;sc.cycles.adaptive_threshold=.03;sc.cycles.adaptive_min_samples=16
+sc.render.dither_intensity=0
 sc.cycles.use_light_tree=False
 sc.cycles.sample_clamp_indirect=1.25
 sc.view_settings.view_transform='AgX'
@@ -23,7 +25,7 @@ def light(name,k,p,d,power,color,w=1,h=1):
     sc.collection.objects.link(o);o.location=p;o.rotation_euler=Vector(d).to_track_quat('-Z','Y').to_euler()
     l.energy=power;l.color=color
     if k=='AREA':l.shape='RECTANGLE';l.size=w;l.size_y=h
-    else:l.angle= .012
+    else:l.angle=.017
 light('Sol','SUN',(0,0,6),(1,-.464,-.552),22.5,(1,.705,.414))
 for i,(x,y) in enumerate([(-1.57,5.465),(-3.03,12.535)]):
     light('Janela','AREA',(x,y,1.73),(1,0,-.19),76,(.83,.904,1),1.96,1.47)

@@ -1,5 +1,6 @@
 """Render runtime shaders on Mesa GLES 3 with no display or browser."""
 from ctypes import *
+from shader import compile_shader
 from pathlib import Path
 from math import sin,cos
 from PIL import Image
@@ -22,12 +23,14 @@ assert egl.eglMakeCurrent(d,surf,surf,ctx)
 prog=gl.glCreateProgram()
 for file,kind in [('room.vert',35633),('room.frag',35632)]:
     s=gl.glCreateShader(kind)
-    gl.glShaderSource(s,1,byref(c_char_p(Path(file).read_bytes())),None)
+    gl.glShaderSource(s,1,byref(c_char_p(compile_shader().encode() if file=='room.frag' else Path(file).read_bytes())),None)
     gl.glCompileShader(s);msg=create_string_buffer(8192)
     gl.glGetShaderInfoLog(s,8192,None,msg)
     if msg.value:print(msg.value)
+    ok=c_int();gl.glGetShaderiv(s,35713,byref(ok));assert ok.value, msg.value
     gl.glAttachShader(prog,s)
-gl.glLinkProgram(prog);gl.glUseProgram(prog)
+gl.glLinkProgram(prog);gl.glGetProgramiv(prog,35714,byref(ok));assert ok.value
+gl.glUseProgram(prog)
 def uniform(k):return gl.glGetUniformLocation(prog,k.encode())
 for i,(target,name) in enumerate([(34962,'mesh'),(34963,'index')]):
     buf=c_uint();gl.glGenBuffers(1,byref(buf));gl.glBindBuffer(target,buf)
@@ -48,6 +51,12 @@ gl.glActiveTexture(33986);t=c_uint();gl.glGenTextures(1,byref(t));gl.glBindTextu
 gl.glUniform1i(uniform('viewLut'),2)
 gl.glTexImage2D(3553,0,32849,2304,48,0,6407,5121,Image.open('out/view.png').convert('RGB').tobytes())
 gl.glTexParameteri(3553,10241,9729);gl.glTexParameteri(3553,10242,33071)
+for i,key,file in [(3,'environmentMap','field.png'),(4,'shadowDepth','shadow.png'),(5,'distances','distance.png')]:
+    gl.glActiveTexture(33984+i);t=c_uint();gl.glGenTextures(1,byref(t));gl.glBindTexture(3553,t)
+    im=Image.open('out/'+file).convert('RGB')
+    gl.glUniform1i(uniform(key),i)
+    gl.glTexImage2D(3553,0,32849,*im.size,0,6407,5121,im.tobytes())
+    for prop,value in [(10241,9729),(10242,33071),(10243,33071)]:gl.glTexParameteri(3553,prop,value)
 gl.glEnable(2929);gl.glViewport(0,0,W,H)
 def view(name,x,y,z,a,b,*optics):
     F,cx,cy=optics or (916.48,768,512)
@@ -66,13 +75,18 @@ def view(name,x,y,z,a,b,*optics):
     if holes:print(name,'uncovered',holes)
     if name.startswith('scan'):return holes
     assert holes==0, name
-    if not name.endswith('-diffuse'):img.save('out/'+name+'.jpg',quality=95)
+    if name=="motion":return np.array(img,dtype="f")
+    if not name.endswith(('-diffuse','-noField')):img.save('out/'+name+'.jpg',quality=95)
     img.save('out/'+name+'-web.png')
 import json,sys
 views=json.loads(Path('views.json').read_text())
 for name,pose in views.items():
     if len(sys.argv)==1 or name in sys.argv[1:]:view(name,*pose)
 if len(sys.argv)>1:sys.exit(0)
+gl.glUniform1i(uniform('noField'),1)
+for name,pose in views.items():
+    if name in ('room','hall','chair','handle','threshold','window'):view(name+'-noField',*pose)
+gl.glUniform1i(uniform('noField'),0)
 gl.glUniform1i(uniform('diffuseOnly'),1)
 for name,pose in json.loads(Path('views.json').read_text()).items():view(name+'-diffuse',*pose)
 gl.glUniform1i(uniform('diffuseOnly'),0)
@@ -86,3 +100,21 @@ for index,(x,y) in enumerate(poses):
             holes+=view('scan %d %d %.2f'%(index,j,b),x,y,1.45,j*np.pi/4,b)
 print('320 angles, uncovered pixels',holes)
 assert holes==0
+
+# Return to exactly the same poses after moving through the portal. Detect history,
+# time-dependent film grain, missing pixels and reproducibility regressions.
+samples=[(.06,6.45+.087*i,1.45,-.018*i,-.07) for i in range(36)]
+frames=[view('motion',*pose) for pose in samples]
+assert all(np.array_equal(view('motion',*pose),ref) for pose,ref in zip(samples[::-1],frames[::-1]))
+# At fixed eye position changing only the sensor shift must reproduce the
+# overlapping image. Integer, even pitch preserves derivative quads.
+offset=32
+reproj=[]
+for x,y,z,a,b,*_ in views.values():
+    q=view('motion',x,y,z,a,b)
+    r=view('motion',x,y,z,a,b,916.48,768+1536*offset/W,512)
+    reproj.append(float(np.abs(q[:,:-offset]-r[:,offset:]).mean()))
+assert max(reproj)<.25
+results=dict(uncovered_320= int(holes),round_trip_exact=len(samples),overlap_shift_mae=reproj)
+Path('out/stability.json').write_text(json.dumps(results,indent=2))
+print('Identical round trip',len(frames),'worst overlap MAE',max(reproj))

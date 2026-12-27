@@ -88,9 +88,11 @@ def cushion(x,y,z,w,l,h,m,k=.4,tilt=0):
         if w>.6 and z>.3:
             if z>.6:
                 mask=np.exp(-np.maximum(Y+.105,0)*30)
-                points[:,:,1]+=mask*(.009*np.exp(-(X/.015)**2)+.014*np.exp(-((Z+.19)/.09)**2)+.005*np.cos(X*53+Z*3)*np.exp(-((Z+.23)/.125)**2))
+                points[:,:,1]+=mask*(.017*np.exp(-(X/.015)**2)+.014*np.exp(-((Z+.19)/.09)**2)+.005*np.cos(X*53+Z*3)*np.exp(-((Z+.23)/.125)**2))
             else:
-                points[:,:,2]-=.019*np.exp(-7*(X**2+Y**2))*np.clip(Z*20,0,1)
+                points[:,:,2]-=.026*np.exp(-9*(X**2+Y**2))*np.clip(Z*20,0,1)
+                fold=np.exp(-((Y+.292)/.052)**2)*np.clip(Z*28,0,1)
+                points[:,:,2]+=fold*(.0035*np.sin(66*X+.9*np.sin(Y*28))+.0018*np.sin(118*X+18*Y))
             points[:,:,0]+=.002*np.sin(90*Y+61*Z)*np.sin(28*Y+43*X)
         # A local planar UV basis per face prevents pinching at the seat poles.
         patch(points,m,density=115)
@@ -133,7 +135,13 @@ def wall(x,y,angle,length,window=None,height=2.76):
         # Vertical slats beyond the painted garden break up the direct beam.
         # They sit outside the camera backdrop, so only their shadows enter the room.
         for j,depth in enumerate([.23,.165,.265,.18]):
-            box(a+j*(b-a)/4-.031,-.37,1.73,depth,.018,1.79,dark,8)
+            # Slender angled silhouettes of the exterior privacy screen
+            centre=a+j*(b-a)/4-.031
+            rake=[.011,-.043,.046,-.021][j]
+            for z1,z2 in [(.83,1.48),(1.48,1.99),(1.99,2.62)]:
+                def edge(z,sign):
+                    return (centre+rake*(z-1.73)+sign*.5*depth*(1+.21*sin(7*z+j)),-.37,z)
+                patch([[edge(z,-1),edge(z,1)] for z in (z1,z2)],dark,density=5)
         # exterior set back to give perspective
         patch([[(u,-.298,z) for u in (mid+1.2,mid-1.2)] for z in (.76,2.69)],mat('ffffff',7),density=1)
     else:slab(0,length,0,height)
@@ -162,7 +170,7 @@ for l,r,a,b,u,v in [(-1.235,1.1,-.75,7.46,4.38,6.55),(-2.69,2.33,7.63,14.31,11.4
     else:
         wall(r,b,pi,r-l);wall(l,a,0,-.53-l);wall(.53,a,0,r-.53)
     patch([[(x,y,2.76) for x in (l,r)] for y in (a,b)],ivory,True,57)
-    patch([[(x,y,-.0026) for x in (l,r)] for y in (a,b+.18)],mat('cabb9e'),False,44)
+    patch([[(x,y,-.0026) for x in (l,r)] for y in (a,b+.18)],mat('85715c',2),False,44)
     count=round((b-a)/.597)
     dy=(b-a)/count
     for j in range(count):
@@ -173,7 +181,7 @@ for l,r,a,b,u,v in [(-1.235,1.1,-.75,7.46,4.38,6.55),(-2.69,2.33,7.63,14.31,11.4
             # inset, bevelled stone
             y=a+dy*j; z=rnd(-.001,.0009);m=vary(mat('948273',2),rnd(.86,1.1))
             def ring(e,h):return [(x+e,y+e,h),(x+dx-e,y+e,h),(x+dx-e,y+dy-e,h),(x+e,y+dy-e,h)]
-            p=ring(.0047,z);q=ring(.0005,-.003)
+            p=ring(.0049,z);q=ring(.00015,-.0027)
             patch([p[:2],p[3:1:-1]],m,density=137)
             for i in range(4):patch([[q[i-1],q[i]],[p[i-1],p[i]]],m,density=75)
             x+=dx
@@ -369,13 +377,12 @@ for s in [-1,1]:
     boss(s*.445,-.395,.604,-1,[(0,.092),(.052,.095),(.065,.091),(.069,.083),(.07,0)],pad,40)
     boss(s*.445,-.456,.604,-1,[(0,.092),(.006,.093),(.011,.089),(.012,.086),(.008,.083)],seam,40)
     cushion(s*.444,-.423,.359,.106,.043,.406,pad,.22)
-    for i in range(30):
-        t=-.97+5.08*i/29
-        # Flat front at -.465, rivet base at -.461
-        boss(s*(.445+.073*cos(t)),-.461,.604+.073*sin(t),-1,
-             [(0,.006),(.005,.0045),(.008,.0038),(.009,0)],gold,12)
-    for z in np.linspace(.186,.52,16):
-        boss(s*.461,-.412,z,-1,[(0,.0055),(.033,.006),(.036,.004),(.037,0)],gold,12)
+    # Piped leather returns on the uprights. No metal studs or fasteners.
+    for side in (-1,1):
+        seamline=[]
+        for zz in np.linspace(-.158,.158,17):
+            seamline.append((s*.444+side*.041,-.444,.355+zz,.0026,.0026))
+        sweep(seamline,seam,8)
 frame()
 group='Mesa'
 frame(-1.755,10.819)
@@ -421,7 +428,7 @@ for _,_,p,_,_,_ in charts:
     if name=='Consola':
         fit([-.996,2.46,0],[-1.008,2.455,0],[.916,.89,.978])
     if name=='Oliveira - corredor':
-        fit([-1.052,2.157,1.014],[-1.065,2.177,.9917],[1.13,1.16,1.075])
+        fit([-1.052,2.157,1.014],[-1.046,2.168,.9917],[1.12,1.1,1.02])
     if name=='Porta':
         a=.047
         p[:,:,:2]=(p[:,:,:2]-[-.488,7.644])@np.array([[cos(a),sin(a)],[-sin(a),cos(a)]])+[-.488,7.644]
