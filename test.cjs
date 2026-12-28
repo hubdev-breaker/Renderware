@@ -3,13 +3,14 @@ const html=fs.readFileSync('out/Casa.html','utf8');
 const js=html.split('<script>')[1].split('</script>')[0];
 new vm.Script(js);
 const a=JSON.parse(js.split('const assets=')[1].split(';\n')[0]);
-for(const [key,f] of [['mesh','mesh'],['index','index'],['map','light.png'],['field','field.png'],['sun','sun.png'],['sunSmall','sun-2k.png'],['mapSmall','light-2k.png'],['distance','distance.png'],['lut','view.png'],...a.tiles.map((s,i)=>[i,'t'+i+'.jpg'])]){
+for(const [key,f] of [['mesh','mesh'],['index','index'],['map','light.png'],['field','field.png'],['sun','sun.png'],['sunSmall','sun-2k.png'],['compactSun','visibility.png'],['compactSmall','visibility-2k.png'],['mapSmall','light-2k.png'],['distance','distance.png'],['lut','view.png'],...a.tiles.map((s,i)=>[i,'t'+i+'.jpg'])]){
   assert(Buffer.from((typeof key==='number'?a.tiles[key]:a[key]).split(',').pop(),'base64').equals(fs.readFileSync('out/'+f)));
 }
 assert.equal(a.vs,fs.readFileSync('room.vert','utf8'));
 assert.deepEqual(a.profiles,JSON.parse(fs.readFileSync('profiles.json','utf8')));
 assert.deepEqual(Object.keys(a.fs),['light','medium','maximum']);
 for(const name of Object.keys(a.profiles))assert.equal(a.fs[name],fs.readFileSync('out/'+name+'.frag','utf8'));
+for(const name of Object.keys(a.profiles))assert.equal(a.compactFS[name],fs.readFileSync('out/'+name+'-compact.frag','utf8'));
 for(const [k,data] of Object.entries(a.refs)){
   assert(Buffer.from(data.split(',')[1],'base64').equals(fs.readFileSync('out/'+k+'-cycles.png')))
 }
@@ -143,6 +144,18 @@ async function smokeTest(){
   assert(!dom('meter').hidden);
   dom('visit').onclick();frame(2700);assert.deepEqual(eye,a.poses.bedroom.slice(0,3));
   browser.onkeydown({code:'KeyP'});assert(dom('meter').hidden);
+  const beforeSparse=uploads,position=eye;
+  await dom('compact').onclick();frame(2800);
+  assert.equal(uploads,beforeSparse+1);assert.equal(dom('compact')['aria-pressed'],'true');
+  assert.equal(textures.size,6);assert.deepEqual(eye,position);
+  await dom('medium').onclick();await dom('maximum').onclick();
+  assert.equal(compiled,6);assert.equal(textures.size,6);
+  const sparse=active;
+  fail=true;await dom('compact').onclick();fail=false;
+  assert.equal(active,sparse);assert.equal(textures.size,6);assert.equal(dom('compact')['aria-pressed'],'true');
+  await dom('compact').onclick();frame(2900);
+  assert.equal(dom('compact')['aria-pressed'],'false');assert.equal(active,2);
+  assert.deepEqual(eye,position);assert.equal(textures.size,6);
   console.log('Profile changes, failed uploads, idle drawing, persistence and tour continuity passed.');
   console.log('Keyboard, multitouch, reset and tour event wiring passed in stub DOM.');
 }

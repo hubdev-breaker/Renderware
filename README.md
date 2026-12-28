@@ -1,10 +1,78 @@
-# Renderware · Casa 3.8
+# Renderware 3.9 · Radiância adaptativa
 
-Abre [player/index.html](player/index.html) na cópia local do repositório com os cinco ficheiros JavaScript na mesma pasta. A edição portátil Casa.html contém os mesmos dados num único ficheiro. Ambas funcionam offline.
+**Casa** é a cena de teste do compilador Blender → WebGL 2. Esta versão mantém a imagem da [3.8](https://github.com/hubdev-breaker/Renderware/commit/9598c6988f9052b2e0a7ecc475b1e6e4d0039bb9) e permite escolher entre acesso direto e armazenamento compacto da visibilidade solar. O compilador ainda depende desta cena. [Roadmap e limites](ROADMAP.md) · [Experiências](research.json) · [Tempos](performance.json)
 
-**Quarto** leva a câmara até à nova divisão. No percurso de 54 segundos ou em movimento livre, passa pela porta à direita da estante. Experimenta **Comparar → Quarto** para ver a luz lateral e **Comparar → Cama** para observar o tecido de perto. A poltrona tem agora um volume contínuo de couro em cada braço.
+[![Casa · Sala em Maximum](preview/room.jpg)](preview/room.jpg)
 
-[![Quarto, Cycles à esquerda e Maximum à direita](preview/bedroom-cycles-pair.jpg)](preview/bedroom-cycles-pair.jpg)
+## Como abrir
+
+Na cópia local do repositório, abre [index.html](index.html) ou [player/index.html](player/index.html). Conserva os cinco ficheiros JavaScript na pasta player. A edição portátil Casa.html é autónoma e funciona offline. O botão **Quarto** leva à cama. Também é possível atravessar a porta à direita da estante.
+
+## O que muda na 3.9
+
+**Compacto** é opcional e começa desligado. Podes alternar durante o percurso, sem sair da posição atual. Só é substituída a textura de visibilidade solar se mantiveres o mesmo perfil. A iluminação difusa, a resolução do ecrã e as sondas permanecem iguais. O visualizador inclui as duas representações e mantém na GPU apenas a selecionada após a troca.
+
+| Perfil | Mapa solar direto | Mapa solar compacto | Redução |
+|---|---:|---:|---:|
+| Light | 4 MiB | 1 MiB | 75% |
+| Medium e Maximum | 16 MiB | 2 MiB | 87,5% |
+
+Estes números medem os texels R8 alocados para **uma textura**, incluindo a tabela de endereços. O controlador pode alocar memória adicional. O HTML portátil cresceu cerca de 0,42 MB para conter as duas opções. A 3.9 não garante mais FPS.
+
+O [compilador de visibilidade](adaptive.py) testa blocos de 8, 16 e 32 texels e guarda uma cópia de cada bloco distinto, incluindo os vizinhos necessários para a interpolação. Seleciona a menor alocação que cabe na textura. Mantém o mapa denso se a representação não compensar. As páginas constantes têm um código curto. A colocação limita a perda de precisão das coordenadas. O teste reconstrói e valida todos os blocos e margens após a leitura do PNG. A compilação adicional demorou cerca de 1,3 s nesta máquina.
+
+### Custo de desenho
+
+Mediana em ms por fotograma. Medição em GLES 3 por software com Mesa llvmpipe, sem MSAA, com sincronização e sem leitura dos píxeis. A referência é o caminho direto da 3.8. Cada par foi medido na ordem compacto, referência, referência, compacto, com 40 desenhos por condição nas dez câmaras comuns e 16 no quarto.
+
+| Modo | Casa direta | Casa compacta | Quarto direto | Quarto compacto |
+|---|---:|---:|---:|---:|
+| Light · 720p | 48,83 | 58,63 | 63,99 | 72,65 |
+| Medium · 1080p | 176,21 | 167,87 | 190,06 | 210,50 |
+| Maximum · 1080p | 296,85 | 333,58 | 313,00 | 369,39 |
+
+A leitura indireta pode aumentar o custo de desenho. A variação entre execuções impede concluir que Medium acelera. Para priorizar desempenho, começa com Compacto desligado. A validação em Chrome para Android e a medição de tempo e consumo em GPU física continuam pendentes.
+
+### Ensaio das sondas
+
+O [ensaio angular](angular.py) compara a grelha completa de 19 sondas e 9 faixas de rugosidade com uma redução uniforme e uma escolha por faixa e sonda. A decisão usa o erro no campo de radiância logarítmica, sem consultar câmaras. O limite experimental foi de oito níveis por canal e média de 0,50. A reconstrução é feita offline para estudar o impacto na imagem.
+
+| Representação | Bytes brutos sem margens | Erro médio nos códigos | Erro máximo |
+|---|---:|---:|---:|
+| Completa | 9 455 616 | 0 | 0 |
+| Metade em cada eixo | 2 364 075 | 0,532 | 21 |
+| Adaptativa | 6 303 915 | 0,185 | 8 |
+
+A experiência manteve 95 faixas na resolução original e reduziu 76. A poupança de 33,3% refere-se à representação bruta. A imagem mudou em todas as dez vistas comparadas com Cycles, apesar de o erro médio ter descido ligeiramente. A versão distribuída conserva todas as sondas à resolução original. Não se reivindica originalidade científica nem vantagem universal.
+
+## Validação de imagem
+
+Verificámos 16 câmaras em três perfis com Compacto ligado e desligado. Os 96 resultados em 1080 × 720 coincidiram píxel a píxel com os renders da 3.8 no mesmo ambiente. As câmaras adicionais de leitura e da manta ficam em [holdout.json](holdout.json) e não participam na compilação. O resultado não prova igualdade em todas as posições ou dispositivos. A comparação histórica tem diferenças locais, por exemplo na sala em Medium e Maximum face à 3.7.
+
+[![Leitura · Cycles à esquerda e Maximum à direita](preview/reading-cycles-pair.jpg)](preview/reading-cycles-pair.jpg)
+
+Cada perfil compacto passou 480 ângulos sem falhas de cobertura e repetiu 72 fotogramas exatamente. O teste de visibilidade comparou 94 posições com e sem descarte em Light. O teste Node simula o DOM e o WebGL, incluindo falha de troca, reutilização de mapas e contador FPS. [Light](stability-light.json) · [Medium](stability-medium.json) · [Maximum](stability-maximum.json)
+
+## Fidelidade ao Cycles
+
+Erro absoluto médio por canal RGB, entre 0 e 255, a 1080 × 720. Quanto menor, mais próximo da referência. Cada versão usa os seus próprios renders Cycles nas mesmas poses de câmara. A geometria, a iluminação e a distribuição dos texels mudaram. A média não garante melhoria de todas as superfícies, nem mede a nitidez à resolução final do dispositivo.
+
+| Vista | Light | Medium | Maximum |
+|---|---:|---:|---:|
+| [Corredor](preview/hall-cycles-pair.jpg) | 7,785 | 6,520 | 6,494 |
+| [Sala](preview/room-cycles-pair.jpg) | 7,598 | 6,009 | 6,048 |
+| [Poltrona](preview/chair-cycles-pair.jpg) | 5,752 | 4,735 | 4,576 |
+| [Puxador](preview/handle-cycles-pair.jpg) | 6,169 | 5,291 | 5,294 |
+| [Entrada](preview/threshold-cycles-pair.jpg) | 6,012 | 5,210 | 5,061 |
+| [Janela](preview/window-cycles-pair.jpg) | 5,779 | 5,203 | 5,089 |
+| [Quarto](preview/bedroom-cycles-pair.jpg) | 4,631 | 4,563 | 4,547 |
+| [Cama](preview/bed-cycles-pair.jpg) | 5,277 | 5,123 | 5,147 |
+| [Leitura · nova](preview/reading-cycles-pair.jpg) | 6,545 | 5,407 | 4,963 |
+| [Manta · nova](preview/linen-cycles-pair.jpg) | 4,739 | 4,893 | 4,881 |
+| **3.7 · seis vistas comuns** | 6,659 | 5,592 | 5,563 |
+| **3.8 e 3.9 · seis vistas comuns** | 6,516 | 5,495 | 5,427 |
+
+Na 3.5, o erro médio nas seis poses foi 5,682 e na 3.6 foi 5,563. A 3.4 dispõe de quatro referências com tratamento de ruído diferente, o que limita a comparação. [Métricas e recortes](comparison.json) · [Ruído](noise.json) · [Enquadramento](framing.json).
 
 ## Escolher o modo
 
@@ -25,43 +93,6 @@ Os limites de resolução, densidade de píxeis, atlas e amostras de [profiles.j
 - **T** inicia ou interrompe o percurso. **R** volta ao corredor. WASD ou o comando tátil deslocam a câmara. Arrasta para olhar. Q e E ou os botões ↑ e ↓ ajustam a altura.
 - **Comparar** fixa a lente e ativa reflexos. Arrasta o divisor para ver o Cycles à esquerda e o render em direto à direita. Ao sair, o visualizador repõe o estado de **Só bake**. Os PNG não entram nos cálculos da iluminação.
 
-
-## Desempenho
-
-Tempo mediano por fotograma em milissegundos. Valores menores indicam menos tempo de renderização. A coluna da casa usa dez câmaras comuns, a do quarto usa duas câmaras adicionais.
-
-| Modo e resolução | Referência · ms | 3.7 · ms | 3.8 casa · ms | 3.8 quarto · ms |
-|---|---:|---:|---:|---:|
-| Light · 1080p | 3.4 · 81,91 | 91,44 | 79,65 | 102,69 |
-| Medium · 1080p | 3.5 · 360,24 | 211,54 | 186,10 | 204,78 |
-| Maximum · 1080p | 3.6 · 323,33 | 313,54 | 311,61 | 280,75 |
-| Light · 720p | 3.7 · 60,22 | — | 54,13 | 70,68 |
-| Maximum · 2160p | 3.6 · 1175,94 | — | 1041,59 | 940,49 |
-
-[Dados brutos](performance.json) · [Teste](bench.py). Mesa llvmpipe em GLES 3 por software, sem MSAA. Três vistas de aquecimento e duas passagens pelas dez câmaras, com sincronização após cada desenho. Para 720p agregámos três execuções devido à variação dos tempos. No quarto são quatro passagens pelas duas câmaras após aquecimento. A linha Light a 1080p força a mesma resolução para comparar o custo dos shaders. No visualizador aplica-se o limite de 720p. A cena 3.4 foi reconstruída com os scripts originais e 16 amostras.
-
-Diferenças pequenas podem resultar da variação entre execuções. Estes tempos excluem o arranque, a compilação, a leitura da imagem, a interface e o custo de transferência. O ficheiro portátil cresceu com as novas malhas, mapas e referências. O Chrome em hardware Android ainda precisa de validação.
-
-## Fidelidade ao Cycles
-
-Erro absoluto médio por canal RGB, entre 0 e 255, a 1080 × 720. Quanto menor, mais próximo da referência. Cada versão usa os seus próprios renders Cycles nas mesmas poses de câmara. A geometria, a iluminação e a distribuição dos texels mudaram. A média não garante melhoria de todas as superfícies, nem mede a nitidez à resolução final do dispositivo.
-
-| Vista | Light | Medium | Maximum |
-|---|---:|---:|---:|
-| [Corredor](preview/hall-cycles-pair.jpg) | 7,785 | 6,520 | 6,494 |
-| [Sala](preview/room-cycles-pair.jpg) | 7,598 | 6,009 | 6,048 |
-| [Poltrona](preview/chair-cycles-pair.jpg) | 5,752 | 4,735 | 4,576 |
-| [Puxador](preview/handle-cycles-pair.jpg) | 6,169 | 5,291 | 5,294 |
-| [Entrada](preview/threshold-cycles-pair.jpg) | 6,012 | 5,210 | 5,061 |
-| [Janela](preview/window-cycles-pair.jpg) | 5,779 | 5,203 | 5,089 |
-| [Quarto](preview/bedroom-cycles-pair.jpg) | 4,631 | 4,563 | 4,547 |
-| [Cama](preview/bed-cycles-pair.jpg) | 5,277 | 5,123 | 5,147 |
-| **3.7 · seis vistas comuns** | 6,659 | 5,592 | 5,563 |
-| **3.8 · seis vistas comuns** | 6,516 | 5,495 | 5,427 |
-
-Na 3.5, o erro médio nas seis poses foi 5,682 e na 3.6 foi 5,563. A 3.4 dispõe de quatro referências com tratamento de ruído diferente, o que limita a comparação. [Métricas e recortes](comparison.json) · [Ruído](noise.json) · [Enquadramento](framing.json).
-
-Cada perfil passou 480 ângulos sem falhas de cobertura e repetiu 72 fotogramas de ida e volta exatamente. A comparação de 94 vistas em Light com e sem descarte de objetos deu imagens idênticas. Os testes de Node simulam o DOM e WebGL e verificam as duas distribuições, o contador, os controlos, as mudanças de modo, o percurso e as colisões. Os shaders são executados à parte em GLES 3. [Light](stability-light.json) · [Medium](stability-medium.json) · [Maximum](stability-maximum.json).
 
 ## Cena e compilação
 
@@ -89,4 +120,6 @@ make web
 make check
 ```
 
-O resultado autónomo fica em `out/Casa.html`. Para repetir as medições, usa `PROFILE=light SIZE=1280x720 python3 bench.py` ou altera o perfil para `medium` ou `maximum` e a resolução para `1920x1080`. Para repetir a comparação histórica, executa o mesmo script a partir de cada versão preparada, com as dez câmaras comuns. Para a reconstrução procedural, usa `make master` e depois `make release BLEND=out/Casa.blend`.
+O resultado autónomo fica em `out/Casa.html`. Com a cena e as referências preparadas, usa `make research` para regenerar as duas vistas independentes e executar as comparações. Em seguida, `python3 regression.py` verifica os 96 renders contra as assinaturas RGB registadas na 3.8. Uma GPU ou um driver diferente pode produzir pequenos desvios de arredondamento.
+
+Para medir o caminho direto ou o compacto, usa `PROFILE=medium SIZE=1920x1080 python3 bench.py` com `TRIAL=dense` ou `TRIAL=compact`. Para reconstruir a geometria procedural, executa `make master` e depois `make release BLEND=out/Casa.blend`.

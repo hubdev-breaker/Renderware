@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-PT">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Renderware 3.9 · Casa</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#191812;color:#faf6ed;font:16px/1.5 system-ui,sans-serif}
+main{min-height:100svh;display:grid;grid-template-rows:auto 1fr auto;position:relative;isolation:isolate;padding:clamp(20px,4vw,64px) 6vw}
+#scene,main:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+main:after{content:"";background:linear-gradient(90deg,#18150fe6,transparent 84%),linear-gradient(0deg,#100d0ae6,transparent 35%,transparent 78%,#100d0aa1);z-index:-1}
+header,footer,nav{display:flex;gap:20px;align-items:center;justify-content:space-between}
+header{border-bottom:1px solid #fff5;padding-bottom:20px}
+strong{letter-spacing:.16em;font-size:.9rem}
+a,button{color:inherit;font:inherit;text-underline-offset:5px}
+article{align-self:center;margin:48px 0;max-width:25rem}
+h1{font:normal clamp(88px,10vw,150px)/1 Georgia,serif;letter-spacing:-.06em;margin:.1em 0}
+small{font:normal .78rem ui-monospace,monospace;letter-spacing:.13em;text-transform:uppercase}
+p{font-size:1.1rem;line-height:1.55;max-width:34ch;margin:1.2rem 0 2rem}
+#launch{background:#f3e9d5;color:#241d16;padding:14px 22px;display:inline-flex;gap:28px;text-decoration:none;border-radius:5px;font-weight:600}
+#launch:hover{background:white}
+button{background:none;padding:6px 0;border:0;border-bottom:2px solid transparent;cursor:pointer;color:#e5ddce}
+button[aria-pressed=true]{color:white;border-color:#ecc478}
+:focus-visible{outline:3px solid #ffd687;outline-offset:6px}
+@media(max-width:630px){footer{align-items:start;flex-direction:column}strong{font-size:.73rem}header a{font-size:.82rem}p{font-size:1rem}main:after{background:linear-gradient(0deg,#110e0af2,transparent 100%),#17110b4f}article{align-self:end}}
+</style>
+<main>
+<img id="scene" src="preview/room.jpg" alt="Sala da Casa em WebGL 2">
+<header><strong>RENDERWARE / 3.9</strong><a href="https://github.com/hubdev-breaker/Renderware">GitHub ↗</a></header>
+<article>
+<small>Estudo de luz natural</small>
+<h1>Casa</h1>
+<p>Explora o interior em tempo real. Compara o couro, a madeira e os tecidos com os renders do Blender Cycles.</p>
+<a id="launch" href="player/index.html">Entrar na Casa <span aria-hidden="true">→</span></a>
+</article>
+<footer>
+<nav aria-label="Pré-visualizações">
+<button data-shot="room" aria-pressed="true">Sala</button>
+<button data-shot="chair" aria-pressed="false">Poltrona</button>
+<button data-shot="bedroom" aria-pressed="false">Quarto</button>
+</nav>
+<small>WebGL 2 · 310 846 triângulos</small>
+</footer>
+</main>
+<script>
+const scene=document.querySelector('#scene'),buttons=document.querySelectorAll('[data-shot]');
+for(const button of buttons)button.onclick=()=>{
+  scene.src='preview/'+button.dataset.shot+'.jpg';
+  scene.alt=button.textContent+' · Renderware Maximum';
+  for(const item of buttons)item.setAttribute('aria-pressed',String(item===button));
+};
+</script>
+</html>

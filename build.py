@@ -19,6 +19,8 @@ def light_profile():
     Image.fromarray(dst).save(out/'light-2k.png')
     Image.open(out/'sun.png').resize((2048,2048),Image.Resampling.BOX).save(out/'sun-2k.png')
 light_profile()
+from adaptive import bake_visibility
+bake_visibility(out)
 shots=json.loads(Path('views.json').read_text())
 # The optional comparison overlay is never sampled by the scene shaders.
 # Do not present a previous export's cameras as a control for the new geometry.
@@ -29,8 +31,9 @@ for name in ('hall','room','chair','handle','threshold','window','bedroom','bed'
     if path.exists() and path.stat().st_mtime>=cutoff:
         refs[name]=data(path.name,'data:image/png;base64,')
 from batches import batches
-assets=dict(draws=batches(),pack=json.loads((out/'volume.json').read_text())['pack'],poses=shots,refs=refs,lut=data('view.png','data:image/png;base64,'),vs=Path('room.vert').read_text(),profiles=profiles,fs={k:compile_shader(k) for k in profiles},distance=data('distance.png','data:image/png;base64,'),field=data('field.png','data:image/png;base64,'),sun=data('sun.png','data:image/png;base64,'),sunSmall=data('sun-2k.png','data:image/png;base64,'),mapSmall=data('light-2k.png','data:image/png;base64,'),grid=json.loads((out/'volume.json').read_text())['dim'],mesh=data('mesh'),index=data('index'),map=data('light.png','data:image/png;base64,'),tiles=[data('t%d.jpg'%i,'data:image/jpeg;base64,') for i in range(10)])
+assets=dict(draws=batches(),pack=json.loads((out/'volume.json').read_text())['pack'],poses=shots,refs=refs,lut=data('view.png','data:image/png;base64,'),vs=Path('room.vert').read_text(),profiles=profiles,fs={k:compile_shader(k,dense=True) for k in profiles},compactFS={k:compile_shader(k) for k in profiles},distance=data('distance.png','data:image/png;base64,'),field=data('field.png','data:image/png;base64,'),sun=data('sun.png','data:image/png;base64,'),sunSmall=data('sun-2k.png','data:image/png;base64,'),compactSun=data('visibility.png','data:image/png;base64,'),compactSmall=data('visibility-2k.png','data:image/png;base64,'),mapSmall=data('light-2k.png','data:image/png;base64,'),grid=json.loads((out/'volume.json').read_text())['dim'],mesh=data('mesh'),index=data('index'),map=data('light.png','data:image/png;base64,'),tiles=[data('t%d.jpg'%i,'data:image/jpeg;base64,') for i in range(10)])
 for name,code in assets['fs'].items():(out/(name+'.frag')).write_text(code)
+for name,code in assets['compactFS'].items():(out/(name+'-compact.frag')).write_text(code)
 html=Path('player.html').read_text()
 for name,code in [('MOTION',Path('motion.js').read_text()),('RUNTIME',Path('runtime.js').read_text()),('ASSETS',json.dumps(assets))]:
     html=html.replace('__'+name+'__',code)

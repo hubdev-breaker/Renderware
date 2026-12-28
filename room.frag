@@ -119,10 +119,27 @@ vec3 directional(vec3 ray,float r,vec3 irradiance){
 }
 #endif
 float schlick(float f,float c){return f+(1.-f)*pow(1.-clamp(c,0.,1.),5.);}
+// R8 header stores (column,row) bytes. Gutters keep bilinear taps in one page.
+float diskVisibility(vec2 coord){
+#if CELL == 0
+  return textureLod(sunVisibility,coord,0.).r;
+#else
+  vec2 p=clamp(coord,0.,1.)*vec2(visibilitySize);
+  ivec2 grid=visibilitySize/CELL;
+  ivec2 cell=min(ivec2(p)/CELL,grid-1);
+  ivec2 key=ivec2(2*cell.x,textureSize(sunVisibility,0).y-grid.y+cell.y);
+  float column=round(255.*texelFetch(sunVisibility,key,0).r);
+  if(column>=254.)return column-254.;
+  vec2 tile=vec2(column,round(255.*texelFetch(sunVisibility,key+ivec2(1,0),0).r));
+  vec2 local=p-vec2(cell*CELL);
+  vec2 address=tile*float(CELL+2)+vec2(1.)+local;
+  return textureLod(sunVisibility,address/vec2(textureSize(sunVisibility,0)),0.).r;
+#endif
+}
 vec3 solar(vec3 N,vec3 V,float NoV,float r,float f0){
   float nl=dot(N,sunL);
   if(nl<=0.)return vec3(0.);
-  float visible=textureLod(sunVisibility,lm,0.).r;
+  float visible=diskVisibility(lm);
   if(visible==0.)return vec3(0.);
   vec3 H=normalize(V+sunL);
   float nh=clamp(dot(N,H),0.,1.);

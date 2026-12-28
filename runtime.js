@@ -13,7 +13,7 @@ async function main(){
   if(!gl||gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096)throw Error('Abre o HTML num navegador com WebGL 2 e texturas de 4096 px.');
   const modes=Object.keys(assets.profiles),storageKey='renderware.casa.profile';
   const programs=new Map(),meter=el('meter');
-  let initial='medium',mode=null,uniforms,dirty=true,busy=false,only=false;
+  let compact=false,initial='medium',mode=null,uniforms,dirty=true,busy=false,only=false;
   let study=null,lens=assets.poses.hall.slice(5),walk=0,free=false;
   try {
     const saved=localStorage.getItem(storageKey);
@@ -21,11 +21,12 @@ async function main(){
     else if(saved==='max')initial='maximum'
   } catch {}
   // Compile only when a profile is requested. Uniform locations belong to one program.
-  function programFor(name){
-    if(programs.has(name))return programs.get(name);
+  function programFor(name,sparse){
+    const id=sparse?name+'-compact':name;
+    if(programs.has(id))return programs.get(id);
     const prog=gl.createProgram();
     try {
-      for(const [k,code] of [[gl.VERTEX_SHADER,assets.vs],[gl.FRAGMENT_SHADER,assets.fs[name]]]){
+      for(const [k,code] of [[gl.VERTEX_SHADER,assets.vs],[gl.FRAGMENT_SHADER,(sparse?assets.compactFS:assets.fs)[name]]]){
         const shader=gl.createShader(k);
         gl.shaderSource(shader,code);gl.compileShader(shader);
         gl.attachShader(prog,shader);gl.deleteShader(shader);
@@ -36,7 +37,7 @@ async function main(){
       const locations={};
       for(const key of ['eye','R','U','F','scale','shift','diffuseOnly','light','grain','viewLut','environmentMap','sunVisibility','distances'])
         locations[key]=gl.getUniformLocation(prog,key);
-      const item={prog,locations};programs.set(name,item);return item
+      const item={prog,locations};programs.set(id,item);return item
     }catch(e){gl.deleteProgram(prog);throw e}
   }
   const idx=binary(assets.index);
@@ -63,15 +64,16 @@ async function main(){
   }
   // Upload just the selected atlases. Keep the previous pair until both
   // replacement textures are complete so a failed switch can be rolled back.
-  async function loadMaps(small){
-    const [map,sun]=await Promise.all([decode(small?assets.mapSmall:assets.map),decode(small?assets.sunSmall:assets.sun)]);
-    const next=[upload(0,map),upload(4,sun,true)];
+  async function loadMaps(small,sparse,changeAtlas){
+    const disk=sparse?(small?assets.compactSmall:assets.compactSun):(small?assets.sunSmall:assets.sun);
+    const [map,sun]=await Promise.all([changeAtlas?decode(small?assets.mapSmall:assets.map):null,decode(disk)]);
+    const next=[map?upload(0,map):activeMaps[0],upload(4,sun,true)];
     if(gl.getError()!==gl.NO_ERROR){
-      next.forEach(t=>gl.deleteTexture(t));
+      next.forEach((t,i)=>{if(t!==activeMaps[i])gl.deleteTexture(t)});
       activeMaps.forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+(i?4:0));gl.bindTexture(tex,t)});
       throw Error('Memória insuficiente para mudar a qualidade.')
     }
-    activeMaps.forEach(t=>gl.deleteTexture(t));activeMaps=next;
+    activeMaps.forEach((t,i)=>{if(t!==next[i])gl.deleteTexture(t)});activeMaps=next;
   }
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(arr,gl.createTexture());
   gl.texStorage3D(arr,11,gl.RGBA8,1024,1024,assets.tiles.length);
@@ -116,18 +118,20 @@ async function main(){
     if(canvas.width+"x"+canvas.height!==lastSize){lastSize=w+"x"+h;restartMeter()}
     projection()
   }
-  async function select(name){
-    if(busy||name===mode)return;
+  async function select(name,sparse=compact){
+    if(busy||(name===mode&&sparse===compact))return;
     busy=true;
-    for(const key of modes)el(key).disabled=true;
+    for(const key of [...modes,'compact'])el(key).disabled=true;
     try {
-      const next=programFor(name);
-      if(!mode||assets.profiles[name].atlas!==assets.profiles[mode].atlas)
-        await loadMaps(assets.profiles[name].atlas===2048);
+      const next=programFor(name,sparse);
+      const changeAtlas=!mode||assets.profiles[name].atlas!==assets.profiles[mode].atlas;
+      if(changeAtlas||sparse!==compact)
+        await loadMaps(assets.profiles[name].atlas===2048,sparse,changeAtlas);
       gl.useProgram(next.prog);uniforms=next.locations;
       ['light','grain','viewLut','environmentMap','sunVisibility','distances'].forEach((key,i)=>gl.uniform1i(uniforms[key],i));
       gl.uniform1i(uniforms.diffuseOnly,Number(only&&!study));
-      mode=name;resize();
+      mode=name;compact=sparse;resize();
+      el('compact').setAttribute('aria-pressed',String(compact));
       for(const key of modes)el(key).setAttribute('aria-pressed',String(key===name));
       try{localStorage.setItem(storageKey,name)}catch{}
     }catch(e){
@@ -136,10 +140,11 @@ async function main(){
       setTimeout(()=>el('status').hidden=true,4000)
     }finally{
       busy=false;
-      for(const key of modes)el(key).disabled=false
+      for(const key of [...modes,'compact'])el(key).disabled=false
     }
   }
   await select(initial);
+  el('compact').onclick=()=>select(mode,!compact);
   for(const name of modes)el(name).onclick=()=>select(name);
   el('fps').onclick=()=>{
     meter.hidden=!meter.hidden;restartMeter();

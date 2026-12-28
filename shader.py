@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 profiles=json.loads(Path('profiles.json').read_text())
 
-def compile_shader(mode):
+def compile_shader(mode,dense=False):
     quality=profiles[mode]
     f=json.loads(Path('out/lighting.json').read_text())
     volume=json.loads(Path('out/volume.json').read_text())
@@ -18,6 +18,9 @@ def compile_shader(mode):
         table('origin',[q['p'] for q in p]),table('lower',[q['lo'] for q in p]),table('upper',[q['hi'] for q in p]),
         table('mapData',[[q[k] for k in ('tile','gain','offset','gamma')] for q in m]),
         table('surface',[[q[k] for k in ('rough','F0','height','emit')] for q in m])]
+    v=json.loads(Path('out/visibility.json').read_text())[str(quality['atlas'])]
+    defs.append('#define CELL '+str(0 if dense else v['block']))
+    defs.append('const ivec2 visibilitySize=ivec2(%d,%d);'%(v['width'],v['height']))
     for key,v in [('voxel',volume['cell']),('gridOrigin',volume['lo']),('gridDim',volume['dim']),('sunL',f['sun']['L']),('sunEnergy',f['sun']['energy']),
                   ('res',[f['width'],f['height']]),('levels',f['levels']),('encoding',f['logRange']),
                   ('sunRadius',f['sun']['angle']*.5)]:

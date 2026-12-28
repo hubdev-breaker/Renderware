@@ -5,6 +5,7 @@ from pathlib import Path
 from math import sin,cos
 from PIL import Image
 import numpy as np,os,json
+trial=os.getenv("TRIAL")
 profile=os.getenv("PROFILE","maximum")
 light=profiles[profile]["atlas"]==2048
 suffix="-2k" if light else ""
@@ -26,7 +27,7 @@ assert egl.eglMakeCurrent(d,surf,surf,ctx)
 prog=gl.glCreateProgram()
 for file,kind in [('room.vert',35633),('room.frag',35632)]:
     s=gl.glCreateShader(kind)
-    gl.glShaderSource(s,1,byref(c_char_p(compile_shader(profile).encode() if file=='room.frag' else Path(file).read_bytes())),None)
+    gl.glShaderSource(s,1,byref(c_char_p(compile_shader(profile,dense=trial=="dense").encode() if file=='room.frag' else Path(file).read_bytes())),None)
     gl.glCompileShader(s);msg=create_string_buffer(8192)
     gl.glGetShaderInfoLog(s,8192,None,msg)
     if msg.value:print(msg.value)
@@ -57,7 +58,9 @@ gl.glActiveTexture(33986);t=c_uint();gl.glGenTextures(1,byref(t));gl.glBindTextu
 gl.glUniform1i(uniform('viewLut'),2)
 gl.glTexImage2D(3553,0,32849,2304,48,0,6407,5121,Image.open('out/view.png').convert('RGB').tobytes())
 gl.glTexParameteri(3553,10241,9729);gl.glTexParameteri(3553,10242,33071)
-for i,key,file in [(3,'environmentMap','field.png'),(4,'sunVisibility','sun'+suffix+'.png'),(5,'distances','distance.png')]:
+field='trial-'+trial+'.png' if trial in ('half','adaptive') else 'field.png'
+visibility=('sun' if trial=='dense' else 'visibility')+suffix+'.png'
+for i,key,file in [(3,'environmentMap',field),(4,'sunVisibility',visibility),(5,'distances','distance.png')]:
     target=32879 if i==5 else 3553
     gl.glActiveTexture(33984+i);t=c_uint();gl.glGenTextures(1,byref(t));gl.glBindTexture(target,t)
     im=Image.open('out/'+file)
@@ -116,6 +119,12 @@ def view(name,x,y,z,a,b,*optics):
     img.save('out/'+name+'-web.png')
 import json,sys
 views=json.loads(Path('views.json').read_text())
+if trial:
+    views.update(json.loads(Path('holdout.json').read_text()))
+    for name,pose in views.items():
+        raw=view("motion",*pose)
+        Image.fromarray(raw.astype('u1')).save(Path('out')/profile/trial/(name+'.png'),compress_level=1)
+    sys.exit(0)
 for name,pose in views.items():
     if len(sys.argv)==1 or name in sys.argv[1:]:view(name,*pose)
 if len(sys.argv)>1:sys.exit(0)

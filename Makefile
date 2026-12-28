@@ -37,12 +37,16 @@ references: $(BLEND) out/resolve.so
 	python3 compare.py
 package:
 	python3 package.py
+research: $(BLEND) out/resolve.so
+	HOLDOUT=1 VIEWS="reading linen" $(BLENDER) -P reference.py -P resolve.py
+	python3 research.py
 release: lighting
 	$(MAKE) references
+	$(MAKE) research
 	$(MAKE) package
 
 # Split only in the Git checkout. The downloadable project already has both files.
-.PHONY: restore
+.PHONY: restore research
 restore: assets/Casa.blend source/bed.glb
 assets/Casa.blend: $(wildcard assets/Casa.blend.??)
 source/bed.glb: $(wildcard source/bed.glb.??)
