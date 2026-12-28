@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-PT"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Áurea · Revisão visual</title>
+<style>
+:root{color-scheme:dark;--ink:#f9efdf;--muted:#c1b5a3;--accent:#eabf81}
+*{box-sizing:border-box}body{margin:auto;max-width:1240px;padding:clamp(14px,3.5vw,52px);color:var(--ink);font:16px/1.55 system-ui;background:#181715}
+header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #49433b;padding-bottom:20px}
+small,figcaption{font:600 11px/1.25 system-ui;text-transform:uppercase;letter-spacing:.18em;color:var(--accent)}
+h1,h2{font:normal clamp(32px,5.6vw,78px)/1.04 Georgia,serif;margin:.24em 0}h2{font-size:clamp(26px,3.5vw,42px);margin-top:1em}
+p{margin:.6em 0 1em;max-width:78ch;color:var(--muted)}
+a{color:inherit}nav{display:flex;gap:.5em;flex-wrap:wrap;margin:22px 0 16px}
+button{cursor:pointer;color:var(--ink);font:inherit;font-size:14px;padding:7px 15px;background:transparent;border:1px solid #574e41;border-radius:24px}
+button[aria-pressed=true],button:hover{background:var(--ink);color:#28231f}
+#frame{position:relative;aspect-ratio:1536/1143;overflow:hidden;isolation:isolate;--cut:50%;background:#332f2a}
+.layer{position:absolute;inset:0;overflow:hidden}
+.layer img{position:absolute;transform-origin:0 0;width:100%;height:100%;user-select:none;pointer-events:none}
+#top{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#frame input{opacity:0;width:100%;height:100%;margin:0;position:absolute;inset:0;cursor:ew-resize;touch-action:none}
+#rule{position:absolute;width:2px;top:0;bottom:0;left:var(--cut);background:white;box-shadow:0 0 8px #0005}
+#rule:after{content:'‹ ›';padding:2px 11px;white-space:nowrap;position:absolute;top:49%;transform:translateX(-50%);background:#211e19;color:#fff;border-radius:18px}
+#frame:focus-within{outline:2px solid var(--accent)}
+span{position:absolute;top:14px;left:14px;background:#17130ecf;font-size:12px;padding:5px 10px;border-radius:3px}
+span+span{right:14px;left:auto}
+figure{margin:0}figure img{display:block;width:100%;margin-bottom:12px}
+#detail{max-width:880px}section{border-top:1px solid #46413a;margin-top:32px}
+#pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:620px){#pair{grid-template-columns:1fr}button{font-size:13px;padding:6px 10px}header small{font-size:10px}span{font-size:10px}}
+</style>
+<header><small>Renderware 3.14</small><small>Revisão de arte · 03</small></header>
+<h1>Áurea</h1>
+<p>Escolhe a fotografia no dispositivo e arrasta o divisor para comparar com a cena 3D. O ficheiro permanece local. Escolhe um elemento para ampliar a mesma zona nas duas imagens. As diferenças de perspetiva mantêm-se visíveis.</p>
+<label>Referência local &nbsp;<input type="file" id="source" accept="image/*"></label><nav></nav>
+<div id="frame">
+ <div class="layer"><img src="runtime.png" alt="Cena calculada pelo shader do player"></div>
+ <div class="layer" id="top"><img src="runtime.png" alt="Referência fornecida"></div>
+ <div id="rule"></div><span id="label">Escolhe uma imagem</span><span>Renderware · Medium</span>
+ <input type="range" min="0" max="100" value="50" aria-label="Divisor">
+</div>
+<h2 id="name"></h2><p id="note"></p>
+<figure id="detail"><img alt="Vista de detalhe da cena"><figcaption>Outra posição de câmara · Mesa GLES 3 · MSAA 4×</figcaption></figure>
+<section><h2>Leitura do conjunto</h2>
+<p>O enquadramento baixo, os frisos e a curva dourada dos braços identificam o salão. Na revisão de detalhe corrigiram-se aros desalinhados, interseções na janela e o contacto dos pés com o chão. O crítico de arte confirmou mais pormenor na janela, um medalhão mais legível e menos serrilhado nas volutas. Nas vistas próximas, as pregas rígidas, a uniformidade das almofadas e as facetas das pétalas ainda se distinguem da referência. No plano geral, falta definição no reflexo da janela e luz quente na parede junto aos candeeiros. A imagem da esquerda só participa nesta comparação.</p>
+</section><section><h2>Do primeiro estudo à comparação</h2><div id="pair">
+<figure><img src="early.png" alt="Primeira compilação"><figcaption>01 · Ensaio em 1024², 3 amostras</figcaption><p>A luz manchava a parede e o pavimento. A poltrona saía do enquadramento e o medalhão tinha um contorno quadrado.</p></figure>
+<figure><img src="cycles.png" alt="Versão em Blender Cycles"><figcaption>02 · Cycles, 24 amostras</figcaption><p>Verificação da mesma geometria em Blender. O cálculo dos reflexos e das sombras de contacto difere do player. A imagem Cycles serve apenas para o comparador.</p></figure>
+</div></section>
+<script>
+let localURL;
+document.getElementById('source').onchange=e=>{
+ const file=e.target.files[0];if(!file)return;
+ if(localURL)URL.revokeObjectURL(localURL);
+ localURL=URL.createObjectURL(file);
+ document.querySelector('#top img').src=localURL;
+ document.querySelector('#label').textContent='Referência';
+};
+const items=[
+ ['Conjunto',50,50,1,9,'A perspetiva baixa, o ritmo dos vãos e a disposição dos móveis aproximam-se da referência. A luz nos tecidos e os reflexos no pavimento ainda diferem da fotografia.'],
+ ['Poltrona',17,52,2.8,1,'O aro estriado acompanha a curva do braço até à base. O vivo das almofadas tem relevo próprio. O encosto ainda é mais regular e a transição entre braço e costas tem menos volume.'],
+ ['Sofá',61,51,2.45,2,'Três assentos com costuras e almofadas inclinadas. As pregas junto às costuras e o brilho rasante do tecido são mais discretos do que na referência.'],
+ ['Mesa central',39,63,2.3,4,'A perna curva e canelada ocupa o primeiro plano. A voluta é mais aberta e a talha no rebordo é mais fina do que na fotografia.'],
+ ['Pavimento',39,75,2,4,'O medalhão tem um motivo floral próprio e contorno circular. O reflexo da janela está mais difuso. A cercadura tem menos variações de pedra e os reflexos das peças próximas perdem definição.'],
+ ['Cortinados',25,25,1.95,6,'O reposteiro tem pregas em relevo e cordão com borla. O cortinado interior simula a luz difundida com uma superfície opaca iluminada. Falta a transparência irregular da referência.'],
+ ['Candeeiros',88,45,2.6,5,'A luz quente já se espalha na parede, com menos intensidade do que na fotografia. O abajur debruado e o fuste torneado são mais baixos no enquadramento do salão. As duas mesas laterais repetem a mesma talha.'],
+ ['Painéis e pintura',73,23,2.23,7,'A moldura envolve uma aguada equestre original. A parede usa frisos em relevo. As superfícies interiores dos painéis estão mais lisas e uniformes.'],
+ ['Flores e objetos',36,48,4.1,3,'Ramos, pétalas, folhagem, taça e chávena têm geometria individual. O vaso é mais opaco e as pétalas são mais regulares do que na fotografia.'],
+ ['Suspensão',37,13,2.7,8,'Dois anéis com peças de opalina e tirantes. A câmara de detalhe mostra o alinhamento corrigido entre os aros luminosos e o metal. A fotografia mostra apenas parte da peça.']
+];
+const frame=document.querySelector('#frame'),range=document.querySelector('input'),detail=document.querySelector('#detail');
+range.oninput=()=>frame.style.setProperty('--cut',range.value+'%');
+const nav=document.querySelector('nav');
+items.forEach(([label,x,y,z,key,note],i)=>{
+ const b=document.createElement('button');nav.append(b);b.textContent=label;
+ b.onclick=()=>{
+  for(const a of nav.children)a.setAttribute('aria-pressed',String(a===b));
+  const offset=c=>Math.min(0,Math.max(100-100*z,50-c*z));
+  for(const img of frame.querySelectorAll('img'))img.style.transform='translate('+offset(x)+'%,'+offset(y)+'%) scale('+z+')';
+  document.querySelector('#name').textContent=label;
+  document.querySelector('#note').textContent=note;
+  detail.querySelector('img').src='detail'+key+'.png';
+  range.value=50;range.oninput();
+ };
+ if(!i)b.click();
+});
+</script></html>

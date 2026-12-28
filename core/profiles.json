@@ -1,0 +1,5 @@
+{
+  "light":   {"pixels":921600,"dpr":1.5,"small":true,"probes":2,"steps":2},
+  "medium":  {"pixels":2900000,"dpr":2,"small":false,"probes":4,"steps":4},
+  "maximum": {"pixels":8294400,"dpr":3,"small":false,"probes":13,"steps":7}
+}
