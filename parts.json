@@ -5,14 +5,18 @@
   ],
   "examples/aurea/salon.blend": [
     3,
-    "6368f2cead0712121ed75a9e065770246f271ea549e31076f0edb34202acb905"
+    "9c5bd79c797688f6ffc1d765da82459a3f6fa085c1b74b548de983f0582bd1c1"
+  ],
+  "examples/aurea/transport/direct.png": [
+    2,
+    "836a918bffbe883dcdb5bf965bd2edc28adf6d5fbd4de2869557f5d428d7fd0b"
   ],
   "examples/aurea/transport/indirect.png": [
     2,
-    "daae94dfa2c098fee88cb294e5183d08f15ca7c1ed60d33b60acd69df9222eb9"
+    "678bdd43bc5f082468a5f0abe31da4063dabbbac253fbd9eaf3be99822ce0860"
   ],
   "examples/aurea/transport/light.png": [
     2,
-    "3df7bbddf40c0962708b0e1474b59fca8e720f5ff3a88f55a60c0051629f1e03"
+    "1225e40250381d9a37ee90341cf2ecb02d9be68be808ecc679e78dfaa36edd0c"
   ]
 }

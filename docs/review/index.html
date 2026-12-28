@@ -25,41 +25,54 @@ figure{margin:0}figure img{display:block;width:100%;margin-bottom:12px}
 #detail{max-width:880px}section{border-top:1px solid #46413a;margin-top:32px}
 #pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 @media(max-width:620px){#pair{grid-template-columns:1fr}button{font-size:13px;padding:6px 10px}header small{font-size:10px}span{font-size:10px}}
+.sources{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.sources label{cursor:pointer;text-decoration:underline;text-underline-offset:4px;font-size:14px;padding:6px}#source{width:1px;opacity:0;position:absolute}.sources label:focus-within{outline:1px solid var(--accent)}
 </style>
-<header><small>Renderware 3.14</small><small>Revisão de arte · 03</small></header>
+<header><small><a href="../../index.html">‹ Cenas</a> &nbsp; Renderware 3.14</small><small>Revisão de arte · 04</small></header>
 <h1>Áurea</h1>
-<p>Escolhe a fotografia no dispositivo e arrasta o divisor para comparar com a cena 3D. O ficheiro permanece local. Escolhe um elemento para ampliar a mesma zona nas duas imagens. As diferenças de perspetiva mantêm-se visíveis.</p>
-<label>Referência local &nbsp;<input type="file" id="source" accept="image/*"></label><nav></nav>
+<p>À direita está a sala atual. À esquerda, escolhe a versão anterior ou a mesma sala sem o reflexo planar. Podes ainda carregar uma imagem local. Arrasta o divisor ou escolhe um pormenor para o ampliar.</p>
+<div class="sources">
+<button id="prior" aria-pressed="true">Versão anterior</button>
+<button id="probes" aria-pressed="false">Só sondas</button>
+<label>Escolher fotografia local<input type="file" accept="image/*" id="source"></label>
+</div><nav></nav>
 <div id="frame">
  <div class="layer"><img src="runtime.png" alt="Cena calculada pelo shader do player"></div>
- <div class="layer" id="top"><img src="runtime.png" alt="Referência fornecida"></div>
- <div id="rule"></div><span id="label">Escolhe uma imagem</span><span>Renderware · Medium</span>
+ <div class="layer" id="top"><img src="previous.png" alt="Primeira versão da sala"></div>
+ <div id="rule"></div><span id="label">3.14 anterior</span><span>Renderware · Medium</span>
  <input type="range" min="0" max="100" value="50" aria-label="Divisor">
 </div>
 <h2 id="name"></h2><p id="note"></p>
 <figure id="detail"><img alt="Vista de detalhe da cena"><figcaption>Outra posição de câmara · Mesa GLES 3 · MSAA 4×</figcaption></figure>
 <section><h2>Leitura do conjunto</h2>
-<p>O enquadramento baixo, os frisos e a curva dourada dos braços identificam o salão. Na revisão de detalhe corrigiram-se aros desalinhados, interseções na janela e o contacto dos pés com o chão. O crítico de arte confirmou mais pormenor na janela, um medalhão mais legível e menos serrilhado nas volutas. Nas vistas próximas, as pregas rígidas, a uniformidade das almofadas e as facetas das pétalas ainda se distinguem da referência. No plano geral, falta definição no reflexo da janela e luz quente na parede junto aos candeeiros. A imagem da esquerda só participa nesta comparação.</p>
+<p>A janela tem caixilhos ligados à parede, uma calha de teto e duas camadas de tecido. A luz incide sobre a pedra polida. O reflexo acompanha a posição da câmara. A verificação dos contactos abrange as molduras, os móveis, o serviço de mesa e as pequenas peças de metal.</p>
 </section><section><h2>Do primeiro estudo à comparação</h2><div id="pair">
 <figure><img src="early.png" alt="Primeira compilação"><figcaption>01 · Ensaio em 1024², 3 amostras</figcaption><p>A luz manchava a parede e o pavimento. A poltrona saía do enquadramento e o medalhão tinha um contorno quadrado.</p></figure>
-<figure><img src="cycles.png" alt="Versão em Blender Cycles"><figcaption>02 · Cycles, 24 amostras</figcaption><p>Verificação da mesma geometria em Blender. O cálculo dos reflexos e das sombras de contacto difere do player. A imagem Cycles serve apenas para o comparador.</p></figure>
+<figure><img src="cycles.png" alt="Versão em Blender Cycles"><figcaption>02 · Cycles, 32 amostras</figcaption><p>Verificação da mesma geometria em Blender. O cálculo dos reflexos e das sombras de contacto difere do player. A imagem Cycles serve apenas para o comparador.</p></figure>
 </div></section>
 <script>
 let localURL;
+const prior=document.querySelector('#prior'),probes=document.querySelector('#probes');
+function choose(src,label,active){
+ const im=document.querySelector('#top img');
+ im.src=src;im.alt=label;
+ document.querySelector('#label').textContent=label;
+ for(const button of [prior,probes])button.setAttribute('aria-pressed',String(button===active));
+ if(localURL&&localURL!==src){URL.revokeObjectURL(localURL);localURL=null}
+}
+prior.onclick=()=>choose('previous.png','3.14 anterior',prior);
+probes.onclick=()=>choose('probes.png','Só sondas',probes);
 document.getElementById('source').onchange=e=>{
  const file=e.target.files[0];if(!file)return;
- if(localURL)URL.revokeObjectURL(localURL);
- localURL=URL.createObjectURL(file);
- document.querySelector('#top img').src=localURL;
- document.querySelector('#label').textContent='Referência';
+ const src=URL.createObjectURL(file);
+ choose(src,'Fotografia',null);localURL=src;e.target.value='';
 };
 const items=[
  ['Conjunto',50,50,1,9,'A perspetiva baixa, o ritmo dos vãos e a disposição dos móveis aproximam-se da referência. A luz nos tecidos e os reflexos no pavimento ainda diferem da fotografia.'],
  ['Poltrona',17,52,2.8,1,'O aro estriado acompanha a curva do braço até à base. O vivo das almofadas tem relevo próprio. O encosto ainda é mais regular e a transição entre braço e costas tem menos volume.'],
  ['Sofá',61,51,2.45,2,'Três assentos com costuras e almofadas inclinadas. As pregas junto às costuras e o brilho rasante do tecido são mais discretos do que na referência.'],
  ['Mesa central',39,63,2.3,4,'A perna curva e canelada ocupa o primeiro plano. A voluta é mais aberta e a talha no rebordo é mais fina do que na fotografia.'],
- ['Pavimento',39,75,2,4,'O medalhão tem um motivo floral próprio e contorno circular. O reflexo da janela está mais difuso. A cercadura tem menos variações de pedra e os reflexos das peças próximas perdem definição.'],
- ['Cortinados',25,25,1.95,6,'O reposteiro tem pregas em relevo e cordão com borla. O cortinado interior simula a luz difundida com uma superfície opaca iluminada. Falta a transparência irregular da referência.'],
+ ['Pavimento',39,75,2,4,'No mármore e no medalhão, o reflexo da janela, dos pés e dos painéis acompanha a câmara. Seleciona Só sondas para isolar a diferença. A mesa, elevada em relação ao pavimento, continua a usar as sondas.'],
+ ['Cortinados',25,25,1.95,6,'Duas camadas de tecido caem livremente da calha e deixam a janela aberta ao centro. A câmara de detalhe mostra a relação das pregas com o caixilho e o chão.'],
  ['Candeeiros',88,45,2.6,5,'A luz quente já se espalha na parede, com menos intensidade do que na fotografia. O abajur debruado e o fuste torneado são mais baixos no enquadramento do salão. As duas mesas laterais repetem a mesma talha.'],
  ['Painéis e pintura',73,23,2.23,7,'A moldura envolve uma aguada equestre original. A parede usa frisos em relevo. As superfícies interiores dos painéis estão mais lisas e uniformes.'],
  ['Flores e objetos',36,48,4.1,3,'Ramos, pétalas, folhagem, taça e chávena têm geometria individual. O vaso é mais opaco e as pétalas são mais regulares do que na fotografia.'],

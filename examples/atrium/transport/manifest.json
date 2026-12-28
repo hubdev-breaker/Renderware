@@ -12,5 +12,7 @@
     "page.json": "5d362c7b5916b1907b6430141f693bb642df501e7c2ee4783d7d91894ff5a0aa",
     "local.png": "b9387cb89ff43288fc63a9db08255a1c7a58af7ad05f2935ea169bfdef410609"
   },
-  "origin": "3.13"
+  "origin": "3.13",
+  "passSize": 1024,
+  "size": 4096
 }

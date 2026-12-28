@@ -70,6 +70,8 @@ aside{bottom:calc(64px + env(safe-area-inset-bottom))}
 #views{max-width:172px}
 @media(max-width:640px){#views{max-width:31vw}nav{row-gap:5px}#bar{max-height:30vh;overflow:auto}}
 @media(min-width:1401px) and (max-width:1600px){nav{gap:3px}nav button{padding:9px 8px}}
+@media(max-width:720px){#passes{top:154px;white-space:nowrap}#views{max-width:27vw}nav button{font-size:11px;padding:8px 6px;min-width:29px}}
+@media(max-width:360px){#passes{top:186px}#menu{padding-inline:6px}}
 </style>
 <canvas id="scene"></canvas>
 <button id="tools" aria-label="Mostrar ou ocultar controlos" title="Controlos · H" aria-pressed="true"><svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.6"><path d="M3 7h6m4 0h8M3 17h11m4 0h3"/><circle cx="11" cy="7" r="2.3"/><circle cx="16" cy="17" r="2.3"/></svg></button>
@@ -82,7 +84,7 @@ aside{bottom:calc(64px + env(safe-area-inset-bottom))}
 <button id="fps" aria-pressed="false" aria-keyshortcuts="P" title="Resolução e fotogramas por segundo em movimento">FPS</button>
 </div>
 <output id="meter" hidden></output>
-<nav><select aria-label="Câmara" id="views"></select><button id="compare" hidden>Comparar</button><button id="bake" aria-pressed="false" title="Isolar a luz difusa do Blender">Só bake</button><button id="studio" hidden>Materiais</button><button id="tour" hidden>▶ Percurso</button><button id="reset" aria-label="Recomeçar">↺</button><button id="full" aria-label="Ecrã inteiro">⛶</button></nav>
+<nav><button id="menu" hidden aria-label="Voltar às cenas" title="Voltar às cenas">‹ Cenas</button><select aria-label="Câmara" id="views"></select><button id="compare" hidden>Comparar</button><button id="bake" aria-pressed="false" title="Isolar a luz difusa do Blender">Só bake</button><button id="studio" hidden>Materiais</button><button id="tour" hidden>▶ Percurso</button><button id="reset" aria-label="Recomeçar">↺</button><button id="full" aria-label="Ecrã inteiro">⛶</button></nav>
 <div id="passes" hidden><button id="total">Total</button><button id="direct">Direta</button><button id="indirect">GI</button></div>
 <dialog id="dialog"><button id="closeLab">← Voltar</button><iframe title="Materiais e Cycles" id="lab"></iframe></dialog>
 <section id="study" hidden aria-label="Comparação com Cycles">
@@ -112,28 +114,54 @@ aside{bottom:calc(64px + env(safe-area-inset-bottom))}
 'use strict';
 const assets=JSON.parse(bundle.join(''));bundle.length=0;
 // World coordinates in metres, angles in radians. +Y faces forward at zero yaw.
-const nav=assets.navigation,route=nav.route||[];
+const nav=assets.navigation||{},route=nav.route||[];
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const blockers=nav.boxes||[];
+const stride=blockers.reduce((step,b)=>Math.min(step,Math.max(.005,b[4])),.04);
+function outside(x,y){
+  if(nav.bounds){
+    const [x0,x1,y0,y1]=nav.bounds;
+    if(x<x0||x>x1||y<y0||y>y1)return true
+  }
+  for(const [a,b,c,d,r] of blockers){
+    const u=x-clamp(x,a,b),v=y-clamp(y,c,d);
+    if(r===0 ? u===0&&v===0 : u*u+v*v<r*r-1e-12)return true
+  }
+  return false
+}
 function move(p,dx,dy,dz){
-  const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy,dz)/.04));
+  const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy,dz)/stride));
   for(let i=0;i<steps;i++){
-    const prev={...p};
+    const ox=p.x,oy=p.y,oz=p.z;
     p.x+=dx/steps;p.y+=dy/steps;p.z+=dz/steps;
     if(nav.bounds){
       const [x0,x1,y0,y1,z0,z1]=nav.bounds;
       p.x=clamp(p.x,x0,x1);p.y=clamp(p.y,y0,y1);p.z=clamp(p.z,z0,z1)
     }
-    for(let j=0;j<3;j++){
-      for(const [a,b,c,d,r] of nav.boxes||[]){
-        const x=clamp(p.x,a,b),y=clamp(p.y,c,d),dist=Math.hypot(p.x-x,p.y-y);
-        if(dist>=r)continue;
-        if(!dist){p.x=prev.x;p.y=prev.y;continue}
-        p.x=x+(p.x-x)*r/dist;p.y=y+(p.y-y)*r/dist
+    // A projection at a corner can push the camera back inside an earlier
+    // obstacle. Commit only a feasible lateral displacement.
+    let touched=false;
+    for(let j=0;j<4;j++){
+      let changed=false;
+      for(const [a,b,c,d,r] of blockers){
+        const x=clamp(p.x,a,b),y=clamp(p.y,c,d),u=p.x-x,v=p.y-y;
+        const q=u*u+v*v;
+        if(q>0&&q>=r*r)continue;
+        touched=changed=true;
+        if(q===0){p.x=ox;p.y=oy;break}
+        const scale=r/Math.sqrt(q);
+        p.x=x+u*scale;p.y=y+v*scale
       }
+      if(!changed)break
+    }
+    if(touched&&outside(p.x,p.y)){
+      if(!outside(p.x,oy))p.y=oy;
+      else if(!outside(ox,p.y))p.x=ox;
+      else {p.x=ox;p.y=oy}
     }
     for(const [x0,x1,y0,y1,h] of nav.ceilings||[]){
       if(p.x>x0&&p.x<x1&&p.y>y0&&p.y<y1&&p.z>h){
-        if(prev.z>h){p.x=prev.x;p.y=prev.y}else p.z=h
+        if(oz>h){p.x=ox;p.y=oy}else p.z=h
       }
     }
   }
@@ -155,6 +183,10 @@ function decode(s){
     image.onerror=()=>reject(Error('Falha ao ler uma textura.'));
     image.src=s;
   })
+}
+if(location.hash==='#menu'){
+  el('menu').hidden=false;
+  el('menu').onclick=()=>location.assign('../index.html')
 }
 async function main(){
   const gl=canvas.getContext('webgl2',{antialias:true,alpha:false});
@@ -184,7 +216,7 @@ async function main(){
       gl.linkProgram(prog);
       if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
       const locations={};
-      for(const key of ['eye','R','U','F','scale','shift','diffuseOnly','light','grain','viewLut','environmentMap','sunVisibility','distances','component','localMap'])
+      for(const key of ['eye','R','U','F','scale','shift','diffuseOnly','light','grain','viewLut','environmentMap','sunVisibility','distances','component','localMap','reflectionPass','viewport','planarMap'])
         locations[key]=gl.getUniformLocation(prog,key);
       const item={prog,locations};programs.set(id,item);return item
     }catch(e){gl.deleteProgram(prog);throw e}
@@ -278,7 +310,7 @@ async function main(){
   function restartMeter(){
     frameTimes.length=0;lastDraw=null;since=frames=0;showRate("0.0")
   }
-  let lastSize="",tanX,tanY,gateScale,gateShift;
+  let lastSize="",tanX,tanY,gateScale,gateShift,viewRect;
   function resize(){
     const {pixels,dpr:limit}=assets.profiles[mode];
     const dpr=Math.min(devicePixelRatio,limit,Math.sqrt(pixels/Math.max(1,innerWidth*innerHeight)),
@@ -346,7 +378,8 @@ async function main(){
     const W=canvas.width,H=canvas.height;
     const dim=Math.min(W/3,H/2);
     const w=study?Math.round(dim*3):W,h=study?Math.round(dim*2):H;
-    gl.viewport(Math.round((W-w)/2),Math.round((H-h)/2),w,h);
+    viewRect=[Math.round((W-w)/2),Math.round((H-h)/2),w,h];
+    gl.viewport(...viewRect);
     const [f,cx,cy]=lens.length?lens:[916.48,768,512];
     // A 3:2 sensor gate in study mode. Extend the view on other displays.
     const zoom=study?h/1024:Math.min(h/1024,Math.max(w/1536,h*.63/1024));
@@ -479,6 +512,39 @@ async function main(){
   }
   onblur=()=>{keys.clear();drag=null;pad.onlostpointercapture()};
   const has=k=>Number(keys.has(k));
+  const plane=assets.render.reflectionPlane;
+  let mirror=null;
+  function releaseMirror(){
+    if(!mirror)return;
+    gl.deleteFramebuffer(mirror.fb);gl.deleteTexture(mirror.color);gl.deleteRenderbuffer(mirror.depth);
+    mirror=null
+  }
+  function reflectionTarget(){
+    const [, ,width,height]=viewRect;
+    const ratio=Math.min(mode==='maximum' ? .75 : .5,1024/Math.max(width,height));
+    const w=Math.max(1,Math.floor(width*ratio)),h=Math.max(1,Math.floor(height*ratio));
+    if(mirror?.w===w&&mirror.h===h)return mirror;
+    releaseMirror();
+    const target=gl.createFramebuffer(),color=gl.createTexture(),depth=gl.createRenderbuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER,target);
+    gl.activeTexture(gl.TEXTURE7);gl.bindTexture(tex,color);
+    gl.texStorage2D(tex,1+Math.floor(Math.log2(Math.max(w,h))),gl.RGBA8,w,h);
+    gl.texParameteri(tex,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(tex,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(tex,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,tex,color,0);
+    gl.bindRenderbuffer(gl.RENDERBUFFER,depth);
+    gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,w,h);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
+    const status=gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+    const ok=gl.getError()===gl.NO_ERROR&&status===gl.FRAMEBUFFER_COMPLETE;
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    mirror={w,h,fb:target,color,depth};
+    if(!ok){
+      releaseMirror();
+      throw Error('Sem memória para o reflexo planar. Seleciona Light.')
+    }
+    return mirror
+  }
   function frame(now){
     const dt=clamp((now-last)*.001,0,.06);last=now;
     if(t!==null){
@@ -512,39 +578,62 @@ async function main(){
     }
     dirty=false;
     const c=Math.cos(p.a),s=Math.sin(p.a),h=Math.cos(p.b),v=Math.sin(p.b);
-    function camera(u){
-      gl.uniform3f(u.eye,p.x,p.y,p.z);gl.uniform3f(u.R,c,-s,0);gl.uniform3f(u.U,-s*v,-c*v,h);gl.uniform3f(u.F,s*h,c*h,v)
-    }
-    camera(uniforms);
-    let switched=false;
-    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    for(const [offset,count,x,y,z,r,gate,base] of assets.draws){
-      if(Array.isArray(gate)&&p.y<gate[1]&&(p.x-gate[0])*gate[2]<gate[3]*(gate[1]-p.y))continue;
-      const dx=x-p.x,dy=y-p.y,dz=z-p.z,along=s*dx+c*dy;
-      const depth=h*along+v*dz;
-      if(depth+r<.03)continue;
-      if(Math.abs(c*dx-s*dy)>Math.max(0,depth)*tanX+r*Math.hypot(1,tanX))continue;
-      if(Math.abs(h*dz-v*along)>Math.max(0,depth)*tanY+r*Math.hypot(1,tanY))continue;
-      // Local draws are contiguous and last. Skip the extra program outside the frustum.
-      if(gate==='local'&&!switched){
-        const local=programFor('local',false,false),u=local.locations;
-        gl.useProgram(local.prog);switched=true;
-        camera(u);gl.uniform2f(u.scale,...gateScale);gl.uniform2f(u.shift,...gateShift);
-        gl.uniform1i(u.localMap,6);gl.uniform1i(u.grain,1);gl.uniform1i(u.viewLut,2);
-        gl.uniform1i(u.diffuseOnly,Number(only&&!study));
-        gl.uniform1i(u.component,component==='direct'?1:component==='indirect'?2:0)
+    function draw(pass){
+      const flip=pass===1?-1:1,zEye=pass===1?2*plane-p.z:p.z;
+      function camera(u){
+        gl.uniform3f(u.eye,p.x,p.y,zEye);gl.uniform3f(u.R,c,-s,0);gl.uniform3f(u.U,-s*v,-c*v,h*flip);gl.uniform3f(u.F,s*h,c*h,v*flip);
+        if(plane!==undefined){
+          gl.uniform1i(u.reflectionPass,pass);gl.uniform1i(u.planarMap,pass===2?7:2);gl.uniform4f(u.viewport,...viewRect)
+        }
       }
-      gl.bindVertexArray(pages.get(base));gl.drawElements(gl.TRIANGLES,count,indexType,offset)
+      camera(uniforms);
+      let switched=false;
+      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+      for(const [offset,count,x,y,z,r,gate,base] of assets.draws){
+        if(pass!==1&&Array.isArray(gate)&&p.y<gate[1]&&(p.x-gate[0])*gate[2]<gate[3]*(gate[1]-p.y))continue;
+        const dx=x-p.x,dy=y-p.y,dz=flip*(z-zEye),along=s*dx+c*dy;
+        const depth=h*along+v*dz;
+        if(depth+r<.03)continue;
+        if(Math.abs(c*dx-s*dy)>Math.max(0,depth)*tanX+r*Math.hypot(1,tanX))continue;
+        if(Math.abs(h*dz-v*along)>Math.max(0,depth)*tanY+r*Math.hypot(1,tanY))continue;
+        // Local draws are contiguous and last. Skip the extra program outside the frustum.
+        if(gate==='local'&&!switched){
+          const local=programFor('local',false,false),u=local.locations;
+          gl.useProgram(local.prog);switched=true;
+          camera(u);gl.uniform2f(u.scale,...gateScale);gl.uniform2f(u.shift,...gateShift);
+          gl.uniform1i(u.localMap,6);gl.uniform1i(u.grain,1);gl.uniform1i(u.viewLut,2);
+          gl.uniform1i(u.diffuseOnly,Number(only&&!study));
+          gl.uniform1i(u.component,component==='direct'?1:component==='indirect'?2:0)
+        }
+        gl.bindVertexArray(pages.get(base));gl.drawElements(gl.TRIANGLES,count,indexType,offset)
+      }
+      if(switched)gl.useProgram(programFor(mode,compact,adaptive).prog)
     }
-    if(switched)gl.useProgram(programFor(mode,compact,adaptive).prog)
+    const reflect=plane!==undefined&&p.z>plane+.004&&mode!=='light'&&(!only||study);
+    if(mode==='light')releaseMirror();
+    if(reflect){
+      let target;
+      try{target=reflectionTarget()}catch(error){
+        el('status').textContent=error.message;el('status').hidden=false;
+        setTimeout(()=>el('status').hidden=true,4500);
+        draw(0);return
+      }
+      gl.activeTexture(gl.TEXTURE7);gl.bindTexture(tex,null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,target.fb);
+      gl.viewport(0,0,target.w,target.h);draw(1);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+      gl.bindTexture(tex,target.color);gl.generateMipmap(tex);
+      gl.viewport(...viewRect)
+    }
+    draw(reflect?2:0)
   }
-  frame(last);
   el('status').hidden=true;
+  frame(last);
   const hint=el('hint');
   hint.textContent=getComputedStyle(pad).display==='none'?'WASD andar · arrastar para olhar · Q / E altura · T percurso':'Usa o círculo para andar e arrasta a imagem para olhar';
   hint.hidden=false;setTimeout(()=>hint.style.opacity=0,5600)
 }
-main().catch(e=>{el('status').textContent=e.message;console.error(e)});
+main().catch(e=>{el('status').hidden=false;el('status').textContent=e.message;console.error(e)});
 
 
 </script></html>

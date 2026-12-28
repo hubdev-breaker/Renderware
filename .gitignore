@@ -6,5 +6,6 @@ dist/
 !dist/
 examples/atrium/scene.blend
 examples/aurea/salon.blend
+examples/aurea/transport/direct.png
 examples/aurea/transport/indirect.png
 examples/aurea/transport/light.png

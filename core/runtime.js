@@ -8,6 +8,10 @@ function decode(s){
     image.src=s;
   })
 }
+if(location.hash==='#menu'){
+  el('menu').hidden=false;
+  el('menu').onclick=()=>location.assign('../index.html')
+}
 async function main(){
   const gl=canvas.getContext('webgl2',{antialias:true,alpha:false});
   if(!gl||gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096)throw Error('Abre o HTML num navegador com WebGL 2 e texturas de 4096 px.');
@@ -36,7 +40,7 @@ async function main(){
       gl.linkProgram(prog);
       if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
       const locations={};
-      for(const key of ['eye','R','U','F','scale','shift','diffuseOnly','light','grain','viewLut','environmentMap','sunVisibility','distances','component','localMap'])
+      for(const key of ['eye','R','U','F','scale','shift','diffuseOnly','light','grain','viewLut','environmentMap','sunVisibility','distances','component','localMap','reflectionPass','viewport','planarMap'])
         locations[key]=gl.getUniformLocation(prog,key);
       const item={prog,locations};programs.set(id,item);return item
     }catch(e){gl.deleteProgram(prog);throw e}
@@ -130,7 +134,7 @@ async function main(){
   function restartMeter(){
     frameTimes.length=0;lastDraw=null;since=frames=0;showRate("0.0")
   }
-  let lastSize="",tanX,tanY,gateScale,gateShift;
+  let lastSize="",tanX,tanY,gateScale,gateShift,viewRect;
   function resize(){
     const {pixels,dpr:limit}=assets.profiles[mode];
     const dpr=Math.min(devicePixelRatio,limit,Math.sqrt(pixels/Math.max(1,innerWidth*innerHeight)),
@@ -198,7 +202,8 @@ async function main(){
     const W=canvas.width,H=canvas.height;
     const dim=Math.min(W/3,H/2);
     const w=study?Math.round(dim*3):W,h=study?Math.round(dim*2):H;
-    gl.viewport(Math.round((W-w)/2),Math.round((H-h)/2),w,h);
+    viewRect=[Math.round((W-w)/2),Math.round((H-h)/2),w,h];
+    gl.viewport(...viewRect);
     const [f,cx,cy]=lens.length?lens:[916.48,768,512];
     // A 3:2 sensor gate in study mode. Extend the view on other displays.
     const zoom=study?h/1024:Math.min(h/1024,Math.max(w/1536,h*.63/1024));
@@ -331,6 +336,39 @@ async function main(){
   }
   onblur=()=>{keys.clear();drag=null;pad.onlostpointercapture()};
   const has=k=>Number(keys.has(k));
+  const plane=assets.render.reflectionPlane;
+  let mirror=null;
+  function releaseMirror(){
+    if(!mirror)return;
+    gl.deleteFramebuffer(mirror.fb);gl.deleteTexture(mirror.color);gl.deleteRenderbuffer(mirror.depth);
+    mirror=null
+  }
+  function reflectionTarget(){
+    const [, ,width,height]=viewRect;
+    const ratio=Math.min(mode==='maximum' ? .75 : .5,1024/Math.max(width,height));
+    const w=Math.max(1,Math.floor(width*ratio)),h=Math.max(1,Math.floor(height*ratio));
+    if(mirror?.w===w&&mirror.h===h)return mirror;
+    releaseMirror();
+    const target=gl.createFramebuffer(),color=gl.createTexture(),depth=gl.createRenderbuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER,target);
+    gl.activeTexture(gl.TEXTURE7);gl.bindTexture(tex,color);
+    gl.texStorage2D(tex,1+Math.floor(Math.log2(Math.max(w,h))),gl.RGBA8,w,h);
+    gl.texParameteri(tex,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(tex,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(tex,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,tex,color,0);
+    gl.bindRenderbuffer(gl.RENDERBUFFER,depth);
+    gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,w,h);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
+    const status=gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+    const ok=gl.getError()===gl.NO_ERROR&&status===gl.FRAMEBUFFER_COMPLETE;
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    mirror={w,h,fb:target,color,depth};
+    if(!ok){
+      releaseMirror();
+      throw Error('Sem memória para o reflexo planar. Seleciona Light.')
+    }
+    return mirror
+  }
   function frame(now){
     const dt=clamp((now-last)*.001,0,.06);last=now;
     if(t!==null){
@@ -364,37 +402,60 @@ async function main(){
     }
     dirty=false;
     const c=Math.cos(p.a),s=Math.sin(p.a),h=Math.cos(p.b),v=Math.sin(p.b);
-    function camera(u){
-      gl.uniform3f(u.eye,p.x,p.y,p.z);gl.uniform3f(u.R,c,-s,0);gl.uniform3f(u.U,-s*v,-c*v,h);gl.uniform3f(u.F,s*h,c*h,v)
-    }
-    camera(uniforms);
-    let switched=false;
-    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    for(const [offset,count,x,y,z,r,gate,base] of assets.draws){
-      if(Array.isArray(gate)&&p.y<gate[1]&&(p.x-gate[0])*gate[2]<gate[3]*(gate[1]-p.y))continue;
-      const dx=x-p.x,dy=y-p.y,dz=z-p.z,along=s*dx+c*dy;
-      const depth=h*along+v*dz;
-      if(depth+r<.03)continue;
-      if(Math.abs(c*dx-s*dy)>Math.max(0,depth)*tanX+r*Math.hypot(1,tanX))continue;
-      if(Math.abs(h*dz-v*along)>Math.max(0,depth)*tanY+r*Math.hypot(1,tanY))continue;
-      // Local draws are contiguous and last. Skip the extra program outside the frustum.
-      if(gate==='local'&&!switched){
-        const local=programFor('local',false,false),u=local.locations;
-        gl.useProgram(local.prog);switched=true;
-        camera(u);gl.uniform2f(u.scale,...gateScale);gl.uniform2f(u.shift,...gateShift);
-        gl.uniform1i(u.localMap,6);gl.uniform1i(u.grain,1);gl.uniform1i(u.viewLut,2);
-        gl.uniform1i(u.diffuseOnly,Number(only&&!study));
-        gl.uniform1i(u.component,component==='direct'?1:component==='indirect'?2:0)
+    function draw(pass){
+      const flip=pass===1?-1:1,zEye=pass===1?2*plane-p.z:p.z;
+      function camera(u){
+        gl.uniform3f(u.eye,p.x,p.y,zEye);gl.uniform3f(u.R,c,-s,0);gl.uniform3f(u.U,-s*v,-c*v,h*flip);gl.uniform3f(u.F,s*h,c*h,v*flip);
+        if(plane!==undefined){
+          gl.uniform1i(u.reflectionPass,pass);gl.uniform1i(u.planarMap,pass===2?7:2);gl.uniform4f(u.viewport,...viewRect)
+        }
       }
-      gl.bindVertexArray(pages.get(base));gl.drawElements(gl.TRIANGLES,count,indexType,offset)
+      camera(uniforms);
+      let switched=false;
+      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+      for(const [offset,count,x,y,z,r,gate,base] of assets.draws){
+        if(pass!==1&&Array.isArray(gate)&&p.y<gate[1]&&(p.x-gate[0])*gate[2]<gate[3]*(gate[1]-p.y))continue;
+        const dx=x-p.x,dy=y-p.y,dz=flip*(z-zEye),along=s*dx+c*dy;
+        const depth=h*along+v*dz;
+        if(depth+r<.03)continue;
+        if(Math.abs(c*dx-s*dy)>Math.max(0,depth)*tanX+r*Math.hypot(1,tanX))continue;
+        if(Math.abs(h*dz-v*along)>Math.max(0,depth)*tanY+r*Math.hypot(1,tanY))continue;
+        // Local draws are contiguous and last. Skip the extra program outside the frustum.
+        if(gate==='local'&&!switched){
+          const local=programFor('local',false,false),u=local.locations;
+          gl.useProgram(local.prog);switched=true;
+          camera(u);gl.uniform2f(u.scale,...gateScale);gl.uniform2f(u.shift,...gateShift);
+          gl.uniform1i(u.localMap,6);gl.uniform1i(u.grain,1);gl.uniform1i(u.viewLut,2);
+          gl.uniform1i(u.diffuseOnly,Number(only&&!study));
+          gl.uniform1i(u.component,component==='direct'?1:component==='indirect'?2:0)
+        }
+        gl.bindVertexArray(pages.get(base));gl.drawElements(gl.TRIANGLES,count,indexType,offset)
+      }
+      if(switched)gl.useProgram(programFor(mode,compact,adaptive).prog)
     }
-    if(switched)gl.useProgram(programFor(mode,compact,adaptive).prog)
+    const reflect=plane!==undefined&&p.z>plane+.004&&mode!=='light'&&(!only||study);
+    if(mode==='light')releaseMirror();
+    if(reflect){
+      let target;
+      try{target=reflectionTarget()}catch(error){
+        el('status').textContent=error.message;el('status').hidden=false;
+        setTimeout(()=>el('status').hidden=true,4500);
+        draw(0);return
+      }
+      gl.activeTexture(gl.TEXTURE7);gl.bindTexture(tex,null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,target.fb);
+      gl.viewport(0,0,target.w,target.h);draw(1);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+      gl.bindTexture(tex,target.color);gl.generateMipmap(tex);
+      gl.viewport(...viewRect)
+    }
+    draw(reflect?2:0)
   }
-  frame(last);
   el('status').hidden=true;
+  frame(last);
   const hint=el('hint');
   hint.textContent=getComputedStyle(pad).display==='none'?'WASD andar · arrastar para olhar · Q / E altura · T percurso':'Usa o círculo para andar e arrasta a imagem para olhar';
   hint.hidden=false;setTimeout(()=>hint.style.opacity=0,5600)
 }
-main().catch(e=>{el('status').textContent=e.message;console.error(e)});
+main().catch(e=>{el('status').hidden=false;el('status').textContent=e.message;console.error(e)});
 

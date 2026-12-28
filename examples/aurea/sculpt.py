@@ -87,8 +87,8 @@ def oval(mat,c,d,ex=1,r=(0,0,0),n=20,m=12,weight=.75,puff=0):
     cr=signed(cos(t),ex)
     x=cr*signed(cos(a),ex);y=cr*signed(sin(a),ex);z=signed(sin(t),ex)
     if puff:
-        y*=1+puff*(.042*sin(25*x+3*z)*abs(z)**6+.055*sin(17*z+5*x)*abs(x)**8-.06*(x*x+z*z))
-        z+=puff*(.04*sin(3*x+1)*z**3+.012*sin(17*x+2*y)*z**7)
+        y*=1+puff*(.068*sin(25*x+3*z+2*c[0])*abs(z)**6+.055*sin(17*z+5*x)*abs(x)**8-.06*(x*x+z*z))
+        z+=puff*(.055*sin(3*x+1+c[0]*4)*z**3+.012*sin(17*x+2*y)*z**7)
     uv=xyz(x*.48+.5,z*.48+.5) if mat in tiles else None
     grid(mat,c+xyz(x,y,z)*d@matrix(r).T,True,detail=uv,weight=weight)
 def lathe(mat,c,profile,n=30,rib=0,weight=.8):
@@ -146,7 +146,7 @@ def assemble():
             layer=m.uv_layers.new(name=key,do_init=False)
             layer.data.foreach_set('uv',np.vstack(values).astype('f').ravel())
         m.uv_layers.active=m.uv_layers['Atlas']
-        if name.startswith('Voile'):obj.visible_shadow=False
+        if name=='Verrière':obj.visible_shadow=False
     scene.render.image_settings.color_mode='RGB'
 def light(name,p,target,power,rgb,width,height):
     l=b.data.lights.new(name,'AREA');o=b.data.objects.new(name,l);scene.collection.objects.link(o)

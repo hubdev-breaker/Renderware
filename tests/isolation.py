@@ -1,11 +1,11 @@
 """Run the entire compiler with only the minimal, unrelated fixture present."""
-import tempfile,shutil,subprocess,sys,os,re
+import json,tempfile,shutil,subprocess,sys,os,re
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 def audit():
     for p in [root/'compile.py',*(root/'core').glob('*')]:
         if not p.is_file():continue
-        match=re.search(r'(?i)\b(casa|room|hall|bedroom|bed|quarto|chair|glass|puxador|garrafa|tampo|cama|poltrona|windowPos|panelPos|objectsView)\b',p.read_text())
+        match=re.search(r'(?i)\b(casa|aurea|áurea|atrium|salon|bergère|room|hall|bedroom|bed|quarto|chair|glass|puxador|garrafa|tampo|cama|poltrona|windowPos|panelPos|objectsView)\b',p.read_text())
         if match:raise ValueError((p,match.group()))
 def run():
     audit()
@@ -23,6 +23,30 @@ def run():
         for key in ('light','medium','maximum'):
             for i in range(4):
                 call('render.py','unit.html','result',PROFILE=key,COMPACT=str(i%2),ADAPTIVE=str(i//2),SIZE='360x240')
+        # Changing render options or cameras can reuse the transport. Neither
+        # the reflection plane nor the detail must require a named mesh.
+        spec=json.loads((wd/'scene.json').read_text())
+        spec['render']={'detail':.76,'reflectionPlane':.08}
+        spec['views'][0]['label']='cam </script> α'
+        spec['views'].append({'pose':[3,1.2,1.7,.12,-.26],'label':'β'})
+        (wd/'scene.json').write_text(json.dumps(spec))
+        call('compile.py','scene.json','mirrored.html','--cached')
+        assert 'cam </script>' not in (wd/'mirrored.html').read_text()
+        call('render.py','mirrored.html','reflected',SIZE='480x320',MSAA='4')
+        call('render.py','mirrored.html','plain',SIZE='480x320',MSAA='4',NO_REFLECTION='1')
+        import numpy as np
+        from PIL import Image
+        for view in ('0','1'):
+            diff=abs(np.asarray(Image.open(wd/f'reflected{view}.png'),int)-np.asarray(Image.open(wd/f'plain{view}.png'),int))
+            assert diff.max()>3 and np.any(diff),diff.max()
+            print('Independent plane',view,'changed pixels',int(np.any(diff,axis=2).sum()))
+        spec['transport']['grid']=[2,2]
+        (wd/'scene.json').write_text(json.dumps(spec))
+        fail=subprocess.run([sys.executable,'compile.py','scene.json','unit.html','--cached'],cwd=wd,capture_output=True)
+        assert fail.returncode and b'Stale transport' in fail.stderr
+        assert (wd/'unit.html').read_bytes()==(wd/'cached.html').read_bytes()
+        spec['transport']['grid']=[1,1]
+        (wd/'scene.json').write_text(json.dumps(spec))
         (wd/'transport'/'sun.png').write_bytes(b'corrupt')
         rejected=subprocess.run([sys.executable,'compile.py','scene.json','unit.html','--cached'],cwd=wd,capture_output=True)
         assert rejected.returncode and b'Invalid cached file' in rejected.stderr

@@ -1,26 +1,52 @@
 // World coordinates in metres, angles in radians. +Y faces forward at zero yaw.
-const nav=assets.navigation,route=nav.route||[];
+const nav=assets.navigation||{},route=nav.route||[];
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const blockers=nav.boxes||[];
+const stride=blockers.reduce((step,b)=>Math.min(step,Math.max(.005,b[4])),.04);
+function outside(x,y){
+  if(nav.bounds){
+    const [x0,x1,y0,y1]=nav.bounds;
+    if(x<x0||x>x1||y<y0||y>y1)return true
+  }
+  for(const [a,b,c,d,r] of blockers){
+    const u=x-clamp(x,a,b),v=y-clamp(y,c,d);
+    if(r===0 ? u===0&&v===0 : u*u+v*v<r*r-1e-12)return true
+  }
+  return false
+}
 function move(p,dx,dy,dz){
-  const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy,dz)/.04));
+  const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy,dz)/stride));
   for(let i=0;i<steps;i++){
-    const prev={...p};
+    const ox=p.x,oy=p.y,oz=p.z;
     p.x+=dx/steps;p.y+=dy/steps;p.z+=dz/steps;
     if(nav.bounds){
       const [x0,x1,y0,y1,z0,z1]=nav.bounds;
       p.x=clamp(p.x,x0,x1);p.y=clamp(p.y,y0,y1);p.z=clamp(p.z,z0,z1)
     }
-    for(let j=0;j<3;j++){
-      for(const [a,b,c,d,r] of nav.boxes||[]){
-        const x=clamp(p.x,a,b),y=clamp(p.y,c,d),dist=Math.hypot(p.x-x,p.y-y);
-        if(dist>=r)continue;
-        if(!dist){p.x=prev.x;p.y=prev.y;continue}
-        p.x=x+(p.x-x)*r/dist;p.y=y+(p.y-y)*r/dist
+    // A projection at a corner can push the camera back inside an earlier
+    // obstacle. Commit only a feasible lateral displacement.
+    let touched=false;
+    for(let j=0;j<4;j++){
+      let changed=false;
+      for(const [a,b,c,d,r] of blockers){
+        const x=clamp(p.x,a,b),y=clamp(p.y,c,d),u=p.x-x,v=p.y-y;
+        const q=u*u+v*v;
+        if(q>0&&q>=r*r)continue;
+        touched=changed=true;
+        if(q===0){p.x=ox;p.y=oy;break}
+        const scale=r/Math.sqrt(q);
+        p.x=x+u*scale;p.y=y+v*scale
       }
+      if(!changed)break
+    }
+    if(touched&&outside(p.x,p.y)){
+      if(!outside(p.x,oy))p.y=oy;
+      else if(!outside(ox,p.y))p.x=ox;
+      else {p.x=ox;p.y=oy}
     }
     for(const [x0,x1,y0,y1,h] of nav.ceilings||[]){
       if(p.x>x0&&p.x<x1&&p.y>y0&&p.y<y1&&p.z>h){
-        if(prev.z>h){p.x=prev.x;p.y=prev.y}else p.z=h
+        if(oz>h){p.x=ox;p.y=oy}else p.z=h
       }
     }
   }

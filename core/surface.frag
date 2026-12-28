@@ -12,8 +12,55 @@ uniform sampler2D light,viewLut;
 uniform sampler2DArray grain;
 out vec4 pixel;
 
+// OPTIONS
+#ifdef PLANE_Z
+uniform int reflectionPass;
+uniform vec4 viewport;
+uniform sampler2D planarMap;
+// The mirrored camera uses the same projection as the main pass. Store linear
+// HDR in a square-root encoding so WebGL 2 needs no floating-point extensions.
+vec3 planarRadiance(vec3 env,vec3 n,float r){
+    if(reflectionPass!=2 || abs(P.z-PLANE_Z)>.004 || n.z<.96 || r>=.46)return env;
+    vec2 st=(gl_FragCoord.xy-viewport.xy)/viewport.zw;
+    vec2 extent=vec2(textureSize(planarMap,0));
+    float lod=log2(max(1.,r*r*min(extent.x,extent.y)*.53));
+    vec3 encoded=textureLod(planarMap,st+n.xy*.016,lod).rgb;
+    float weight=(1.-smoothstep(.16,.46,r))*smoothstep(.96,.999,n.z);
+    return mix(env,encoded*encoded*16.,weight);
+}
+#else
+vec3 planarRadiance(vec3 env,vec3 n,float r){return env;}
+#endif
+
+#ifdef GRAIN_GAIN
+// Solid detail in metres. Adjacent UV islands always query the same point.
+// Limit each octave by the pixel footprint, including at grazing incidence.
+float noise3D(vec3 p){
+    vec3 cell=floor(p),q=fract(p);
+    q=q*q*(3.-2.*q);
+    vec4 v=dot(cell,vec3(1.,57.,113.))+vec4(0.,1.,57.,58.);
+    vec4 a=fract(v*.1031),b=fract((v+113.)*.1031);
+    a*=a+33.33;b*=b+33.33;
+    vec4 h=mix(fract(a*(a+a)),fract(b*(b+b)),q.z);
+    return mix(mix(h.x,h.y,q.x),mix(h.z,h.w,q.x),q.y)-.5;
+}
+float surfaceGrain(vec3 p,float width,float rough){
+    vec3 w=p*vec3(.95,1.17,1.03);
+    float fine=1.-smoothstep(.0007,.004,width);
+    float mid=1.-smoothstep(.003,.016,width);
+    float g=.052*noise3D(w*10.)+.125*mid*noise3D(w*94.);
+    if(fine>0.)g+=fine*(.19*noise3D(w*385.)+.047*cos(1976.*w.z)*cos(1833.*(w.x+w.y)));
+    return 1.+GRAIN_GAIN*g*mix(.32,1.,rough);
+}
+#endif
 // Interpolate the view transform exported by the original Blender scene.
 vec3 displayColor(vec3 linearRGB){
+#ifdef PLANE_Z
+  if(reflectionPass==1){
+    if(P.z<=PLANE_Z+.004)discard;
+    return sqrt(clamp(linearRGB/16.,0.,1.));
+  }
+#endif
   vec3 t=47.*pow(clamp(linearRGB/16.,0.,1.),vec3(1./3.));
   vec2 xy=vec2((t.x+.5)/2304.,1.-(t.z+.5)/48.);
   vec2 a=xy+vec2(floor(t.y)/48.,0.);
@@ -154,6 +201,9 @@ void main(){
   vec3 base=m.w<0.?mix(tex/12.92,pow((tex+.055)/1.055,vec3(2.4)),step(vec3(.04045),tex)):
             m.w>0.?pow(tex,vec3(m.w)):albedo*albedo*max(0.,h*m.y+m.z);
   vec3 dx=dFdx(P),dy=dFdy(P);
+#ifdef GRAIN_GAIN
+  base*=surfaceGrain(P,max(length(dx),length(dy)),s.x);
+#endif
   vec3 rx=cross(dy,n),ry=cross(n,dx);
   float det=dot(dx,rx);
   vec3 slope=(rx*dFdx(h)+ry*dFdy(h))*sign(det)/max(1e-10,abs(det));
@@ -199,6 +249,7 @@ void main(){
 #endif
       }
     }
+    if(!noField)env=planarRadiance(env,n,r);
     rgb=rgb*(1.-F)+F*env+solar(n,v,nv,r,s.y);
   }
   pixel=vec4(displayColor(rgb),1.);

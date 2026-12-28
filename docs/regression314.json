@@ -1,0 +1,211 @@
+{
+  "identical": {
+    "mesh": true,
+    "index": true,
+    "draws": true,
+    "tiles": true,
+    "field": true,
+    "map": true,
+    "sun": true,
+    "distance": true,
+    "localMap": true
+  },
+  "medium": {
+    "Corredor": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Sala": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Poltrona": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Puxador": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Canto": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Mesa": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Regresso": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Porta": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Inverso": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Detalhe": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Entrada": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Janela": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Quarto": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Cama": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Objetos": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Vidro": {
+      "mae": 0.0,
+      "max": 0
+    }
+  },
+  "maximum": {
+    "Corredor": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Sala": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Poltrona": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Puxador": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Canto": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Mesa": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Regresso": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Porta": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Inverso": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Detalhe": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Entrada": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Janela": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Quarto": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Cama": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Objetos": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Vidro": {
+      "mae": 0.0,
+      "max": 0
+    }
+  },
+  "light": {
+    "Corredor": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Sala": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Poltrona": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Puxador": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Canto": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Mesa": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Regresso": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Porta": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Inverso": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Detalhe": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Entrada": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Janela": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Quarto": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Cama": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Objetos": {
+      "mae": 0.0,
+      "max": 0
+    },
+    "Vidro": {
+      "mae": 0.0,
+      "max": 0
+    }
+  }
+}

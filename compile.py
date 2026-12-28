@@ -7,12 +7,19 @@ def validate(spec):
     import math
     def numeric(row,n):
         return isinstance(row,list) and len(row)==n and all(type(k) in (int,float) and math.isfinite(k) for k in row)
-    if not spec.get('title') or not spec.get('views'):raise ValueError('A title and at least one camera are required')
+    def label(v):return isinstance(v,str) and bool(v.strip())
+    if not isinstance(spec,dict) or not label(spec.get('source')):raise ValueError('Missing source')
+    if not label(spec.get('title')) or not isinstance(spec.get('views'),list) or not spec.get('views'):raise ValueError('A title and at least one camera are required')
     for v in spec['views']:
         pose=v.get('pose')
-        if not v.get('label') or not (numeric(pose,5) or (numeric(pose,8) and pose[5]>0)):
+        if not label(v.get('label')) or not (numeric(pose,5) or (numeric(pose,8) and pose[5]>0)):
             raise ValueError('Invalid camera')
+    render=spec.get('render',{})
+    if not isinstance(render,dict) or set(render)-{'reflectionPlane','detail'}:raise ValueError('Unknown render option')
+    if not numeric([render.get('reflectionPlane',0),render.get('detail',0)],2) or not 0<=render.get('detail',0)<=2:
+        raise ValueError('Invalid surface parameters')
     nav=spec.get('navigation',{})
+    if not isinstance(nav,dict):raise ValueError('Invalid navigation')
     if 'bounds' in nav:
         bounds=nav['bounds']
         if not numeric(bounds,6) or any(a>=b for a,b in zip(bounds[::2],bounds[1::2])):
@@ -25,11 +32,15 @@ def validate(spec):
     if route and (len(route)<2 or any(not numeric(r,6) for r in route) or route[0][0]!=0 or
                 any(a[0]>=b[0] for a,b in zip(route,route[1:]))):
         raise ValueError('Route must start at 0 and increase strictly')
+    for gate in spec.get('portals',[]):
+        if (not numeric(gate.get('edge'),2) or not isinstance(gate.get('group'),list)
+            or not gate['group'] or not all(label(g) for g in gate['group'])):raise ValueError('Invalid portal')
     opts=spec.get('transport',{})
+    if type(opts.get('unwrap',True))!=bool:raise ValueError('Invalid unwrap')
     if 'grid' in opts:
         g=opts['grid']
         if not numeric(g,2) or any(type(x)!=int or x<1 for x in g) or g[0]*g[1]>24:raise ValueError('Invalid grid')
-    if not 0<opts.get('height',.53)<1:raise ValueError('Invalid probe height')
+    if not numeric([opts.get('height',.53)],1) or not 0<opts.get('height',.53)<1:raise ValueError('Invalid probe height')
     if 'localProbe' in opts and not numeric(opts['localProbe'],3):raise ValueError('Invalid local probe')
     if 'ambient' in opts and (not numeric(opts['ambient'],3) or min(opts['ambient'])<0):raise ValueError('Invalid radiance')
 
@@ -42,8 +53,9 @@ def fingerprint(src, config, folder=None):
 
 def compile_scene(manifest,dest,reuse=False,spp=24,size=2048):
     spec=json.loads(manifest.read_text())
-    source=manifest.parent/spec['source']
     validate(spec)
+    source=manifest.parent/spec['source']
+    if dest.resolve() in (source.resolve(),manifest.resolve()):raise ValueError('Output would overwrite input')
     signature=fingerprint(source,spec,manifest.parent)
     dest.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
@@ -57,13 +69,19 @@ def compile_scene(manifest,dest,reuse=False,spp=24,size=2048):
         if has_page:names+=['local.png','page.json']
         if reuse:
             cert=json.loads((cache/'manifest.json').read_text())
-            size=cert.get('size',4096)
+            size=cert.get('size')
+            if size not in (256,512,1024,2048,4096):raise ValueError('Invalid cached resolution')
             if signature!=cert['input']:raise ValueError('Stale transport: source or settings changed')
             if set(cert['files'])!=set(names):raise ValueError('Invalid cache contents')
             for name,sha in cert['files'].items():
                 if Path(name).name!=name or hashlib.sha256((cache/name).read_bytes()).hexdigest()!=sha:
                     raise ValueError('Invalid cached file '+name)
                 shutil.copyfile(cache/name,out/name)
+            from PIL import Image
+            for png in ('direct','indirect','light','sun'):
+                with Image.open(cache/(png+'.png')) as im:
+                    expected=cert.get('passSize',size) if png in ('direct','indirect') else size
+                    if expected not in (256,512,1024,2048,4096) or im.size!=(expected,expected):raise ValueError('Wrong cached dimensions')
         for key,value in spec.get('resources',{}).items():
             if key not in ('local.json','lab.html'):raise ValueError(key)
             shutil.copyfile(manifest.parent/value,out/key)

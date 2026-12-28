@@ -70,6 +70,8 @@ aside{bottom:calc(64px + env(safe-area-inset-bottom))}
 #views{max-width:172px}
 @media(max-width:640px){#views{max-width:31vw}nav{row-gap:5px}#bar{max-height:30vh;overflow:auto}}
 @media(min-width:1401px) and (max-width:1600px){nav{gap:3px}nav button{padding:9px 8px}}
+@media(max-width:720px){#passes{top:154px;white-space:nowrap}#views{max-width:27vw}nav button{font-size:11px;padding:8px 6px;min-width:29px}}
+@media(max-width:360px){#passes{top:186px}#menu{padding-inline:6px}}
 </style>
 <canvas id="scene"></canvas>
 <button id="tools" aria-label="Mostrar ou ocultar controlos" title="Controlos · H" aria-pressed="true"><svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.6"><path d="M3 7h6m4 0h8M3 17h11m4 0h3"/><circle cx="11" cy="7" r="2.3"/><circle cx="16" cy="17" r="2.3"/></svg></button>
@@ -82,7 +84,7 @@ aside{bottom:calc(64px + env(safe-area-inset-bottom))}
 <button id="fps" aria-pressed="false" aria-keyshortcuts="P" title="Resolução e fotogramas por segundo em movimento">FPS</button>
 </div>
 <output id="meter" hidden></output>
-<nav><select aria-label="Câmara" id="views"></select><button id="compare" hidden>Comparar</button><button id="bake" aria-pressed="false" title="Isolar a luz difusa do Blender">Só bake</button><button id="studio" hidden>Materiais</button><button id="tour" hidden>▶ Percurso</button><button id="reset" aria-label="Recomeçar">↺</button><button id="full" aria-label="Ecrã inteiro">⛶</button></nav>
+<nav><button id="menu" hidden aria-label="Voltar às cenas" title="Voltar às cenas">‹ Cenas</button><select aria-label="Câmara" id="views"></select><button id="compare" hidden>Comparar</button><button id="bake" aria-pressed="false" title="Isolar a luz difusa do Blender">Só bake</button><button id="studio" hidden>Materiais</button><button id="tour" hidden>▶ Percurso</button><button id="reset" aria-label="Recomeçar">↺</button><button id="full" aria-label="Ecrã inteiro">⛶</button></nav>
 <div id="passes" hidden><button id="total">Total</button><button id="direct">Direta</button><button id="indirect">GI</button></div>
 <dialog id="dialog"><button id="closeLab">← Voltar</button><iframe title="Materiais e Cycles" id="lab"></iframe></dialog>
 <section id="study" hidden aria-label="Comparação com Cycles">

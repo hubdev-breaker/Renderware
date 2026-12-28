@@ -8,11 +8,15 @@ out=Path('out')
 size=int(os.environ['RW_SIZE'])
 def encode(name,a):
     Image.fromarray(np.clip(np.rint(np.log2(1+np.maximum(a,0))*51),0,255).astype('u1')).save(out/(name+'.png'),compress_level=3)
+from seams import links,equalize
+seam_pairs=links(out,size)
+print("Smooth seam pairs",len(seam_pairs),flush=True)
 total=np.zeros((size,size,3),'f')
 for key,sigma in [('direct',.92),('indirect',1.86)]:
     a=np.nan_to_num(np.load(out/(key+'.npy')).astype('f'),posinf=31.)
     bounded=np.minimum(a,gaussian_filter(a,(1,1,0))*3+.04)
     clean=gaussian_filter(bounded,(sigma,sigma,0))
+    equalize(clean,seam_pairs)
     total+=clean
     encode(key,clean)
 encode('light',total)

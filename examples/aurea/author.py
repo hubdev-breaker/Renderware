@@ -2,7 +2,7 @@ import sys,os
 from pathlib import Path
 sys.path.insert(0,str(Path.cwd()))
 from sculpt import *
-gold=finish('Aurum',(.773,.584,.324),.32,.754)
+gold=finish('Aurum',(.82,.632,.362),.305,.68)
 edge=finish('Filigree',(.856,.687,.401),.275,.813)
 bronze=finish('Bronze',(.368,.261,.136),.365,.72)
 ivory=finish('Ivoire',(.742,.675,.615),.59)
@@ -17,9 +17,9 @@ plush=finish('Mocha',(.219,.141,.097),.76)
 linen=finish('Taupe',(.331,.237,.18),.68)
 cream=finish('Bisque',(.519,.382,.269),.67)
 thread=finish('Cordon',(.5,.335,.2),.5)
-opal=finish('Opal',(.962,.846,.675),.43)
+opal=finish('Opal',(.931,.839,.716),.79)
 lightcloth=finish('Linen',(.977,.877,.782),.67)
-white=finish('Daylight',(1,.956,.897),emission=.5)
+white=finish('Daylight',(1,.959,.909),emission=13.0)
 bulb=finish('Light',(1,.755,.44),emission=2.1)
 rose=finish('Quince',(.951,.512,.486),.52)
 bud=finish('Petal',(.995,.729,.699),.56)
@@ -44,7 +44,7 @@ for j in [-1,1]:
         v=-2.08+i*.148
         for a in range(2):
             if (a==1 and j<0) or (a==0 and j>0):continue
-            pos=[v,j*2.19,.006] if a else [j*2.19,v,.006]
+            pos=[v,j*2.19,.0015] if a else [j*2.19,v,.0015]
             oval(dark if i%2 else bronze,pos,(.107,.054,.003),.67,(0,0,pi*.25 if i%2 else -pi*.25),14,6,.4)
 group('Boiserie')
 for c,d in [((3.43,0,1.79),(.14,7.4,3.58)),((-3.43,0,1.79),(.14,7.4,3.58)),((0,-3.54,1.79),(6.8,.12,3.58)),((0,0,3.62),(6.8,7.3,.16)),((-2.9,3.54,1.78),(1.1,.12,3.56)),((3.02,3.54,1.78),(.72,.12,3.56)),((.16,3.54,3.36),(5.1,.12,.38)),((.16,3.54,.12),(5.1,.12,.24))]:box(ivory,c,d,1.15)
@@ -54,8 +54,8 @@ def molding(y,z,w,h,depth,mat,width=.014,x=3.31):
         box(mat,(x,y,z+sign*h/2),(depth,w,width),.75)
 for y,w in [(2.05,1.58),(.80,.38),(-.48,1.60),(-1.82,.41),(-2.82,.87)]:
     for z,h in [(2.21,2.03),(.536,.7)]:
-        box(ivory,(3.344,y,z),(.024,w-.1,h-.1))
-        for delta,d,mt,t,x in [(0,.064,ivory,.05,3.326),(.064,.052,bone,.017,3.3),(.10,.044,ivory,.028,3.311),(.156,.03,gold,.007,3.307)]:
+        box(ivory,(3.348,y,z),(.033,w-.1,h-.1))
+        for delta,d,mt,t,x in [(0,.064,ivory,.05,3.33),(.064,.052,bone,.017,3.3),(.10,.044,ivory,.028,3.311),(.156,.044,gold,.007,3.313)]:
             molding(y,z,w-delta,h-delta,d,mt,t,x)
 for z,d,h in [(.065,.12,.13),(.15,.08,.03),(1.04,.04,.036),(1.075,.024,.012),(3.36,.075,.04),(3.409,.113,.064),(3.46,.16,.05),(3.50,.24,.06),(3.53,.32,.03)]:
     for k in [-1,1]:
@@ -70,42 +70,45 @@ for j,(name,pos,a) in enumerate([('Poente',(0,0,0),pi),('Enfilade',(0,-.12,0),-p
     for y in [-2.31,-.77,.77,2.31]:
         for z,h in [(.586,.742),(2.159,2.043)]:
             molding(y,z,1.335,h,.059,bone,.043,3.333)
-            molding(y,z,1.216,h-.119,.04,gold,.008,3.325)
-            molding(y,z,1.274,h-.061,.024,bone,.018,3.309)
+            molding(y,z,1.216,h-.119,.054,gold,.008,3.338)
+            molding(y,z,1.274,h-.061,.048,bone,.018,3.32)
 group('Cavalo · tinta sobre papel')
+box(bronze,(3.297,-.49,2.25),(.069,.86,1.226))
 patch(canvas,(3.261,-.49,2.25),(0,-.87,0),(0,0,1.24))
 molding(-.49,2.25,.88,1.25,.041,edge,.022,3.255)
 molding(-.49,2.25,.847,1.217,.024,dark,.008,3.25)
-group('Voile · contraluz')
-patch(white,(.15,3.552,1.70),(5.12,0,0),(0,0,3.03))
-for i in range(11):box(bone,(-2.35+.5*i,3.466,1.69),(.033,.026,2.98),.48)
-for i in range(5):box(bone,(.15,3.461,.26+.71*i),(5,.024,.025),.5)
-# Sheer pleats are modelled as separate folds, lit through the glazing.
-u,v=axes(180,26)
-phase=u*42*pi+.9*sin(v*5+u*12)
-grid(opal,xyz(.15+(u-.5)*(5.15-.2*sin(pi*v)**2),3.397+.042*cos(phase)+.009*sin(phase*2),.015+v*3.26+.022*cos(phase)*(1-v)),weight=1.06)
-glaze=finish('Gaze',(.873,.796,.758),.83)
-for i in range(6):box(glaze,(-.69+i*.535,3.312,1.641),(.017,.013,2.43),.95)
-for i in range(4):box(glaze,(.598,3.287,.738+i*.584),(2.87,.014,.017),.81)
-group('Draperie · champagne')
-tube(bronze,[(-2.99,3.06,3.29),(3.03,3.06,3.29)],.023,16)
+# Glazed opening, full-depth jambs and reveal. Each muntin meets the outer frame.
+group('Verrière')
+patch(white,(.15,3.52,1.7),(5.12,0,0),(0,0,3.03))
+for i in range(11):
+    box(ivory,(-2.35+.5*i,3.414,1.7),(.055 if i%2==0 else .027,.144,3.01),.65)
+for z in [.228,.958,1.704,2.46,3.167]:
+    box(bone,(.15,3.415,z),(5.08,.151,.06 if z in [.228,3.167] else .031),.6)
+for z in (.221,3.167):box(bone,(.15,3.354,z),(5.22,.305,.068))
+for x in (-2.37,2.67):box(ivory,(x,3.389,1.7),(.097,.238,3.13))
+# Double recessed track and full-height, free hanging drapes. The lower
+# edges relax and widen. Both lightweight and heavy layers are sewn to the rail.
+group('Rideaux')
+box(ivory,(.03,3.081,3.446),(6.05,.459,.202))
+for y in (3.000,3.216):box(bronze,(.03,y,3.338),(5.98,.062,.051))
+for z in (3.37,3.475):box(edge,(.03,2.844,z),(6.05,.018,.009))
+drape=finish('Velours',(.318,.229,.148),.89)
+hem=finish('Passepoil',(.493,.375,.231),.7)
 for sign in [-1,1]:
-    u,v=axes(124,52)
-    t=np.maximum(0,(v-.49)/.51)
-    width=1.05+.25*(1-v)+1.627*t**1.54-.16*np.exp(-((v-.49)/.075)**2)
-    phase=pi*(16*u+.31*sin(v*6+2*u)+.13*sin(16*u))+.28*cos(v*5)
-    fold=.074*cos(phase)+.012*cos(phase*2)+.009*sin(7*phase/3)
-    x=.12+sign*(2.815-u*width+.04*cos(v*5))
-    if sign==-1:x+=1.24*(1-t**1.2)*u+.14*t*u
-    y=2.97+fold*(1+.55*t)-.145*sin(t*pi)-.085*cos(v*6)
-    z=.023+3.25*v-.29*u*sin(pi*t)+.032*cos(phase)*(1-v)**6
-    grid(silk,xyz(x,y,z),reverse=sign==1,weight=1.23)
-    tube(edge,xyz(x[:,-1],y[:,-1]-.01,z[:,-1]),.009)
-    for k in range(3):
-        tube(gold,[(.12+sign*(2.84-(2.13 if sign==-1 else .86)*i/20),2.8-.075*sin(pi*i/20),1.6+.023*k-.06*sin(i*pi/20)) for i in range(21)],.013)
-    tx=.12+sign*(.80 if sign==-1 else 2.03)
-    lathe(gold,(tx,2.772,1.25),[(.061,0),(.027,.18),(.041,.195),(.019,.22),(.032,.245),(.008,.288)],32,.065)
-    tube(gold,[(tx,2.78,1.5),(tx,2.82,1.65)],.014)
+    for thin in (False,True):
+        u,v=axes(200 if thin else 160,44)
+        offset=.25 if sign==1 else -.12
+        width=(1.678 if thin else 1.164)+(.175 if sign==-1 else 0)+.151*(1-v)**2
+        # Folds start in pairs and change amplitude toward the floor.
+        t=2*pi*(u*(13 if thin else 8)+.052*sin(13*u+sign)+.046*sin(v*4+u*7+sign)*(1-v))
+        a=(.033 if thin else .073)*(.99+.145*cos(u*16+v*3+sign))*(1-.87*v**13)
+        y=(3.216 if thin else 3.0)+a*(cos(t)+.22*sin(2*t+.32)+.095*cos(t*.5))
+        x=sign*(2.904-width*u)+.026*sin(v*5+sign)*(1-v)
+        z=.006+3.328*v+.012*(1+cos(t+.34))*(1-v)**9
+        grid(opal if thin else drape,xyz(x,y,z),reverse=sign==1,weight=1.26)
+        if not thin:
+            for k in [-1,-2]:tube(hem,xyz(x[:,k],y[:,k]-.002,z[:,k]),.0045,7)
+            for k in (0,1):tube(hem,xyz(x[k],y[k]-.002,z[k]),.003,6)
 # Carved frame and upholstered rolls.
 def foot(x,y,h,dx,dy,scale=1):
     path=cubic([(x,y,h),(x+dx*.85,y+dy*.85,h*.72),(x-dx*.48,y-dy*.48,.102),(x+dx*.46,y+dy*.46,.039)],17)
@@ -123,14 +126,21 @@ def foot(x,y,h,dx,dy,scale=1):
         outward=np.cross(slope,across)
         for angle in np.arange(10)*pi/5:
             ridge=path+(outward*cos(angle)+across*sin(angle))*radii[:,None]*1.061
-            tube(edge,ridge[1:-1],radii[1:-1]*.079,6,weight=.21)
+            ridge[0]=path[0]
+            ridge[1]=path[1]+.87*(ridge[1]-path[1])
+            ridge[-1]=path[-1]
+            tube(edge,ridge,radii*.074,8,weight=.28)
         swirl=np.linspace(-.4,pi*1.56,20)
         ring=(.046-.036*(swirl+.4)/(pi*1.56+.4))
         curl=np.array([a,b,.049])+ring[:,None]*(main*cos(swirl[:,None])+np.array([0,0,1])*sin(swirl[:,None]))
         tube(gold,curl,.014,9)
 
-    for r,l in [(1,.018),(.82,.035),(.72,.047)]:
-        lathe(bronze,(x,y,h-l),[(.095*r*scale,0),(.109*r*scale,.005),(.095*r*scale,.012)],20)
+    # A solid mounting block fits under the tabletop. Do not pass ornamental
+    # rings through the oblique ribs of a curved leg.
+    if scale>.7:
+        box(bronze,(x,y,h+.021),(.176*scale,.176*scale,.069),.65)
+    else:
+        lathe(bronze,(x,y,h-.026),[(.043,0),(.067,.012),(.065,.023),(.074,.033)],28)
 def curved_frame(sign,w,y):
     def sweep(nodes):
         p=cubic([(sign*(w+x),y,z) for x,z in nodes],12)
@@ -161,8 +171,10 @@ def seat(label,pos,angle,w,count):
     oval(plush,(0,.413,.677),(w+.011,.15,.472),.34,(-.095,0,0),36,20,1)
     for i in [-1,1]:
         for j in [-1,1]:foot(i*(w-.16),j*.4,.221,.21*i,.12*j,.65)
-        oval(plush,(i*(w-.04),.01,.531),(.153,.522,.325),.39,(-.096,0,0),32,17,1)
-        oval(linen,(i*(w-.023),-.008,.786),(.128,.506,.064),.49,n=28,m=14)
+        oval(plush,(i*(w-.04),.01,.531),(.153,.522,.298),.39,(-.065,0,0),40,24,1.22)
+        pad=(i*(w-.038),-.048,.807)
+        oval(linen,pad,(.148,.45,.082),.41,(-.062,0,0),48,22,1.62)
+        seam(pad,.149,.45,.41,(-.062,0,0),thread,2)
         curved_frame(i,w-.04,-.495)
         path=cubic([(i*(w+.105),-.495,.83),(i*(w+.073),.293,.73),(i*(w+.065),.28,.941),(i*(w+.098),.447,1.093)])
         tube(gold,path,.047,20,.09)
@@ -213,6 +225,7 @@ def table(name,pos,w,d,h,angle):
     for i in [-1,1]:
         tube(edge,[(-w,i*d,h),(w,i*d,h)],.014,12)
         tube(edge,[(i*w,-d,h),(i*w,d,h)],.014,12)
+        for j in [-1,1]:oval(edge,(i*w,j*d,h),(.0147,.0147,.0147),n=16,m=8)
 table('Guéridon',(-.13,-.04,0),.81,.588,.521,0)
 def lamp(name,x,y):
     table(name+' · mesa',(x,y,0),.39,.361,.596,0)
@@ -226,12 +239,14 @@ def lamp(name,x,y):
         circle(silk,(0,0,z+(.012 if z<.6 else -.012)),r,.0025,56)
     oval(bulb,(0,0,.566),(.043,.043,.067))
     for i in range(3):tube(edge,[(0,0,.48),(.296*cos(i*2*pi/3),.296*sin(i*2*pi/3),.528)],.0025,5)
-    light(name+' · retorno',(x+.27,y,1.09),(3.4,y,1.024),12,(1,.703,.427),.36,.21)
+    light(name+' · retorno',(x+.27,y,1.09),(3.4,y,1.024),17,(1,.703,.427),.36,.21)
     light(name+' · baixo',(x,y,1.036),(x,y,.55),7,(1,.744,.473),.28,.28)
     light(name+' · halo',(x,y,1.57),(x+.54,y,1.63),38,(1,.669,.383),.36,.28)
 lamp('Leste',2.667,-1.337)
 lamp('Norte',2.527,2.719)
 group('Applique')
+lathe(bronze,(3,.822,1.968),[(.015,0),(.041,.042),(.042,.061),(.021,.064)],32)
+box(bronze,(3.297,.822,1.97),(.084,.103,.164))
 oval(gold,(3.24,.822,1.97),(.044,.081,.11))
 tube(edge,cubic([(3.22,.822,1.97),(3.04,.822,1.89),(3,.822,1.937),(3,.822,2.047)]),.018)
 lathe(bone,(3,.822,2),[(.023,0),(.041,.04),(.06,.115),(.097,.166),(.09,.17),(.065,.143)],32,.035)
@@ -242,7 +257,7 @@ for r,z in [(.45,3.22),(.599,3.352)]:
     circle(bulb,(.31,.872,z-.021),r,.012,96)
     for i in range(4):tube(bronze,[(.31+.135*cos(i*pi/2),.872+.135*sin(i*pi/2),3.56),(.31+r*cos(i*pi/2),.872+r*sin(i*pi/2),z)],.004)
     for i in range(48):oval(bone,(.31+r*cos(i*pi/24),.872+r*sin(i*pi/24),z+.05),(.011,.011,.045),.7,n=6,m=4,weight=.2)
-group('Vaso · flor de marmeleiro',(-.17,.008,.54))
+group('Vaso · flor de marmeleiro',(-.17,.008,.538))
 lathe(glass,(0,0,0),[(.048,0),(.069,.006),(.074,.017),(.081,.044),(.086,.076),(.082,.108),(.073,.133),(.059,.15),(.044,.162),(.043,.176),(.049,.193),(.04,.196),(.034,.163),(.055,.082),(.03,.01)],84,.037)
 circle(edge,(0,0,.19),.047,.004)
 for j in range(17):
@@ -253,12 +268,13 @@ for j in range(17):
     for i in [6,9,12]:
         c=stem[i]+np.array([random.uniform(-.028,.028),random.uniform(-.024,.024),random.uniform(0,.03)])
         tube(dark,[stem[i-2],c],.002,5)
-        oval(leaf,c+[.022,0,-.02],(.039,.013,.006),.88,(a,a*.37,a),8,5,.45)
+        leafRot=(a,a*.37,a)
+        oval(leaf,c+np.array([.025,0,0])@matrix(leafRot).T,(.039,.013,.006),.88,leafRot,14,7,.45)
         for k in range(5):
             t=k*2*pi/5+a
-            oval(rose if (k+j)%3 else bud,c+[.018*cos(t),.018*sin(t),.006],(.022,.017,.008),.98,(.32*sin(j*4+i),.54+.3*cos(k*4+j),t),12,7,.57)
+            oval(rose if (k+j)%3 else bud,c+[.018*cos(t),.018*sin(t),.006],(.022,.017,.008),.98,(.32*sin(j*4+i),.54+.3*cos(k*4+j),t),14,8,.57)
         oval(gold,c,(.007,.007,.009),n=9,m=6)
-group('Taça de peras',(-.622,.131,.54))
+group('Taça de peras',(-.622,.131,.538))
 lathe(bronze,(0,0,0),[(.08,0),(.09,.008),(.026,.024),(.019,.051),(.092,.069),(.173,.108),(.169,.116),(.084,.076),(.02,.071)],36)
 pear=finish('Pera',(.369,.382,.067),.43)
 for i in range(6):
@@ -271,14 +287,15 @@ for i in range(6):
     grid([leaf,green,pear][i%3],pos+xyz(size*cos(2*pi*u),size*sin(2*pi*u),.069*sin(t)-.007*v**18)@transform.T,True,weight=.9)
     tube(dark,pos+np.array([(0,0,.057),(.003,0,.081),(.014,.003,.093)])@transform.T,.0033,7)
     if i in (2,5):
-        oval(leaf,pos+[.031,0,.085],(.034,.012,.004),.93,(-.32,.14,.49),14,8)
-group('Porcelana',(.224,.117,.54))
+        tip=pos+np.array([.01,.001,.088])@transform.T
+        oval(leaf,tip+np.array([.021,0,0])@matrix((-.32,.14,.49)).T,(.034,.012,.004),.93,(-.32,.14,.49),16,10)
+group('Porcelana',(.224,.117,.538))
 lathe(bone,(0,0,0),[(0,0),(.096,0),(.125,.015),(.121,.021),(.07,.012),(.012,.008)],32)
-lathe(bone,(0,0,0),[(.04,.012),(.052,.042),(.063,.104),(.056,.104),(.045,.037),(.025,.02)],32)
+lathe(bone,(0,0,0),[(.04,.008),(.04,.012),(.052,.042),(.063,.104),(.056,.104),(.045,.037),(.025,.02)],32)
 circle(edge,(0,0,.103),.06,.003)
 tube(bone,cubic([(.054,0,.078),(.116,0,.121),(.109,0,.027),(.045,0,.036)]),.007)
-light('Baie',(.54,2.735,1.86),(1.97,-.66,.89),175,(1,.962,.916),2.36,1.89)
-light('Voilage',(.58,3.154,1.588),(.58,3.46,1.588),113,(1,.977,.962),1.97,1.36)
+light('Baie',(.54,2.735,1.86),(1.97,-.66,.89),145,(1,.962,.916),2.36,1.89)
+light('Voilage',(.08,2.82,1.64),(.08,3.5,1.68),54,(1,.94,.839),3.31,2.34)
 light('Rebond',(-2.48,-2.83,2.79),(.8,.9,.96),95,(.686,.794,1),3.01,2.72)
 light('Lueur',(-1.36,-.83,1.623),(-.19,.726,.53),21,(.92,.921,1),1.66,.71)
 light('Bouquet',(-.96,-.17,1.34),(-.17,.018,.879),6,(1,.773,.625),.45,.47)

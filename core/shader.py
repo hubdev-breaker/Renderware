@@ -3,6 +3,13 @@ import json
 from pathlib import Path
 profiles=json.loads(Path('profiles.json').read_text())
 
+def options(code):
+    render=json.loads(Path('scene.json').read_text()).get('render',{})
+    defines=[]
+    if 'reflectionPlane' in render:defines.append('#define PLANE_Z '+str(float(render['reflectionPlane'])))
+    if render.get('detail'):defines.append('#define GRAIN_GAIN '+str(float(render['detail'])))
+    return code.replace('// OPTIONS','\n'.join(defines))
+
 def compile_shader(mode,dense=False,adaptive=False):
     quality=profiles[mode]
     f=json.loads(Path('out/lighting.json').read_text())
@@ -63,7 +70,7 @@ def compile_shader(mode,dense=False,adaptive=False):
                  'const vec2 firstProbe='+val([xs[0],ys[0]])+';',
                  'const vec2 pitch='+val([pitch(xs),pitch(ys)])+';',
                  'const int probeID[%d]=int[]('%len(cells)+','.join(map(str,cells))+');'])
-    code=Path('surface.frag').read_text()
+    code=options(Path('surface.frag').read_text())
     functions=stage=''
     if any('principled' in q for q in m):
         surface=[q.get('principled',{}) for q in m]
@@ -97,5 +104,5 @@ def local_shader():
           array('volume',[a.get('absorption',[0,0,0])+[a.get('transmission',0)] for a in q]),
           array('textureInfo',[[r.get(k,-1) for k in ('tile','gain','offset','F0')] for r in rows]),
           array('axis',[[a.get('anisotropy',0),a.get('rotation',0)] for a in q])]
-    header=Path('surface.frag').read_text().split('uniform highp sampler2D environmentMap')[0]
+    header=options(Path('surface.frag').read_text()).split('uniform highp sampler2D environmentMap')[0]
     return '\n'.join([header,'const float PI=3.14159265359;',*defs,Path('surface.glsl').read_text(),Path('local.frag').read_text()])

@@ -34,7 +34,7 @@ bake_visibility(out)
 radiance=bake(out)
 local=any(d[6]=='local' for d in buffers['draws'])
 assets=dict(draws=buffers['draws'],indexSize=buffers['indexSize'],pack=volume['pack'],grid=volume['dim'],
-    title=spec['title'],navigation=spec.get('navigation',{}),views=views,
+    render=spec.get('render',{}),title=spec['title'],navigation=spec.get('navigation',{}),views=views,
     refs={str(i):image(f'ref{i}.png') for i,v in enumerate(views) if 'reference' in v},
     vs=Path('geometry.vert').read_text(),profiles=profiles,mesh=data('vertices.bin'),index=data('elements.bin'),
     tiles=[image(*item) for item in files],side=side,localFS=local_shader() if local else None,

@@ -238,5 +238,9 @@
         0
       ]
     ]
+  },
+  "render": {
+    "detail": 1.0,
+    "reflectionPlane": 0.0
   }
 }

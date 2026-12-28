@@ -128,45 +128,77 @@ if samples:
     actual=c_int()
     gl.glGetIntegerv(0x80A9,byref(actual))
     assert actual.value==samples
+plane=buffers.get('render',{}).get('reflectionPlane')
+enabled=plane is not None and profile!='light' and not os.getenv('NO_REFLECTION')
+if enabled:
+    ratio=min(.75 if profile=='maximum' else .5,1024/max(W,H))
+    mw,mh=max(1,int(W*ratio)),max(1,int(H*ratio))
+    mirror=c_uint();tex=c_uint();dep=c_uint()
+    gl.glGenFramebuffers(1,byref(mirror));gl.glBindFramebuffer(0x8D40,mirror)
+    gl.glActiveTexture(33991);gl.glGenTextures(1,byref(tex));gl.glBindTexture(3553,tex)
+    gl.glTexStorage2D(3553,max(mw,mh).bit_length(),0x8058,mw,mh)
+    for prop,value in [(10241,9987),(10242,33071),(10243,33071)]:gl.glTexParameteri(3553,prop,value)
+    gl.glFramebufferTexture2D(0x8D40,0x8CE0,3553,tex,0)
+    gl.glGenRenderbuffers(1,byref(dep));gl.glBindRenderbuffer(0x8D41,dep)
+    gl.glRenderbufferStorage(0x8D41,0x81A6,mw,mh)
+    gl.glFramebufferRenderbuffer(0x8D40,0x8D00,0x8D41,dep)
+    assert gl.glCheckFramebufferStatus(0x8D40)==0x8CD5
+    gl.glBindFramebuffer(0x8D40,multi if samples else 0)
 def view(name,x,y,z,a,b,*optics):
     F,cx,cy=optics or (916.48,768,512)
     zoom=min(H/1024,max(W/1536,H*.63/1024))
     gl.glUniform2f(uniform('scale'),c_float(2*F*zoom/W),c_float(2*F*zoom/H))
     gl.glUniform2f(uniform('shift'),c_float(2*(cx-768)*zoom/W),c_float(2*(512-cy)*zoom/H))
     gl.glClearColor(c_float(0),c_float(0),c_float(0),c_float(1))
-    gl.glClear(16640)
-    for key,vec in [('eye',(x,y,z)),('R',(cos(a),-sin(a),0)),('U',(-sin(a)*sin(b),-cos(a)*sin(b),cos(b))),('F',(sin(a)*cos(b),cos(a)*cos(b),sin(b)))]:
-        gl.glUniform3fv(uniform(key),1,(c_float*3)(*vec))
-    tx=(max(768,512*W/H)+abs(cx-768))/F
-    ty=(512+abs(cy-512))/F
-    switched=False
-    for offset,count,X,Y,Z,r,gate,base in draws:
-        if not os.getenv('NO_CULL'):
-            if isinstance(gate,list) and y<gate[1] and (x-gate[0])*gate[2]<gate[3]*(gate[1]-y):continue
-            dx,dy,dz=X-x,Y-y,Z-z
-            along=sin(a)*dx+cos(a)*dy
-            depth=cos(b)*along+sin(b)*dz
-            if depth+r<.03:continue
-            if abs(cos(a)*dx-sin(a)*dy)>max(0,depth)*tx+r*(1+tx*tx)**.5:continue
-            if abs(cos(b)*dz-sin(b)*along)>max(0,depth)*ty+r*(1+ty*ty)**.5:continue
-        if gate=='local' and not switched:
-            switched=True
-            gl.glUseProgram(special)
-            for key in ('eye','R','U','F','scale','shift','diffuseOnly','noField','grain','viewLut'):
-                loc=gl.glGetUniformLocation(special,key.encode())
-                if key in ('diffuseOnly','noField','grain','viewLut'):
-                    val=c_int()
-                    gl.glGetUniformiv(prog,uniform(key),byref(val))
-                    gl.glUniform1i(loc,val)
-                else:
-                    val=(c_float*3)()
-                    gl.glGetUniformfv(prog,uniform(key),val)
-                    (gl.glUniform2fv if key in ('scale','shift') else gl.glUniform3fv)(loc,1,val)
-            gl.glUniform1i(gl.glGetUniformLocation(special,b'localMap'),6)
-            gl.glUniform1i(gl.glGetUniformLocation(special,b'component'),int(os.getenv('COMPONENT',0)))
-        gl.glBindVertexArray(pages[base])
-        gl.glDrawElements(4,count,5123 if buffers['indexSize']==2 else 5125,ptr(offset))
-    if switched:gl.glUseProgram(prog)
+    use=enabled and z>plane+.004
+    for stage in ((1,2) if use else (0,)):
+        flip=-1 if stage==1 else 1
+        z_eye=2*plane-z if stage==1 else z
+        def reflection(program):
+            if plane is None:return
+            gl.glUniform1i(gl.glGetUniformLocation(program,b'reflectionPass'),stage)
+            gl.glUniform1i(gl.glGetUniformLocation(program,b'planarMap'),7 if stage==2 else 2)
+            gl.glUniform4fv(gl.glGetUniformLocation(program,b'viewport'),1,(c_float*4)(0,0,W,H))
+        reflection(prog)
+        if stage==1:
+            gl.glBindTexture(3553,0);gl.glBindFramebuffer(0x8D40,mirror);gl.glViewport(0,0,mw,mh)
+        elif stage==2:
+            gl.glBindFramebuffer(0x8D40,multi if samples else 0)
+            gl.glBindTexture(3553,tex);gl.glGenerateMipmap(3553);gl.glViewport(0,0,W,H)
+        gl.glClear(16640)
+        for key,vec in [('eye',(x,y,z_eye)),('R',(cos(a),-sin(a),0)),('U',(-sin(a)*sin(b),-cos(a)*sin(b),flip*cos(b))),('F',(sin(a)*cos(b),cos(a)*cos(b),flip*sin(b)))]:
+            gl.glUniform3fv(uniform(key),1,(c_float*3)(*vec))
+        tx=(max(768,512*W/H)+abs(cx-768))/F
+        ty=(512+abs(cy-512))/F
+        switched=False
+        for offset,count,X,Y,Z,r,gate,base in draws:
+            if not os.getenv('NO_CULL'):
+                if stage!=1 and isinstance(gate,list) and y<gate[1] and (x-gate[0])*gate[2]<gate[3]*(gate[1]-y):continue
+                dx,dy,dz=X-x,Y-y,flip*(Z-z_eye)
+                along=sin(a)*dx+cos(a)*dy
+                depth=cos(b)*along+sin(b)*dz
+                if depth+r<.03:continue
+                if abs(cos(a)*dx-sin(a)*dy)>max(0,depth)*tx+r*(1+tx*tx)**.5:continue
+                if abs(cos(b)*dz-sin(b)*along)>max(0,depth)*ty+r*(1+ty*ty)**.5:continue
+            if gate=='local' and not switched:
+                switched=True
+                gl.glUseProgram(special)
+                reflection(special)
+                for key in ('eye','R','U','F','scale','shift','diffuseOnly','noField','grain','viewLut'):
+                    loc=gl.glGetUniformLocation(special,key.encode())
+                    if key in ('diffuseOnly','noField','grain','viewLut'):
+                        val=c_int()
+                        gl.glGetUniformiv(prog,uniform(key),byref(val))
+                        gl.glUniform1i(loc,val)
+                    else:
+                        val=(c_float*3)()
+                        gl.glGetUniformfv(prog,uniform(key),val)
+                        (gl.glUniform2fv if key in ('scale','shift') else gl.glUniform3fv)(loc,1,val)
+                gl.glUniform1i(gl.glGetUniformLocation(special,b'localMap'),6)
+                gl.glUniform1i(gl.glGetUniformLocation(special,b'component'),int(os.getenv('COMPONENT',0)))
+            gl.glBindVertexArray(pages[base])
+            gl.glDrawElements(4,count,5123 if buffers['indexSize']==2 else 5125,ptr(offset))
+        if switched:gl.glUseProgram(prog)
     pixels=create_string_buffer(W*H*4)
     if samples:
         gl.glBindFramebuffer(0x8CA9,single)
