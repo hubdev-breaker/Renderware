@@ -1,6 +1,0 @@
-[
- {"name":"Cera","color":[0.86,0.35,0.105],"rough":0.36,"ior":1.43,"subsurface":0.92,"radius":[0.17,0.072,0.021]},
- {"name":"Vidro","color":[1,1,1],"rough":0.045,"ior":1.5,"transmission":1,"absorption":[2.25,0.38,0.65]},
- {"name":"Cobre","color":[0.91,0.44,0.22],"metal":1,"rough":0.38,"anisotropy":0.86,"rotation":0.125},
- {"name":"Laca","color":[0.018,0.11,0.22],"rough":0.49,"metal":0.38,"coat":1,"coatRough":0.155,"coatIOR":1.52}
-]
