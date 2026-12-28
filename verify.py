@@ -1,6 +1,6 @@
 """Render runtime shaders on Mesa GLES 3 with no display or browser."""
 from ctypes import *
-from shader import compile_shader,profiles
+from shader import compile_shader,profiles,local_shader,texture_files
 from pathlib import Path
 from math import sin,cos
 from PIL import Image
@@ -26,16 +26,20 @@ W,H=1080,720
 surf=obj(egl.eglCreatePbufferSurface,d,cfg,attr(0x3057,W,0x3056,H))
 ctx=obj(egl.eglCreateContext,d,cfg,None,attr(0x3098,3))
 assert egl.eglMakeCurrent(d,surf,surf,ctx)
-prog=gl.glCreateProgram()
-for file,kind in [('room.vert',35633),('room.frag',35632)]:
-    s=gl.glCreateShader(kind)
-    gl.glShaderSource(s,1,byref(c_char_p(compile_shader(profile,dense=dense,adaptive=adaptive).encode() if file=='room.frag' else Path(file).read_bytes())),None)
-    gl.glCompileShader(s);msg=create_string_buffer(8192)
-    gl.glGetShaderInfoLog(s,8192,None,msg)
-    if msg.value:print(msg.value)
-    ok=c_int();gl.glGetShaderiv(s,35713,byref(ok));assert ok.value, msg.value
-    gl.glAttachShader(prog,s)
-gl.glLinkProgram(prog);gl.glGetProgramiv(prog,35714,byref(ok));assert ok.value
+def link(fragment):
+    prog=gl.glCreateProgram()
+    for file,kind in [('room.vert',35633),('room.frag',35632)]:
+        s=gl.glCreateShader(kind)
+        gl.glShaderSource(s,1,byref(c_char_p(fragment.encode() if file=='room.frag' else Path(file).read_bytes())),None)
+        gl.glCompileShader(s);msg=create_string_buffer(8192)
+        gl.glGetShaderInfoLog(s,8192,None,msg)
+        if msg.value:print(msg.value)
+        ok=c_int();gl.glGetShaderiv(s,35713,byref(ok));assert ok.value, msg.value
+        gl.glAttachShader(prog,s)
+    gl.glLinkProgram(prog);gl.glGetProgramiv(prog,35714,byref(ok));assert ok.value
+    return prog
+prog=link(compile_shader(profile,dense=dense,adaptive=adaptive))
+special=link(local_shader())
 gl.glUseProgram(prog)
 gl.glPixelStorei(3317,1)
 def uniform(k):return gl.glGetUniformLocation(prog,k.encode())
@@ -57,8 +61,8 @@ for i,(target,name) in enumerate([(3553,'light'),(35866,'grain')]):
     gl.glActiveTexture(33984+i);t=c_uint();gl.glGenTextures(1,byref(t));gl.glBindTexture(target,t)
     gl.glUniform1i(uniform(name),i)
     if i:
-        images=b''.join(Image.open('out/t%d.jpg'%j).convert('RGB').tobytes() for j in range(10))
-        gl.glTexImage3D(target,0,32849,1024,1024,10,0,6407,5121,images)
+        images=b''.join(Image.open('out/'+file).convert('RGB').tobytes() for file in texture_files())
+        gl.glTexImage3D(target,0,32849,1024,1024,len(texture_files()),0,6407,5121,images)
         gl.glGenerateMipmap(target)
     else:
         image=Image.open('out/light'+suffix+'.png')
@@ -92,6 +96,10 @@ for i,key,file in [(3,'environmentMap',field),(4,'sunVisibility',visibility),(5,
         gl.glTexParameteri(target,32882,33071)
     else:gl.glTexImage2D(target,0,32849 if i==3 else 33321,*im.size,0,6407 if i==3 else 6403,5121,im.tobytes())
     for prop,value in [(10241,9729),(10242,33071),(10243,33071)]:gl.glTexParameteri(target,prop,value)
+gl.glActiveTexture(33990);t=c_uint();gl.glGenTextures(1,byref(t));gl.glBindTexture(3553,t)
+im=Image.open('out/local.png')
+gl.glTexImage2D(3553,0,32849,*im.size,0,6407,5121,im.tobytes())
+for prop,value in [(10241,9729),(10242,33071),(10243,33071)]:gl.glTexParameteri(3553,prop,value)
 gl.glEnable(2929);gl.glViewport(0,0,W,H)
 draws=buffers['draws']
 def view(name,x,y,z,a,b,*optics):
@@ -104,17 +112,34 @@ def view(name,x,y,z,a,b,*optics):
         gl.glUniform3fv(uniform(key),1,(c_float*3)(*vec))
     tx=(max(768,512*W/H)+abs(cx-768))/F
     ty=(512+abs(cy-512))/F
-    for offset,count,X,Y,Z,r,bed,base in draws:
+    switched=False
+    for offset,count,X,Y,Z,r,gate,base in draws:
         if not os.getenv('NO_CULL'):
-            if bed and y<14.31 and (x-1.02)*4.62<.47*(14.31-y):continue
+            if isinstance(gate,list) and y<gate[1] and (x-gate[0])*gate[2]<gate[3]*(gate[1]-y):continue
             dx,dy,dz=X-x,Y-y,Z-z
             along=sin(a)*dx+cos(a)*dy
             depth=cos(b)*along+sin(b)*dz
             if depth+r<.03:continue
             if abs(cos(a)*dx-sin(a)*dy)>max(0,depth)*tx+r*(1+tx*tx)**.5:continue
             if abs(cos(b)*dz-sin(b)*along)>max(0,depth)*ty+r*(1+ty*ty)**.5:continue
+        if gate=='local' and not switched:
+            switched=True
+            gl.glUseProgram(special)
+            for key in ('eye','R','U','F','scale','shift','diffuseOnly','noField','grain','viewLut'):
+                loc=gl.glGetUniformLocation(special,key.encode())
+                if key in ('diffuseOnly','noField','grain','viewLut'):
+                    val=c_int()
+                    gl.glGetUniformiv(prog,uniform(key),byref(val))
+                    gl.glUniform1i(loc,val)
+                else:
+                    val=(c_float*3)()
+                    gl.glGetUniformfv(prog,uniform(key),val)
+                    (gl.glUniform2fv if key in ('scale','shift') else gl.glUniform3fv)(loc,1,val)
+            gl.glUniform1i(gl.glGetUniformLocation(special,b'localMap'),6)
+            gl.glUniform1i(gl.glGetUniformLocation(special,b'component'),int(os.getenv('COMPONENT',0)))
         gl.glBindVertexArray(pages[base])
         gl.glDrawElements(4,count,5123 if buffers['indexSize']==2 else 5125,ptr(offset))
+    if switched:gl.glUseProgram(prog)
     pixels=create_string_buffer(W*H*4)
     gl.glReadPixels(0,0,W,H,6408,5121,pixels)
     assert not gl.glGetError()
@@ -130,21 +155,24 @@ def view(name,x,y,z,a,b,*optics):
 import json,sys
 views=json.loads(Path('views.json').read_text())
 if trial:
+    (Path('out')/profile/trial).mkdir(parents=True,exist_ok=True)
     views.update(json.loads(Path('holdout.json').read_text()))
     for name,pose in views.items():
         raw=view("motion",*pose)
         Image.fromarray(raw.astype('u1')).save(Path('out')/profile/trial/(name+'.png'),compress_level=1)
     sys.exit(0)
+scan_only='--stability' in sys.argv
 for name,pose in views.items():
     if len(sys.argv)==1 or name in sys.argv[1:]:view(name,*pose)
-if len(sys.argv)>1:sys.exit(0)
-gl.glUniform1i(uniform('noField'),1)
-for name,pose in views.items():
-    if name in ('room','hall','chair','handle','threshold','window','bedroom','bed'):view(name+'-noField',*pose)
-gl.glUniform1i(uniform('noField'),0)
-gl.glUniform1i(uniform('diffuseOnly'),1)
-for name,pose in json.loads(Path('views.json').read_text()).items():view(name+'-diffuse',*pose)
-gl.glUniform1i(uniform('diffuseOnly'),0)
+if not scan_only:
+    if len(sys.argv)>1:sys.exit(0)
+    gl.glUniform1i(uniform('noField'),1)
+    for name,pose in views.items():
+        if name in ('room','hall','chair','handle','threshold','window','bedroom','bed','objects','glass'):view(name+'-noField',*pose)
+    gl.glUniform1i(uniform('noField'),0)
+    gl.glUniform1i(uniform('diffuseOnly'),1)
+    for name,pose in json.loads(Path('views.json').read_text()).items():view(name+'-diffuse',*pose)
+    gl.glUniform1i(uniform('diffuseOnly'),0)
 W,H=240,160
 gl.glViewport(0,0,W,H)
 holes=0

@@ -3,7 +3,7 @@ const html=fs.readFileSync('out/Casa.html','utf8');
 const js=html.split('<script>')[1].split('</script>')[0];
 new vm.Script(js);
 const a=JSON.parse(js.split('const assets=')[1].split(';\n')[0]);
-for(const [key,f] of [['mesh','vertices.bin'],['index','elements.bin'],['map','light.png'],['field','field.png'],['direct','direct.png'],['indirect','indirect.png'],['studio','Materiais.html'],['radiance','radiance.png'],['sun','sun.png'],['sunSmall','sun-2k.png'],['compactSun','visibility.png'],['compactSmall','visibility-2k.png'],['mapSmall','light-2k.png'],['distance','distance.png'],['lut','view.png'],...a.tiles.map((s,i)=>[i,'t'+i+'.jpg'])]){
+for(const [key,f] of [['mesh','vertices.bin'],['index','elements.bin'],['map','light.png'],['field','field.png'],['direct','direct.png'],['indirect','indirect.png'],['studio','Materiais.html'],['radiance','radiance.png'],['sun','sun.png'],['sunSmall','sun-2k.png'],['compactSun','visibility.png'],['compactSmall','visibility-2k.png'],['mapSmall','light-2k.png'],['distance','distance.png'],['lut','view.png'],['localMap','local.png'],...a.tiles.map((s,i)=>[i,'t'+i+'.jpg'])]){
   assert(Buffer.from((typeof key==='number'?a.tiles[key]:a[key]).split(',').pop(),'base64').equals(fs.readFileSync('out/'+f)));
 }
 assert.equal(a.vs,fs.readFileSync('room.vert','utf8'));
@@ -71,29 +71,29 @@ async function smokeTest(){
   vm.runInNewContext(js,browser);
   await new Promise(resolve=>setImmediate(resolve));
   assert(draws>0);const initialDraws=draws;
-  assert.equal(saved,'medium');assert.equal(active,1);assert.equal(compiled,1);
+  assert.equal(saved,'medium');assert.equal(active,1);assert.equal(compiled,2);
   assert.equal(dom('medium')['aria-pressed'],'true');
   frame(0);assert.equal(draws,initialDraws,'no redraw at rest');
   browser.innerWidth=1920;browser.innerHeight=1080;browser.devicePixelRatio=2;resize();
   assert.deepEqual(viewport,[0,0,2271,1277]);
   const before=uploads;
   await browser.onkeydown({code:'Digit3'});frame(0);
-  assert.equal(active,2);assert.equal(saved,'maximum');
+  assert.equal(active,3);assert.equal(saved,'maximum');
   assert.equal(uploads,before,'Medium and Maximum must reuse the atlas');
   assert.deepEqual(viewport,[0,0,3840,2160]);
   const pose=eye;
-  assert.equal(textures.size,6);
+  assert.equal(textures.size,7);
   fail=true;await dom('light').onclick();fail=false;
-  assert.equal(textures.size,6);
-  assert.equal(dom('maximum')['aria-pressed'],'true');assert.equal(active,2);
+  assert.equal(textures.size,7);
+  assert.equal(dom('maximum')['aria-pressed'],'true');assert.equal(active,3);
   assert.deepEqual(viewport,[0,0,3840,2160]);
   await dom('light').onclick();frame(0);
   assert.deepEqual(eye,pose);
-  assert.equal(saved,'light');assert.equal(textures.size,6);
-  assert.deepEqual(viewport,[0,0,1280,720]);assert.equal(active,3);
+  assert.equal(saved,'light');assert.equal(textures.size,7);
+  assert.deepEqual(viewport,[0,0,1280,720]);assert.equal(active,4);
   await browser.onkeydown({code:'KeyL'});assert.equal(saved,'medium');
   await dom('maximum').onclick();frame(0);
-  assert.equal(compiled,3);
+  assert.equal(compiled,4);
   assert.deepEqual(viewport,[0,0,3840,2160]);assert.deepEqual(eye,pose);
   browser.innerWidth=1080;browser.innerHeight=720;browser.devicePixelRatio=1;resize();
   dom('bake').onclick();dom('bake').onclick();
@@ -112,9 +112,9 @@ async function smokeTest(){
       const name=['light','medium','maximum'][i%3];
       const a1=dom(name).onclick(),a2=dom(name).onclick();
       await Promise.all([a1,a2]);frame(0);
-      assert.equal(dom('slider').value,'31');assert.equal(textures.size,6);
+      assert.equal(dom('slider').value,'31');assert.equal(textures.size,7);
       assert.deepEqual(eye,a.poses[Object.keys(a.refs).at(-1)].slice(0,3));
-      assert.equal(saved,name);assert.equal(compiled,3);
+      assert.equal(saved,name);assert.equal(compiled,4);
     }
     browser.innerWidth=390;browser.innerHeight=844;resize();
     assert.deepEqual(viewport,[0,292,390,260]);
@@ -132,7 +132,7 @@ async function smokeTest(){
   dom('reset').onclick();frame(150);assert.equal(eye[1],y);
   dom('tour').onclick();frame(200);assert(eye[1]>y);
   const moving=eye[1];await dom('light').onclick();frame(250);
-  assert(eye[1]>moving);assert.equal(textures.size,6);
+  assert(eye[1]>moving);assert.equal(textures.size,7);
   browser.onkeydown({code:'KeyP'});
   for(let i=0;i<72;i++)frame(300+i*16);
   assert(dom('meter').textContent.includes('fps'));
@@ -142,23 +142,24 @@ async function smokeTest(){
   frame(1600);assert.equal(dom('meter').textContent,rate);
   frame(2600);assert(dom('meter').textContent.endsWith('· 0.0 fps'));
   assert(!dom('meter').hidden);
+  dom('objectsView').onclick();frame(2660);assert.deepEqual(eye,a.poses.objects.slice(0,3));
   dom('visit').onclick();frame(2700);assert.deepEqual(eye,a.poses.bedroom.slice(0,3));
   browser.onkeydown({code:'KeyP'});assert(dom('meter').hidden);
   const beforeSparse=uploads,position=eye;
   await dom('compact').onclick();frame(2800);
   assert.equal(uploads,beforeSparse+1);assert.equal(dom('compact')['aria-pressed'],'true');
-  assert.equal(textures.size,6);assert.deepEqual(eye,position);
+  assert.equal(textures.size,7);assert.deepEqual(eye,position);
   await dom('medium').onclick();await dom('maximum').onclick();
-  assert.equal(compiled,6);assert.equal(textures.size,6);
+  assert.equal(compiled,7);assert.equal(textures.size,7);
   const sparse=active;
   fail=true;await dom('compact').onclick();fail=false;
-  assert.equal(active,sparse);assert.equal(textures.size,6);assert.equal(dom('compact')['aria-pressed'],'true');
+  assert.equal(active,sparse);assert.equal(textures.size,7);assert.equal(dom('compact')['aria-pressed'],'true');
   await dom('compact').onclick();frame(2900);
-  assert.equal(dom('compact')['aria-pressed'],'false');assert.equal(active,2);
-  assert.deepEqual(eye,position);assert.equal(textures.size,6);
+  assert.equal(dom('compact')['aria-pressed'],'false');assert.equal(active,3);
+  assert.deepEqual(eye,position);assert.equal(textures.size,7);
   const n=uploads;
   fail=true;await dom('adaptive').onclick();fail=false;
-  assert.equal(active,2);assert.equal(textures.size,6);
+  assert.equal(active,3);assert.equal(textures.size,7);
   assert.equal(dom('adaptive')['aria-pressed'],'false');
   await browser.onkeydown({code:'KeyG'});frame(3000);
   assert.equal(uploads,n+2);assert.deepEqual(eye,position);
@@ -166,12 +167,12 @@ async function smokeTest(){
   for(const name of ['light','medium','maximum']){
     await dom(name).onclick();await dom('compact').onclick();frame(3100);
     assert.equal(dom('adaptive')['aria-pressed'],'true');
-    assert.deepEqual(eye,position);assert.equal(textures.size,6);
+    assert.deepEqual(eye,position);assert.equal(textures.size,7);
     await dom('compact').onclick()
   }
-  assert.equal(compiled,12);
+  assert.equal(compiled,13);
   await dom('adaptive').onclick();frame(3200);
-  assert.equal(active,2);assert.equal(textures.size,6);
+  assert.equal(active,3);assert.equal(textures.size,7);
   assert.equal(dom('adaptive')['aria-pressed'],'false');
   await dom('bake').onclick();assert.equal(dom('passes').hidden,false);
   await dom('indirect').onclick();assert.equal(dom('indirect')['aria-pressed'],'true');
@@ -180,7 +181,7 @@ async function smokeTest(){
   assert.equal(dom('indirect')['aria-pressed'],'true');
   await dom('direct').onclick();assert.equal(dom('direct')['aria-pressed'],'true');
   await dom('bake').onclick();assert.equal(dom('passes').hidden,true);
-  assert.equal(dom('total')['aria-pressed'],'true');assert.equal(textures.size,6);
+  assert.equal(dom('total')['aria-pressed'],'true');assert.equal(textures.size,7);
   console.log('All 12 shader combinations, single-texture switch and rollback passed.');
   console.log('Profile changes, failed uploads, idle drawing, persistence and tour continuity passed.');
   console.log('Keyboard, multitouch, reset and tour event wiring passed in stub DOM.');

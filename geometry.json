@@ -8,7 +8,7 @@
   "Portal do quarto": 324,
   "Estante": 3684,
   "Porta do quarto": 23140,
-  "Consola": 2724,
+  "Consola": 2722,
   "Quadro - sala": 106,
   "Mesa": 24816,
   "Quadro - corredor": 106,
@@ -17,5 +17,16 @@
   "Livros": 24312,
   "Livro": 936,
   "Jardim": 6,
-  "Cama": 98594
+  "Cama": 98594,
+  "Tampo": 2,
+  "Garrafa": 14976,
+  "Aro": 768,
+  "Casti\u00e7al": 7680,
+  "Vela": 1760,
+  "Pavio": 120,
+  "Ta\u00e7a": 4416,
+  "Filete": 1536,
+  "Fruta": 2880,
+  "Caule": 192,
+  "Folha": 540
 }

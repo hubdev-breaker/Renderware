@@ -27,7 +27,7 @@ async function main(){
     const prog=gl.createProgram();
     try {
       const shaders=adapt?(sparse?assets.combinedFS:assets.adaptiveFS):(sparse?assets.compactFS:assets.fs);
-      for(const [k,code] of [[gl.VERTEX_SHADER,assets.vs],[gl.FRAGMENT_SHADER,shaders[name]]]){
+      for(const [k,code] of [[gl.VERTEX_SHADER,assets.vs],[gl.FRAGMENT_SHADER,name==='local'?assets.localFS:shaders[name]]]){
         const shader=gl.createShader(k);
         gl.shaderSource(shader,code);gl.compileShader(shader);
         gl.attachShader(prog,shader);gl.deleteShader(shader);
@@ -36,7 +36,7 @@ async function main(){
       gl.linkProgram(prog);
       if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
       const locations={};
-      for(const key of ['eye','R','U','F','scale','shift','diffuseOnly','light','grain','viewLut','environmentMap','sunVisibility','distances'])
+      for(const key of ['eye','R','U','F','scale','shift','diffuseOnly','light','grain','viewLut','environmentMap','sunVisibility','distances','component','localMap'])
         locations[key]=gl.getUniformLocation(prog,key);
       const item={prog,locations};programs.set(id,item);return item
     }catch(e){gl.deleteProgram(prog);throw e}
@@ -105,6 +105,7 @@ async function main(){
   gl.generateMipmap(arr);gl.texParameteri(arr,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   gl.enable(gl.DEPTH_TEST);
   upload(2,await decode(assets.lut));
+  upload(6,await decode(assets.localMap));delete assets.localMap;
   // Unpack the R8 distance slices once. The GPU interpolates all three axes.
   const [X,Y,Z]=assets.grid,volume=gl.TEXTURE_3D;
   const slices=upload(5,await decode(assets.distance),true);
@@ -120,13 +121,16 @@ async function main(){
   delete assets.lut;delete assets.distance;
   if(gl.getError()!==gl.NO_ERROR)throw Error('Erro de memória ou formato de textura WebGL.');
   let lastDraw=null,since=0,frames=0;
+  const frameTimes=[];
   function showRate(rate){
-    meter.textContent=canvas.width+' × '+canvas.height+' · '+rate+' fps'
+    const sorted=frameTimes.slice().sort((a,b)=>a-b);
+    const p95=sorted.length>=10?' · p95 '+sorted[Math.ceil(.95*sorted.length)-1].toFixed(1)+' ms':'';
+    meter.textContent=canvas.width+' × '+canvas.height+' · '+rate+' fps'+p95
   }
   function restartMeter(){
-    lastDraw=null;since=frames=0;showRate("0.0")
+    frameTimes.length=0;lastDraw=null;since=frames=0;showRate("0.0")
   }
-  let lastSize="",tanX,tanY;
+  let lastSize="",tanX,tanY,gateScale,gateShift;
   function resize(){
     const {pixels,dpr:limit}=assets.profiles[mode];
     const dpr=Math.min(devicePixelRatio,limit,Math.sqrt(pixels/Math.max(1,innerWidth*innerHeight)),
@@ -154,7 +158,7 @@ async function main(){
       gl.useProgram(next.prog);uniforms=next.locations;
       ['light','grain','viewLut','environmentMap','sunVisibility','distances'].forEach((key,i)=>gl.uniform1i(uniforms[key],i));
       gl.uniform1i(uniforms.diffuseOnly,Number(only&&!study));
-      mode=name;compact=sparse;adaptive=adapt;component=layer;resize();
+      mode=name;compact=sparse;adaptive=adapt;component=layer;resize();restartMeter();
       for(const key of ['total','direct','indirect'])el(key).setAttribute('aria-pressed',String(key===component));
       el('adaptive').setAttribute('aria-pressed',String(adaptive));
       el('adaptive').title='Adaptive Radiance · '+assets.radianceMiB[+adaptive]+' MiB de sondas · tecla G';
@@ -203,8 +207,8 @@ async function main(){
     const fpx=(1-ease)*2*f*zoom+ease*wide;
     tanX=(w+Math.abs((1-ease)*2*(cx-768)*zoom))/fpx;
     tanY=(h+Math.abs((1-ease)*2*(512-cy)*zoom))/fpx;
-    gl.uniform2f(uniforms.scale,fpx/w,fpx/h);
-    gl.uniform2f(uniforms.shift,(1-ease)*2*(cx-768)*zoom/w,(1-ease)*2*(512-cy)*zoom/h);
+    gateScale=[fpx/w,fpx/h];gl.uniform2f(uniforms.scale,...gateScale);
+    gateShift=[(1-ease)*2*(cx-768)*zoom/w,(1-ease)*2*(512-cy)*zoom/h];gl.uniform2f(uniforms.shift,...gateShift);
   }
   addEventListener('resize',resize);
   let p=start(),t=null,last=performance.now(),drag=null,joy=null,lateral=0,longitudinal=0;
@@ -240,11 +244,11 @@ async function main(){
     el('reference').alt='Cycles · '+el(key).textContent;
     place(key)
   }
-  for(const k of ['hall','room','chair','handle','threshold','window','bedroom','bed']){
+  for(const k of ['hall','room','chair','handle','threshold','window','bedroom','bed','objects','glass']){
     el(k).hidden=!assets.refs[k];el(k).onclick=()=>compare(k)
   }
   el('compare').hidden=!scenes.length;
-  el('compare').onclick=()=>compare(p.y>14.39&&assets.refs.bedroom?'bedroom':(p.y>7.55&&assets.refs.room)?'room':scenes[0]);
+  el('compare').onclick=()=>compare(p.x<-.23&&Math.abs(p.y-2.65)<.6&&assets.refs.objects?'objects':p.y>14.39&&assets.refs.bedroom?'bedroom':(p.y>7.55&&assets.refs.room)?'room':scenes[0]);
   el('exit').onclick=()=>{
     study=null;el('study').hidden=true;document.body.classList.toggle('studying',false);
     gl.uniform1i(uniforms.diffuseOnly,Number(only));projection()
@@ -257,6 +261,7 @@ async function main(){
   };
   el('closeLab').onclick=()=>el('dialog').close();
   el('dialog').onclose=()=>{el('lab').removeAttribute('srcdoc');dirty=true};
+  el('objectsView').onclick=()=>place('objects');
   el('visit').onclick=()=>place('bedroom');
   el('tour').onclick=tour;el('reset').onclick=reset;
   el('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
@@ -330,7 +335,10 @@ async function main(){
     }
     if(!meter.hidden){
       if(lastDraw===null)since=now;
-      else frames++;
+      else {
+        frames++;frameTimes.push(now-lastDraw);
+        if(frameTimes.length>120)frameTimes.shift()
+      }
       lastDraw=now;
       if(now-since>=750&&frames){
         showRate((1000*frames/(now-since)).toFixed(1));
@@ -339,17 +347,31 @@ async function main(){
     }
     dirty=false;
     const c=Math.cos(p.a),s=Math.sin(p.a),h=Math.cos(p.b),v=Math.sin(p.b);
-    gl.uniform3f(uniforms.eye,p.x,p.y,p.z);gl.uniform3f(uniforms.R,c,-s,0);gl.uniform3f(uniforms.U,-s*v,-c*v,h);gl.uniform3f(uniforms.F,s*h,c*h,v);
-    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);for(const [offset,count,x,y,z,r,bed,base] of assets.draws){
-      // Conservative sphere test. The right edge of the bed is left of the jamb.
-      if(bed&&p.y<14.31&&(p.x-1.02)*4.62<.47*(14.31-p.y))continue;
+    function camera(u){
+      gl.uniform3f(u.eye,p.x,p.y,p.z);gl.uniform3f(u.R,c,-s,0);gl.uniform3f(u.U,-s*v,-c*v,h);gl.uniform3f(u.F,s*h,c*h,v)
+    }
+    camera(uniforms);
+    let switched=false;
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    for(const [offset,count,x,y,z,r,gate,base] of assets.draws){
+      if(Array.isArray(gate)&&p.y<gate[1]&&(p.x-gate[0])*gate[2]<gate[3]*(gate[1]-p.y))continue;
       const dx=x-p.x,dy=y-p.y,dz=z-p.z,along=s*dx+c*dy;
       const depth=h*along+v*dz;
       if(depth+r<.03)continue;
       if(Math.abs(c*dx-s*dy)>Math.max(0,depth)*tanX+r*Math.hypot(1,tanX))continue;
       if(Math.abs(h*dz-v*along)>Math.max(0,depth)*tanY+r*Math.hypot(1,tanY))continue;
+      // Local draws are contiguous and last. Skip the extra program outside the frustum.
+      if(gate==='local'&&!switched){
+        const local=programFor('local',false,false),u=local.locations;
+        gl.useProgram(local.prog);switched=true;
+        camera(u);gl.uniform2f(u.scale,...gateScale);gl.uniform2f(u.shift,...gateShift);
+        gl.uniform1i(u.localMap,6);gl.uniform1i(u.grain,1);gl.uniform1i(u.viewLut,2);
+        gl.uniform1i(u.diffuseOnly,Number(only&&!study));
+        gl.uniform1i(u.component,component==='direct'?1:component==='indirect'?2:0)
+      }
       gl.bindVertexArray(pages.get(base));gl.drawElements(gl.TRIANGLES,count,indexType,offset)
     }
+    if(switched)gl.useProgram(programFor(mode,compact,adaptive).prog)
   }
   frame(last);
   el('status').hidden=true;

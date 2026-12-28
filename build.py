@@ -1,8 +1,8 @@
 from pathlib import Path
-import base64,json
+import base64,json,hashlib,sys
 from PIL import Image
 import numpy as np
-from shader import compile_shader,profiles
+from shader import compile_shader,profiles,texture_files,local_shader
 out=Path('out')
 def data(f,prefix=''):
     return prefix+base64.b64encode((out/f).read_bytes()).decode('ascii')
@@ -18,25 +18,32 @@ def light_profile():
         dst[:,:,i]=np.rint(np.log2(samples.mean((1,3)))*51).astype('u1')
     Image.fromarray(dst).save(out/'light-2k.png')
     Image.open(out/'sun.png').resize((2048,2048),Image.Resampling.BOX).save(out/'sun-2k.png')
-light_profile()
-from adaptive import bake_visibility
-bake_visibility(out)
-from radiance_atlas import bake
-radiance=bake(out)
+if '--assemble' in sys.argv:
+    radiance=json.loads((out/'radiance.json').read_text())
+else:
+    light_profile()
+    from adaptive import bake_visibility
+    bake_visibility(out)
+    from radiance_atlas import bake
+    radiance=bake(out)
 shots=json.loads(Path('views.json').read_text())
 # The optional comparison overlay is never sampled by the scene shaders.
 # Do not present a previous export's cameras as a control for the new geometry.
 cutoff=max((out/'mesh').stat().st_mtime,Path('views.json').stat().st_mtime)
+# Reuse the certified captures for unchanged rooms of the distributed mesh.
+pin=json.loads(Path('references.json').read_text())
+def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
+pinned=pin['mesh']==digest(out/'mesh') and pin['views']==digest(Path('views.json'))
 refs={}
-for name in ('hall','room','chair','handle','threshold','window','bedroom','bed'):
+for name in ('hall','room','chair','handle','threshold','window','bedroom','bed','objects','glass'):
     path=out/(name+'-cycles.png')
-    if path.exists() and path.stat().st_mtime>=cutoff:
+    if path.exists() and (path.stat().st_mtime>=cutoff or (pinned and pin['images'].get(name)==digest(path))):
         refs[name]=data(path.name,'data:image/png;base64,')
 from compact_mesh import pack
 buffers=pack()
-assets=dict(draws=buffers['draws'],indexSize=buffers['indexSize'],pack=json.loads((out/'volume.json').read_text())['pack'],poses=shots,refs=refs,lut=data('view.png','data:image/png;base64,'),vs=Path('room.vert').read_text(),profiles=profiles,fs={k:compile_shader(k,dense=True) for k in profiles},compactFS={k:compile_shader(k) for k in profiles},distance=data('distance.png','data:image/png;base64,'),field=data('field.png','data:image/png;base64,'),sun=data('sun.png','data:image/png;base64,'),sunSmall=data('sun-2k.png','data:image/png;base64,'),compactSun=data('visibility.png','data:image/png;base64,'),compactSmall=data('visibility-2k.png','data:image/png;base64,'),mapSmall=data('light-2k.png','data:image/png;base64,'),grid=json.loads((out/'volume.json').read_text())['dim'],mesh=data('vertices.bin'),index=data('elements.bin'),map=data('light.png','data:image/png;base64,'),tiles=[data('t%d.jpg'%i,'data:image/jpeg;base64,') for i in range(10)])
+assets=dict(draws=buffers['draws'],indexSize=buffers['indexSize'],pack=json.loads((out/'volume.json').read_text())['pack'],poses=shots,refs=refs,lut=data('view.png','data:image/png;base64,'),vs=Path('room.vert').read_text(),profiles=profiles,fs={k:compile_shader(k,dense=True) for k in profiles},compactFS={k:compile_shader(k) for k in profiles},distance=data('distance.png','data:image/png;base64,'),field=data('field.png','data:image/png;base64,'),sun=data('sun.png','data:image/png;base64,'),sunSmall=data('sun-2k.png','data:image/png;base64,'),compactSun=data('visibility.png','data:image/png;base64,'),compactSmall=data('visibility-2k.png','data:image/png;base64,'),mapSmall=data('light-2k.png','data:image/png;base64,'),grid=json.loads((out/'volume.json').read_text())['dim'],mesh=data('vertices.bin'),index=data('elements.bin'),map=data('light.png','data:image/png;base64,'),localFS=local_shader(),tiles=[data(f,'data:image/'+('jpeg' if f.endswith('.jpg') else 'png')+';base64,') for f in texture_files()])
 from studio_build import build as build_studio
-assets.update(studio=build_studio(out),
+assets.update(localMap=data('local.png','data:image/png;base64,'),studio=build_studio(out),
               direct=data('direct.png','data:image/png;base64,'),
               indirect=data('indirect.png','data:image/png;base64,'),
               radiance=data('radiance.png','data:image/png;base64,'),
@@ -56,8 +63,12 @@ folder=out/'player'
 folder.mkdir(exist_ok=True)
 loader=''
 external={}
-for key in ['mesh','map','index','refs','radiance','field','studio','direct','indirect']:
+for key in ['mesh','map','index','refs','radiance','field','studio','direct','indirect','localMap']:
     s=assets.pop(key)
+    if key=='refs':
+        extra={k:s.pop(k) for k in ('objects','glass') if k in s}
+        (folder/'close.js').write_text('const closeData='+json.dumps(extra)+';')
+        loader+='<script src="close.js"></script>'
     if key=='mesh':
         # Small enough for hosts with a 12 MiB file limit.
         half=len(s)//2
@@ -69,7 +80,7 @@ for key in ['mesh','map','index','refs','radiance','field','studio','direct','in
     loader+='<script src="'+key+'.js"></script>'
     external[key]=s
 small=Path('player.html').read_text()
-small=small.replace('<script>',loader+'<script>').replace('__ASSETS__','Object.assign('+json.dumps(assets)+',{mesh:meshData,map:mapData,index:indexData,refs:refsData,radiance:radianceData,field:fieldData,studio:studioData,direct:directData,indirect:indirectData})')
+small=small.replace('<script>',loader+'<script>').replace('__ASSETS__','Object.assign('+json.dumps(assets)+',{mesh:meshData,map:mapData,index:indexData,refs:Object.assign(refsData,closeData),radiance:radianceData,field:fieldData,studio:studioData,direct:directData,indirect:indirectData,localMap:localMapData})')
 for key,file in [('MOTION','motion.js'),('RUNTIME','runtime.js')]:
     small=small.replace('__'+key+'__',Path(file).read_text())
 (folder/'index.html').write_text(small)

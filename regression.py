@@ -1,4 +1,4 @@
-"""After evaluate.py, compare the four paths with the published Mesa 3.12 fixtures."""
+"""After evaluate.py, compare the four paths with the published Mesa 3.13 fixtures."""
 from pathlib import Path
 import json,hashlib
 from PIL import Image
@@ -13,5 +13,5 @@ for profile,fixtures in report['profiles'].items():
             if hashlib.sha256(rgb.tobytes()).hexdigest()!=row['hashes'][key]:
                 raise ValueError('Changed render '+str(path))
             checks+=1
-assert checks==192
-print(checks,'renders exactly match the 3.12 fixtures.')
+assert checks==216
+print(checks,'renders exactly match the 3.13 fixtures.')

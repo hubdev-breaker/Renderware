@@ -3,7 +3,7 @@ import bpy as B,numpy as np, json
 from pathlib import Path
 out=Path('out').resolve();out.mkdir(exist_ok=True)
 dg=B.context.evaluated_depsgraph_get()
-vs=[];fs=[];counts={};base=0
+local=[];vs=[];fs=[];counts={};base=0
 for o in B.context.scene.objects:
     if o.type!='MESH' or o.hide_render:continue
     ev=o.evaluated_get(dg)
@@ -21,6 +21,9 @@ for o in B.context.scene.objects:
     indices=attr(m.loop_triangles,'loops',3,'i')
     k=np.empty((len(loop),1),'f')
     slots=np.array([s.material['slot'] for s in o.material_slots])
+    if o.get('localAtlas'):
+        local.append(o.name)
+        if o.get('receiver'):slots[:]=0
     k[indices,0]=slots[attr(m.loop_triangles,'material_index',1,'i')]
     data=np.column_stack([p,n,uv,detail,color,k]).astype('<f4')
     # Deduplicate only bit-identical corner records, retaining every UV seam.
@@ -34,6 +37,7 @@ for o in B.context.scene.objects:
 np.vstack(vs).tofile(out/'mesh')
 np.vstack(fs).astype('<u4').tofile(out/'index')
 (out/'geometry.json').write_text(json.dumps(counts,indent=2))
+(out/'local-draws.json').write_text(json.dumps(local))
 for im in B.data.images:
     if im.packed_file and im.name.startswith('t') and im.name.endswith('.jpg'):
         (out/im.name).write_bytes(im.packed_file.data)

@@ -1,6 +1,6 @@
 """Compare generated GLSL with independent path-traced controls and ablations."""
 from pathlib import Path
-exec(Path('verify.py').read_text().split('prog=gl.glCreateProgram()')[0].replace('W,H=1080,720','W,H=480,360'))
+exec(Path('verify.py').read_text().split('def link(fragment):')[0].replace('W,H=1080,720','W,H=480,360'))
 prog=gl.glCreateProgram()
 for name,kind in [('studio.vert',35633),('studio.frag',35632)]:
     code=Path(name).read_text().replace('// SURFACE',Path('surface.glsl').read_text())

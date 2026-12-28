@@ -100,3 +100,24 @@ def compile_shader(mode,dense=False,adaptive=False,materials=None):
     return (code.replace('// SCENE_DATA','\n'.join(defs))
             .replace('// MATERIAL_FUNCTIONS\n',functions)
             .replace('// MATERIAL_PASS\n',stage))
+
+def texture_files():
+    mats=json.loads(Path('out/lighting.json').read_text())['materials']
+    count=1+max(q.get(key,-1) for q in mats for key in ('tile','rmTile','normalTile'))
+    return ['t%d.jpg'%i for i in range(count)]
+
+def local_shader():
+    rows=json.loads(Path('out/local.json').read_text())
+    def vec(v):
+        return 'vec%d('%len(v)+','.join(str(float(x)) for x in v)+')'
+    def array(key,values):
+        return f'const vec{len(values[0])} {key}[{len(rows)}]=vec{len(values[0])}[]('+','.join(map(vec,values))+');'
+    q=[r.get('principled',{}) for r in rows]
+    offset=json.loads(Path('out/page.json').read_text())['offset']
+    defs=['const float wallOffset='+str(float(offset))+';',array('paint',[r.get('color',[1,1,1])+[r.get('metal',0)] for r in q]),
+          array('finish',[[a.get('rough',r.get('rough')),a.get('ior',1.5),a.get('coat',0),a.get('coatRough',.1)] for a,r in zip(q,rows)]),
+          array('volume',[a.get('absorption',[0,0,0])+[a.get('transmission',0)] for a in q]),
+          array('textureInfo',[[r.get(k,-1) for k in ('tile','gain','offset','F0')] for r in rows]),
+          array('axis',[[a.get('anisotropy',0),a.get('rotation',0)] for a in q])]
+    header=Path('room.frag').read_text().split('uniform highp sampler2D environmentMap')[0]
+    return '\n'.join([header,'const float PI=3.14159265359;',*defs,Path('surface.glsl').read_text(),Path('local.frag').read_text()])

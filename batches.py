@@ -1,21 +1,28 @@
-"""Byte offsets and conservative bounds from the exported Blender primitives."""
+"""Conservative bounds and portal half-planes from the exported geometry."""
 import json
 from pathlib import Path
 import numpy as np
+
 def batches():
     out=Path('out')
     p=np.fromfile(out/'mesh','<f4').reshape(-1,14)[:,:3]
     indices=np.fromfile(out/'index','<u4')
+    local=set(json.loads((out/'local-draws.json').read_text()))
+    portals=json.loads(Path('scene_layout.json').read_text())['portals']
     start=0
     draws=[]
     for name,n in json.loads((out/'geometry.json').read_text()).items():
         q=p[indices[start:start+3*n]]
         centre=(q.max(0)+q.min(0))/2
         radius=float(np.linalg.norm(q-centre,axis=1).max())+.001
-        if name=='Cama':
-            assert q[:,0].max()<=.55 and q[:,1].max()<=18.93 and q[:,1].min()>14.31
-        draws.append([start*4,3*n,*centre.tolist(),radius,name=='Cama'])
+        gate=None
+        for rule in portals:
+            if name not in rule['group']:continue
+            x,y=rule['edge']
+            assert q[:,1].min()>y and q[:,0].max()<x
+            # Only cull when the entire bounding box lies behind the jamb.
+            gate=[x,y,float(q[:,1].max()-y+.001),float(x-q[:,0].max()-.001)]
+        draws.append([start*4,3*n,*centre.tolist(),radius,'local' if name in local else gate])
         start+=3*n
     assert start==len(indices)
-    # Opaque props first. Depth rejection avoids shading covered walls and scenery.
-    return sorted(draws,key=lambda draw:draw[5]>=3)
+    return sorted(draws,key=lambda d:(d[6]=='local',d[5]>=3))

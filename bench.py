@@ -31,5 +31,9 @@ if 'bedroom' in views:
     new=['bedroom','bed']
     for name in new:measure(views[name])
     extra=[measure(views[name]) for _ in range(4) for name in new]
+    detail=['objects','glass']
+    for name in detail:measure(views[name])
+    local=[measure(views[name]) for _ in range(6) for name in detail]
+    result['detail']=dict(order=detail,frame_ms=local,median_ms=round(statistics.median(local),3),p95_ms=round(float(np.percentile(local,95)),3))
     result['bedroom']=dict(order=new,frame_ms=extra,median_ms=round(statistics.median(extra),3))
     Path(f'out/bench-{profile}-{W}x{H}.json').write_text(json.dumps(result,indent=2))

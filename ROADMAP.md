@@ -1,4 +1,4 @@
-# Renderware · Plano técnico após a 3.12
+# Renderware · Plano técnico após a 3.13
 
 O objetivo é transformar cenas offline em experiências interativas para a Web. A Casa é a primeira cena de teste. A 4.0 fica reservada à compilação de cinco cenas distintas sem alterações ao renderer.
 
@@ -12,12 +12,16 @@ Otimizar a resolução de ambientes pré-filtrados já é uma prática conhecida
 
 A [3.12](README.md) separa os passes de luz, aumenta a amostragem solar e testa a reconstrução da penumbra. O estúdio compara quatro materiais com Cycles. O compilador extrai parâmetros de nós compatíveis e gera código para materiais constantes. Os testes de malha verificam funcionamento e cobertura. A paridade fotográfica dessas malhas precisa de mais referências.
 
-## 3.13 · Próximos critérios
+## 3.13 · Materiais em cena
+
+A [entrega](README.md) integra os materiais na Casa, a luz local, o campo de espessura por texel, a verificação da transmissão nas sombras e uma nova sonda GGX. O visor inclui p95. O compilador passa a obter o número de texturas dos materiais e os limites de oclusão da geometria e do ficheiro de cena.
+
+## 3.14 · Critérios em aberto
 
 1. Repetir os tempos em GPU física, medir p95, consumo e picos na troca de perfis. Investigar a regressão no quarto em Maximum e o custo de indexação do atlas adaptativo.
 2. Medir sombras de contacto e penumbras por largura e contraste noutras geometrias. Investigar a diferença na parede e no apoio de braço sem regras por objeto ou câmara.
-3. Testar um segundo conjunto de referências com folhas, pele, vidro irregular e metal escovado sob várias luzes. Medir o desvio da espessura por material face a um campo de espessura por texel. Validar o efeito da transmissão nas sombras.
-4. Extrair do renderer as últimas suposições da Casa, incluindo o portal, a ordem de objetos, o conjunto de texturas, as áreas luminosas e a grelha de sondas.
+3. Acrescentar referências de pele e iluminação variável. Testar a espessura com raios oblíquos e comparar a refração entre objetos.
+4. Extrair do renderer as últimas suposições da Casa, incluindo as colisões, a escolha da sonda local, as ilhas UV, as áreas luminosas e a grelha de sondas.
 
 ## 4.0 · Compilador universal
 
