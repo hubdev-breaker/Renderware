@@ -27,3 +27,9 @@ result=dict(renderer=renderer,profile=profile,dimensions=[W,H],frames=len(timing
             order=names,frame_ms=timings)
 print(profile,W,H,result['median_ms'],result['mean_ms'],flush=True)
 Path(f'out/bench-{profile}-{W}x{H}.json').write_text(json.dumps(result,indent=2))
+if 'bedroom' in views:
+    new=['bedroom','bed']
+    for name in new:measure(views[name])
+    extra=[measure(views[name]) for _ in range(4) for name in new]
+    result['bedroom']=dict(order=new,frame_ms=extra,median_ms=round(statistics.median(extra),3))
+    Path(f'out/bench-{profile}-{W}x{H}.json').write_text(json.dumps(result,indent=2))

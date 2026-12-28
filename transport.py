@@ -12,6 +12,11 @@ np.nan_to_num(data,copy=False,nan=0,posinf=16)
 print('Bake levels',np.percentile(data[::5,::5,0],[0,25,50,75,99,100]))
 verts=np.fromfile(out/'mesh','<f4').reshape(-1,14)
 faces=np.fromfile(out/'index','<u4').reshape(-1,3)
+# The glTF uses its native islands and Cycles edge extension inside one tile.
+keep=verts[:,13]!=10
+faces=faces[keep[faces[:,0]]]
+assert np.all(keep[:keep.sum()])
+verts=verts[keep]
 # Split normals or material seams must not split a lighting island.
 _,reps,inv=np.unique(verts[:,6:8],axis=0,return_index=True,return_inverse=True)
 verts=verts[reps]
@@ -83,5 +88,8 @@ for i,((x,y),(a,b)) in enumerate(zip(lo,hi)):
             raw[:,i]=np.maximum(raw[:,i],raw[:,j]*.51)
     chunk=np.clip(np.rint(np.log2(np.maximum(raw,0)+1)*51.),0,255).astype('uint8')
     encoded[y-2:b+3,x-2:a+3]=np.pad(chunk,((2,2),(2,2),(0,0)),mode='edge')
+tile=data[3072:,3072:]
+clean=gaussian_filter(tile,(.57,.57,0))
+encoded[3072:,3072:]=np.clip(np.rint(np.log2(1+np.maximum(clean,0))*51),0,255).astype('u1')
 Image.fromarray(encoded).save(out/'light.png',compress_level=4)
 print(count,'islands')

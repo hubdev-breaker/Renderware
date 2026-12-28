@@ -9,6 +9,9 @@ scene=B.context.scene
 materials={}
 for mat in B.data.materials:
     if 'slot' not in mat:continue
+    if mat["slot"]==10:
+        materials[10]=dict(tile=7,gain=0,offset=0,gamma=2.2,emit=0,rough=.81,F0=.04,height=0)
+        continue
     def one(kind,optional=False):
         items=[n for n in mat.node_tree.nodes if n.type==kind]
         if not items and optional:return None
@@ -66,7 +69,8 @@ def distances(p):
 cells=np.ceil(extent[:2]/2.25).astype(int)
 for y in range(cells[1]):
     for x in range(cells[0]):
-        p=lo+extent*[(x+.5)/cells[0],(y+.5)/cells[1],.49]
+        p=lo+extent*[(x+.5)/cells[0],0,.49]
+        p[1]=float(lo[1])+2.2*(y+.5)
         d=distances(p)
         if d is None or d.min()<.23 or d[5]<.25*extent[2] or d[2]<.26*extent[2]:continue
         # Estimate the room envelope above furniture, keeping a continuous blend at portals.

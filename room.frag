@@ -64,7 +64,10 @@ vec3 radiance(vec3 ray,float band){
 #else
   vec3 result=vec3(0.);
   float total=0.;
-  for(int i=0;i<count;i++){
+  // Distant rooms have zero weight. Bound each surface to thirteen neighbours.
+  int start=P.y<11.6?0:(P.y<14.4?4:count-PROBES);
+  for(int j=0;j<PROBES;j++){
+    int i=start+j;
     vec3 delta=P-origin[i];
     vec3 outside=P-clamp(P,lower[i],upper[i]);
     float d2=.65+dot(delta,delta)+40.*dot(outside,outside);
@@ -96,14 +99,14 @@ float openCone(vec3 ray,vec3 normal,float r){
 // Casa 3.4's inexpensive projected area reflections on low-F0 surfaces.
 // Highly reflective finishes keep two parallax-corrected GGX samples.
 vec3 directional(vec3 ray,float r,vec3 irradiance){
-  int zone=P.y<.5*(lower[count-1].y+upper[0].y)?0:1;
-  vec3 sum=irradiance*.36;
+  int zone=P.y<7.545?0:(P.y<14.395?1:2);
+  vec3 sum=irradiance*vec3(.36,.29,.22);
   if(ray.x<-.001){
     vec3 w=windowPos[zone]-P;
     vec2 q=abs(w.yz-ray.yz*w.x/ray.x);
     float blur=.05+length(w)*r*r*1.65;
     vec2 win=1.-smoothstep(windowSize[zone]-blur,windowSize[zone]+blur,q);
-    sum+=windowFlux[zone]*.32*win.x*win.y*smoothstep(.018,.41,irradiance.g)/ (1.+3.*r*r);
+    sum+=windowFlux[zone]*.24*win.x*win.y*smoothstep(.018,.41,irradiance.g)/ (1.+3.*r*r);
   }
   if(ray.z>.01){
     vec3 w=panelPos[zone]-P;
@@ -133,7 +136,8 @@ void main(){
   vec3 n=normalize(N+vec3(.000001)),v=normalize(eye-P);
   if(dot(n,v)<0.)n=-n;
   vec4 m=mapData[k],s=surface[k];
-  vec3 tex=texture(grain,vec3(uv.x,1.-uv.y,m.x)).rgb;
+  // Keep fine grain through the trilinear transition without a second lookup.
+  vec3 tex=texture(grain,vec3(uv.x,1.-uv.y,m.x),-.4).rgb;
   float h=dot(tex,vec3(.2126,.7152,.0722));
   vec3 base=m.w>0.?pow(tex,vec3(m.w)):albedo*albedo*max(0.,h*m.y+m.z);
   vec3 dx=dFdx(P),dy=dFdy(P);
@@ -141,6 +145,22 @@ void main(){
   float det=dot(dx,rx);
   vec3 slope=(rx*dFdx(h)+ry*dFdy(h))*sign(det)/max(1e-10,abs(det));
   n=normalize(n-s.z*slope);
+  float band=bands[k];
+  vec2 du=dFdx(uv),dv=dFdy(uv);
+  if(k==10){
+    vec2 st=vec2(uv.x,1.-uv.y),gx=du*vec2(1,-1),gy=dv*vec2(1,-1);
+    vec2 rm=textureGrad(grain,vec3(st,8.),gx,gy).gb;
+    vec3 nm=textureGrad(grain,vec3(st,9.),gx,gy).rgb*2.-1.;
+    float handed=sign(du.x*dv.y-du.y*dv.x);
+    vec3 t=dx*dv.y-dy*du.y;
+    vec3 b=dy*du.x-dx*dv.x;
+    if(dot(t,t)>1e-20&&dot(b,b)>1e-20)
+      n=normalize(n*nm.z+handed*(normalize(t)*nm.x+normalize(b)*nm.y));
+    s.x=clamp(rm.x,.08,1.);
+    s.y=mix(.04,dot(base,vec3(.2126,.7152,.0722)),rm.y);
+    base*=1.-rm.y;
+    band=s.x<.35?bands[2]:(s.x<.47?bands[3]:(s.x<.68?bands[6]:bands[4]));
+  }
   vec3 lightmap=texture(light,lm).rgb;
   if(s.w>0.){pixel=vec4(displayColor(base*s.w),1.);return;}
   vec3 irradiance=exp2(lightmap*5.)-1.;
@@ -160,7 +180,8 @@ void main(){
       if(s.y<.04)env=directional(ray,r,irradiance);
       else
 #endif
-      env=radiance(ray,bands[k])*openCone(ray,n,r);
+      // Occluded rays see local bounce from nearby surfaces instead of black.
+      env=mix(irradiance*.2,radiance(ray,band),openCone(ray,n,r));
     }
     rgb=rgb*(1.-F)+F*env+solar(n,v,nv,r,s.y);
   }

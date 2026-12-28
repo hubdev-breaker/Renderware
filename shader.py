@@ -34,10 +34,10 @@ def compile_shader(mode):
         assert all(abs(a-b-d)<1e-5 for a,b in zip(axis[1:],axis))
         return d
     # The 3.4 directional model uses the exposed windows and ceiling panels.
-    # Export the two dominant pairs rather than embedding their positions.
+    # Export the dominant pairs rather than embedding their positions.
     windows=sorted([a for a in f['area'] if a['normal'][0]>.95],key=lambda a:a['p'][1])
     panels=sorted([a for a in f['area'] if a['normal'][2]<-.99],key=lambda a:a['p'][1])
-    assert len(windows)==len(panels)==2
+    assert len(windows)==len(panels)==3
     for name,pair in [('window',windows),('panel',panels)]:
         defs.append(table(name+'Pos',[a['p'] for a in pair]))
         defs.append(table(name+'Flux',[a['radiance'] for a in pair]))

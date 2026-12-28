@@ -1,10 +1,13 @@
 {
-  "Estrutura": 36608,
-  "Poltrona": 51200,
+  "Estrutura": 36762,
+  "Poltrona": 32512,
+  "Quarto": 29836,
   "Tapete": 156,
   "Portal": 324,
   "Porta": 23140,
+  "Portal do quarto": 324,
   "Estante": 3684,
+  "Porta do quarto": 23140,
   "Consola": 2724,
   "Quadro - sala": 106,
   "Mesa": 24816,
@@ -13,5 +16,6 @@
   "Oliveira - corredor": 4684,
   "Livros": 24312,
   "Livro": 936,
-  "Jardim": 4
+  "Jardim": 6,
+  "Cama": 98594
 }

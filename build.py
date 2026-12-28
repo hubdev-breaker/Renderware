@@ -24,11 +24,12 @@ shots=json.loads(Path('views.json').read_text())
 # Do not present a previous export's cameras as a control for the new geometry.
 cutoff=max((out/'mesh').stat().st_mtime,Path('views.json').stat().st_mtime)
 refs={}
-for name in ('hall','room','chair','handle','threshold','window'):
+for name in ('hall','room','chair','handle','threshold','window','bedroom','bed'):
     path=out/(name+'-cycles.png')
     if path.exists() and path.stat().st_mtime>=cutoff:
         refs[name]=data(path.name,'data:image/png;base64,')
-assets=dict(poses=shots,refs=refs,lut=data('view.png','data:image/png;base64,'),vs=Path('room.vert').read_text(),profiles=profiles,fs={k:compile_shader(k) for k in profiles},distance=data('distance.png','data:image/png;base64,'),field=data('field.png','data:image/png;base64,'),sun=data('sun.png','data:image/png;base64,'),sunSmall=data('sun-2k.png','data:image/png;base64,'),mapSmall=data('light-2k.png','data:image/png;base64,'),grid=json.loads((out/'volume.json').read_text())['dim'],mesh=data('mesh'),index=data('index'),map=data('light.png','data:image/png;base64,'),tiles=[data('t%d.jpg'%i,'data:image/jpeg;base64,') for i in range(7)])
+from batches import batches
+assets=dict(draws=batches(),pack=json.loads((out/'volume.json').read_text())['pack'],poses=shots,refs=refs,lut=data('view.png','data:image/png;base64,'),vs=Path('room.vert').read_text(),profiles=profiles,fs={k:compile_shader(k) for k in profiles},distance=data('distance.png','data:image/png;base64,'),field=data('field.png','data:image/png;base64,'),sun=data('sun.png','data:image/png;base64,'),sunSmall=data('sun-2k.png','data:image/png;base64,'),mapSmall=data('light-2k.png','data:image/png;base64,'),grid=json.loads((out/'volume.json').read_text())['dim'],mesh=data('mesh'),index=data('index'),map=data('light.png','data:image/png;base64,'),tiles=[data('t%d.jpg'%i,'data:image/jpeg;base64,') for i in range(10)])
 for name,code in assets['fs'].items():(out/(name+'.frag')).write_text(code)
 html=Path('player.html').read_text()
 for name,code in [('MOTION',Path('motion.js').read_text()),('RUNTIME',Path('runtime.js').read_text()),('ASSETS',json.dumps(assets))]:
@@ -43,7 +44,14 @@ loader=''
 external={}
 for key in ['mesh','map','index','refs']:
     s=assets.pop(key)
-    (folder/(key+'.js')).write_text('const '+key+'Data='+json.dumps(s)+';')
+    if key=='mesh':
+        # Small enough for hosts with a 12 MiB file limit.
+        half=len(s)//2
+        (folder/'mesh-a.js').write_text('const meshA='+json.dumps(s[:half])+';')
+        loader+='<script src="mesh-a.js"></script>'
+        (folder/'mesh.js').write_text('const meshData=meshA+'+json.dumps(s[half:])+';')
+    else:
+        (folder/(key+'.js')).write_text('const '+key+'Data='+json.dumps(s)+';')
     loader+='<script src="'+key+'.js"></script>'
     external[key]=s
 small=Path('player.html').read_text()

@@ -74,8 +74,8 @@ async function main(){
     activeMaps.forEach(t=>gl.deleteTexture(t));activeMaps=next;
   }
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(arr,gl.createTexture());
-  gl.texStorage3D(arr,11,gl.RGBA8,1024,1024,7);
-  for(let i=0;i<7;i++){
+  gl.texStorage3D(arr,11,gl.RGBA8,1024,1024,assets.tiles.length);
+  for(let i=0;i<assets.tiles.length;i++){
     const pic=await decode(assets.tiles[i]);
     gl.texSubImage3D(arr,0,0,0,i,1024,1024,1,gl.RGBA,gl.UNSIGNED_BYTE,pic)
   }
@@ -92,17 +92,20 @@ async function main(){
   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Erro ao preparar a oclusão 3D.');
   gl.bindTexture(volume,gl.createTexture());
   gl.texStorage3D(volume,1,gl.R8,X,Y,Z);
-  for(let i=0;i<Z;i++)gl.copyTexSubImage3D(volume,0,0,0,i,(i%8)*X,Math.floor(i/8)*Y,X,Y);
+  for(let i=0;i<Z;i++)gl.copyTexSubImage3D(volume,0,0,0,i,(i%assets.pack)*X,Math.floor(i/assets.pack)*Y,X,Y);
   gl.texParameteri(volume,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
   for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])gl.texParameteri(volume,axis,gl.CLAMP_TO_EDGE);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fb);gl.deleteTexture(slices);
   delete assets.lut;delete assets.field;delete assets.distance;
   if(gl.getError()!==gl.NO_ERROR)throw Error('Erro de memória ou formato de textura WebGL.');
-  let lastDraw=0,since=0,frames=0;
-  function restartMeter(){
-    lastDraw=since=frames=0;
-    meter.textContent=canvas.width+' × '+canvas.height
+  let lastDraw=null,since=0,frames=0;
+  function showRate(rate){
+    meter.textContent=canvas.width+' × '+canvas.height+' · '+rate+' fps'
   }
+  function restartMeter(){
+    lastDraw=null;since=frames=0;showRate("0.0")
+  }
+  let lastSize="",tanX,tanY;
   function resize(){
     const {pixels,dpr:limit}=assets.profiles[mode];
     const dpr=Math.min(devicePixelRatio,limit,Math.sqrt(pixels/Math.max(1,innerWidth*innerHeight)),
@@ -110,7 +113,8 @@ async function main(){
     const w=Math.max(1,Math.round(innerWidth*dpr)),h=Math.max(1,Math.round(innerHeight*dpr));
     if(canvas.width!==w)canvas.width=w;
     if(canvas.height!==h)canvas.height=h;
-    restartMeter();projection()
+    if(canvas.width+"x"+canvas.height!==lastSize){lastSize=w+"x"+h;restartMeter()}
+    projection()
   }
   async function select(name){
     if(busy||name===mode)return;
@@ -158,6 +162,8 @@ async function main(){
     const ease=walk*walk*(3-2*walk);
     const wide=Math.min(1.79*h,1.68*w);
     const fpx=(1-ease)*2*f*zoom+ease*wide;
+    tanX=(w+Math.abs((1-ease)*2*(cx-768)*zoom))/fpx;
+    tanY=(h+Math.abs((1-ease)*2*(512-cy)*zoom))/fpx;
     gl.uniform2f(uniforms.scale,fpx/w,fpx/h);
     gl.uniform2f(uniforms.shift,(1-ease)*2*(cx-768)*zoom/w,(1-ease)*2*(512-cy)*zoom/h);
   }
@@ -191,15 +197,16 @@ async function main(){
     el('reference').alt='Cycles · '+el(key).textContent;
     place(key)
   }
-  for(const k of ['hall','room','chair','handle','threshold','window']){
+  for(const k of ['hall','room','chair','handle','threshold','window','bedroom','bed']){
     el(k).hidden=!assets.refs[k];el(k).onclick=()=>compare(k)
   }
   el('compare').hidden=!scenes.length;
-  el('compare').onclick=()=>compare((p.y>7.55&&assets.refs.room)?'room':scenes[0]);
+  el('compare').onclick=()=>compare(p.y>14.39&&assets.refs.bedroom?'bedroom':(p.y>7.55&&assets.refs.room)?'room':scenes[0]);
   el('exit').onclick=()=>{
     study=null;el('study').hidden=true;document.body.classList.toggle('studying',false);
     gl.uniform1i(uniforms.diffuseOnly,Number(only));projection()
   };
+  el('visit').onclick=()=>place('bedroom');
   el('tour').onclick=tour;el('reset').onclick=reset;
   el('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
   if(!document.fullscreenEnabled)el('full').hidden=true;
@@ -252,7 +259,7 @@ async function main(){
   function frame(now){
     const dt=clamp((now-last)*.001,0,.06);last=now;
     if(t!==null){
-      dirty=true;t+=dt;p=tourAt(t);if(t>=40)auto(null)
+      dirty=true;t+=dt;p=tourAt(t);if(t>=route[route.length-1][0])auto(null)
     }else if(!study&&(keys.size||lateral||longitudinal||(free&&walk<1))){
       dirty=true;
       p.a+=(has('ArrowRight')-has('ArrowLeft'))*dt*1.77;
@@ -265,22 +272,31 @@ async function main(){
     }
     requestAnimationFrame(frame);
     if(!dirty){
-      if(lastDraw)restartMeter();
+      if(lastDraw!==null&&now-lastDraw>=900)restartMeter();
       return
     }
     if(!meter.hidden){
-      if(!lastDraw)since=now;
+      if(lastDraw===null)since=now;
       else frames++;
       lastDraw=now;
       if(now-since>=750&&frames){
-        meter.textContent=canvas.width+' × '+canvas.height+' · '+(1000*frames/(now-since)).toFixed(1)+' fps';
+        showRate((1000*frames/(now-since)).toFixed(1));
         since=now;frames=0
       }
     }
     dirty=false;
     const c=Math.cos(p.a),s=Math.sin(p.a),h=Math.cos(p.b),v=Math.sin(p.b);
     gl.uniform3f(uniforms.eye,p.x,p.y,p.z);gl.uniform3f(uniforms.R,c,-s,0);gl.uniform3f(uniforms.U,-s*v,-c*v,h);gl.uniform3f(uniforms.F,s*h,c*h,v);
-    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.drawElements(gl.TRIANGLES,idx.length/4,gl.UNSIGNED_INT,0);
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);for(const [offset,count,x,y,z,r,bed] of assets.draws){
+      // Conservative sphere test. The right edge of the bed is left of the jamb.
+      if(bed&&p.y<14.31&&(p.x-1.02)*4.62<.47*(14.31-p.y))continue;
+      const dx=x-p.x,dy=y-p.y,dz=z-p.z,along=s*dx+c*dy;
+      const depth=h*along+v*dz;
+      if(depth+r<.03)continue;
+      if(Math.abs(c*dx-s*dy)>Math.max(0,depth)*tanX+r*Math.hypot(1,tanX))continue;
+      if(Math.abs(h*dz-v*along)>Math.max(0,depth)*tanY+r*Math.hypot(1,tanY))continue;
+      gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,offset)
+    }
   }
   frame(last);
   el('status').hidden=true;

@@ -78,7 +78,7 @@ def contour(half_a,half_b,k,count,lo=0,hi=2*pi):
     coords=np.stack((half_a*power(np.cos(t)),half_b*power(np.sin(t))))
     arc=np.r_[0,np.cumsum(np.linalg.norm(np.diff(coords),axis=0))]
     return np.stack([np.interp(np.linspace(0,arc[-1],count),arc,c) for c in coords],axis=1)
-def cushion(x,y,z,w,l,h,m,k=.4,tilt=0):
+def cushion(x,y,z,w,l,h,m,k=.4,tilt=0,arm=False):
     if group=='Poltrona' and m[3]==3:
         ring=contour(w/2,l/2,k,65)
         section=contour(max(w,l)/2,h/2,k,33,-pi/2,pi/2)
@@ -87,9 +87,13 @@ def cushion(x,y,z,w,l,h,m,k=.4,tilt=0):
         X,Y=np.moveaxis(ring[None,:,:]*(section[:,None,:1]*2/max(w,l)),-1,0)
         Z=section[:,1:2]
         points=np.stack([x+X,y+Y*cos(tilt)-Z*sin(tilt),z+Z*cos(tilt)+Y*sin(tilt)],-1)
-        if abs(w-.221)<.0001:
-            # Terminate the roll inside the padded end piece.
-            points[:,:,1]+=np.clip((-.39-points[:,:,1])*.16,0,.012)
+        if arm:
+            # One uninterrupted upholstered flank, rolling softly into the back.
+            t=np.clip(Y/l+.5,0,1)
+            rise=np.clip(Z/h+.5,0,1)
+            points[:,:,2]+=rise*(.115*t**4-.026*np.sin(pi*t))
+            points[:,:,0]+=(x/abs(x))*.012*rise**2+X*.08*np.sin(pi*rise)
+            points[:,:,1]-=.012*(1-t)**4*np.sin(pi*rise)
         # Soft leather gathers around the seams, not a rigid lathed pad.
         X,Y,Z=np.moveaxis(points-[x,y,z],-1,0)
         if w>.6 and z>.3:
@@ -119,13 +123,13 @@ def border(cx,y,z,w,h,profile):
             return [(cx+i*(w/2+r),y+t,z+j*(h/2+r)) for i,j in [(-1,-1),(1,-1),(1,1),(-1,1)]]
         A,B=ring(a,d),ring(b,e)
         for i in range(4):patch([[A[i-1],A[i]],[B[i-1],B[i]]],m,False)
-def wall(x,y,angle,length,window=None,height=2.76):
+def wall(x,y,angle,length,window=None,height=2.76,lining=False):
     # Local +y faces inside
     frame(x,y,angle)
     def slab(lo,hi,z0,z1):
         # Only the outside window walls have deep masonry. The partition is 170 mm.
         depth=.286 if window else .16
-        if hi>lo:box((lo+hi)/2,-depth/2,(z0+z1)/2,hi-lo,depth,z1-z0,lime,77)
+        if not lining and hi>lo:box((lo+hi)/2,-depth/2,(z0+z1)/2,hi-lo,depth,z1-z0,lime,77)
     if window:
         a,b=window
         slab(0,a,0,height);slab(b,length,0,height)
@@ -171,19 +175,25 @@ def wall(x,y,angle,length,window=None,height=2.76):
         border(u,0,.45,w-.093,.565,[(0,.037,dark),(.006,.047,trim),(.012,.051,oak),(.018,.051,trim),(.024,.043,dark),(.024,.024,dark)])
         box(u-w/2+.009,.03,.45,.032,.036,.61,oak)
     # Terminate wainscot profiles against the outer edge of the jamb.
-    if y in (7.46,7.63) and angle in (0,pi):
+    if y in (7.46,7.63,14.31,14.48) and angle in (0,pi):
         for _,_,p,_,_,_ in charts[first_panel:]:
             if p[:,:,2].min()>1:continue
-            xx=p[:,:,0]
-            outer=abs(x) if abs(x)>.54 else length+.53
-            xx[:]=np.sign(xx)*(.66+(abs(xx)-.53)*(outer-.66)/(outer-.53))
+            centre=1.55 if y>14 else 0.
+            xx=p[:,:,0]-centre
+            outer=length+.53
+            p[:,:,0]=centre+np.sign(xx)*(.66+(abs(xx)-.53)*(outer-.66)/(outer-.53))
     frame()
-for l,r,a,b,u,v in [(-1.235,1.1,-.75,7.46,4.38,6.55),(-2.69,2.33,7.63,14.31,11.43,13.64)]:
+for l,r,a,b,u,v in [(-1.235,1.1,-.75,7.46,4.38,6.55),(-2.69,2.33,7.63,14.31,11.43,13.64),(-2.69,2.33,14.48,19.05,16.68,18.89)]:
+    if a>14:group="Quarto"
     wall(l,b,-pi/2,b-a,(b-v,b-u));wall(r,a,pi/2,b-a)
     if a<0:
         wall(l,a,0,r-l);wall(r,b,pi,r-.53);wall(-.53,b,pi,-.53-l)
+    elif a<14:
+        wall(r,b,pi,r-2.08);wall(1.02,b,pi,1.02-l)
+        wall(l,a,0,-.53-l);wall(.53,a,0,r-.53)
     else:
-        wall(r,b,pi,r-l);wall(l,a,0,-.53-l);wall(.53,a,0,r-.53)
+        wall(r,b,pi,r-l)
+        wall(l,a,0,1.02-l,lining=True);wall(2.08,a,0,r-2.08,lining=True)
     patch([[(x,y,2.76) for x in (l,r)] for y in (a,b)],ivory,True,57)
     patch([[(x,y,-.0026) for x in (l,r)] for y in (a,b+.18)],mat('85715c',2),False,44)
     count=round((b-a)/.597)
@@ -380,19 +390,7 @@ sweep(path,seam,10)
 for level in [-.72,.72]:welt(0,-.082,.409,.743,.718,.219,.34,0,level)
 welt(0,0,.227,.966,.82,.207,.21,0,-.7)
 for s in [-1,1]:
-    cushion(s*.424,-.03,.376,.17,.812,.508,skin,.25)
-    cushion(s*.445,-.045,.604,.221,.848,.208,vary(skin,1.04),.62)
-    # Upholstered end panels physically overlap the rolled arms.
-    pad=vary(skin,.83)
-    boss(s*.445,-.395,.604,-1,[(0,.092),(.052,.095),(.065,.091),(.069,.083),(.07,0)],pad,40)
-    boss(s*.445,-.456,.604,-1,[(0,.092),(.006,.093),(.011,.089),(.012,.086),(.008,.083)],seam,40)
-    cushion(s*.444,-.423,.359,.106,.043,.406,pad,.22)
-    # Piped leather returns on the uprights. No metal studs or fasteners.
-    for side in (-1,1):
-        seamline=[]
-        for zz in np.linspace(-.158,.158,17):
-            seamline.append((s*.444+side*.041,-.444,.355+zz,.0026,.0026))
-        sweep(seamline,seam,8)
+    cushion(s*.429,-.023,.411,.201,.866,.578,skin,.37,arm=True)
 frame()
 group='Mesa'
 frame(-1.755,10.819)
@@ -424,6 +422,10 @@ for _,_,p,_,_,_ in charts:
     name=groups[id(p)]
     def fit(origin,dest,factors):
         p[:]=(p-origin)*factors+dest
+    # Match the 170 mm jamb. Keep the same UV chart dimensions on the end grain.
+    if name=='Estrutura':
+        y=p[:,:,1]
+        y[np.isclose(y,14.47,rtol=0,atol=1e-6)]=14.48
     if name=='Poltrona':
         fit([-1.515,11.65,.015],[-1.796,11.77,.015],[.895,.895,.934])
     if name in ('Livro','Mesa'):
@@ -442,17 +444,55 @@ for _,_,p,_,_,_ in charts:
     if name=='Porta':
         a=.047
         p[:,:,:2]=(p[:,:,:2]-[-.488,7.644])@np.array([[cos(a),sin(a)],[-sin(a),cos(a)]])+[-.488,7.644]
+# Duplicate the joinery, including the hinges and latch, at the new opening.
+for w,h,p,uv,m,flip in charts[:]:
+    name=groups[id(p)]
+    if name in ('Portal','Porta'):
+        q=p+[1.55,6.85,0]
+        groups[id(q)]=name+' do quarto'
+        charts.append((w,h,q,uv,m,flip))
+group='Quarto'
+frame()
+box(-.27,17.4,.009,2.46,2.89,.012,mat('a19178',4),115)
+for sign in [-1,1]:
+    for offset,width in [(.032,.025),(.065,.008),(.087,.004)]:
+        box(-.27+sign*(1.23-offset),17.4,.016,width,2.89-2*offset,.002,mat('655044',4))
+        box(-.27,17.4+sign*(1.445-offset),.016,2.46-2*offset,width,.002,mat('655044',4))
+    x=-.27+sign*1.285
+    for a in [-.204,.204]:
+        for b in [-.18,.18]:
+            box(x+a,18.68+b,.178,.042,.042,.355,dark,edge=.004)
+    box(x,18.68,.436,.463,.414,.167,oak,edge=.006)
+    box(x,18.68,.53,.506,.46,.039,trim,edge=.008)
+    box(x,18.467,.436,.427,.018,.13,trim,edge=.004)
+    boss(x,18.455,.436,-1,[(0,.01),(.021,.014),(.03,.022),(.04,.018),(.043,0)],brass)
+    box(x,18.68,.107,.437,.39,.023,trim,edge=.004)
+painting(-.27,19.05,pi,1.737,1.242,.871)
+vase(-1.555,18.665,.5495,.76)
+book(.99,18.59,.5745,.293,.205,.05,oak)
+book(1.02,18.606,.619,.234,.18,.039,dark)
+# Keep lighting detail on the visible sides of the walls and furniture.
+for i,(w,h,p,uv,m,flip) in enumerate(charts):
+    name=groups[id(p)]
+    factor=.73 if name.endswith('quarto') or name=='Quarto' else 1.
+    if (p[:,:,2].max() < -.002 or p[:,:,2].min()>2.7599 and m==lime or
+        p[:,:,0].max() < -2.97 or p[:,:,0].min()>2.48 or p[:,:,1].min()>19.2):
+        factor=.13
+    charts[i]=(max(2,round(w*factor)),max(2,round(h*factor)),p,uv,m,flip)
 # Shelf packing with two pixels of padding per edge
 def pack(scale):
     x=y=row=0; result=[]
     for w,h,p,uv,m,flip in sorted(charts,key=lambda chart:-chart[1]):
         w=max(2,round(w*scale));h=max(2,round(h*scale))
-        if x+w+4>atlas:x=0;y+=row;row=0
+        # Reserve the upper right quadrant of the last 1024 rows for glTF UVs.
+        if x+w+4>(atlas-1024 if y+max(row,h+4)>atlas-1024 else atlas):
+            x=0;y+=row;row=0
+        assert x+w+4<=atlas-1024 or y+h+4<=atlas-1024
         result.append((x+2,y+2,w,h,p,uv,m,flip))
         x+=w+4;row=max(row,h+4)
     return y+row,result
 scale=1.39
-while pack(scale)[0]>atlas:scale*=.96
+while pack(scale)[0]>atlas:scale*=.99
 height,packed=pack(scale)
 print('Density',scale,'Charts',len(packed),'Height',height)
 verts=[];indices=[];rect=[];tags=[]

@@ -6,7 +6,7 @@ lib=C.CDLL(str(root/'resolve.so'));lib.resolve.restype=None
 lib.resolve.argtypes=[C.c_int,C.c_int]+[C.c_void_p]*7
 s=B.context.scene
 s.render.image_settings.file_format='PNG';s.render.image_settings.color_mode='RGB'
-for name in os.getenv('VIEWS','room hall chair handle threshold window').split():
+for name in os.getenv('VIEWS','room hall chair handle threshold window bedroom bed').split():
     layers=[]
     for key in ('Image','DiffCol','DiffDir','DiffInd','Emit','Normal','Depth'):
         path=next((root/'passes'/name).glob(key+'*.exr'))

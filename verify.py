@@ -46,8 +46,8 @@ for i,(target,name) in enumerate([(3553,'light'),(35866,'grain')]):
     gl.glActiveTexture(33984+i);t=c_uint();gl.glGenTextures(1,byref(t));gl.glBindTexture(target,t)
     gl.glUniform1i(uniform(name),i)
     if i:
-        images=b''.join(Image.open('out/t%d.jpg'%j).convert('RGB').tobytes() for j in range(7))
-        gl.glTexImage3D(target,0,32849,1024,1024,7,0,6407,5121,images)
+        images=b''.join(Image.open('out/t%d.jpg'%j).convert('RGB').tobytes() for j in range(10))
+        gl.glTexImage3D(target,0,32849,1024,1024,10,0,6407,5121,images)
         gl.glGenerateMipmap(target)
     else:
         image=Image.open('out/light'+suffix+'.png')
@@ -63,6 +63,7 @@ for i,key,file in [(3,'environmentMap','field.png'),(4,'sunVisibility','sun'+suf
     im=Image.open('out/'+file)
     gl.glUniform1i(uniform(key),i)
     if i==5:
+        pack=json.loads(Path('out/volume.json').read_text())['pack']
         X,Y,Z=json.loads(Path('out/volume.json').read_text())['dim']
         # Exercise the same R8-to-volume copies as WebGL 2.
         stage=c_uint();fb=c_uint()
@@ -72,13 +73,15 @@ for i,key,file in [(3,'environmentMap','field.png'),(4,'sunVisibility','sun'+suf
         gl.glFramebufferTexture2D(36160,36064,3553,stage,0)
         assert gl.glCheckFramebufferStatus(36160)==36053
         gl.glTexStorage3D(target,1,33321,X,Y,Z)
-        for k in range(Z):gl.glCopyTexSubImage3D(target,0,0,0,k,(k%8)*X,(k//8)*Y,X,Y)
+        for k in range(Z):gl.glCopyTexSubImage3D(target,0,0,0,k,(k%pack)*X,(k//pack)*Y,X,Y)
         gl.glBindFramebuffer(36160,0);gl.glDeleteFramebuffers(1,byref(fb));gl.glDeleteTextures(1,byref(stage))
         assert gl.glGetError()==0
         gl.glTexParameteri(target,32882,33071)
     else:gl.glTexImage2D(target,0,32849 if i==3 else 33321,*im.size,0,6407 if i==3 else 6403,5121,im.tobytes())
     for prop,value in [(10241,9729),(10242,33071),(10243,33071)]:gl.glTexParameteri(target,prop,value)
 gl.glEnable(2929);gl.glViewport(0,0,W,H)
+from batches import batches
+draws=batches()
 def view(name,x,y,z,a,b,*optics):
     F,cx,cy=optics or (916.48,768,512)
     gl.glUniform2f(uniform('scale'),c_float(F/768),c_float(F/512))
@@ -87,7 +90,18 @@ def view(name,x,y,z,a,b,*optics):
     gl.glClear(16640)
     for key,vec in [('eye',(x,y,z)),('R',(cos(a),-sin(a),0)),('U',(-sin(a)*sin(b),-cos(a)*sin(b),cos(b))),('F',(sin(a)*cos(b),cos(a)*cos(b),sin(b)))]:
         gl.glUniform3fv(uniform(key),1,(c_float*3)(*vec))
-    gl.glDrawElements(4,len(data)//4,5125,None)
+    tx=(max(768,512*W/H)+abs(cx-768))/F
+    ty=(512+abs(cy-512))/F
+    for offset,count,X,Y,Z,r,bed in draws:
+        if not os.getenv('NO_CULL'):
+            if bed and y<14.31 and (x-1.02)*4.62<.47*(14.31-y):continue
+            dx,dy,dz=X-x,Y-y,Z-z
+            along=sin(a)*dx+cos(a)*dy
+            depth=cos(b)*along+sin(b)*dz
+            if depth+r<.03:continue
+            if abs(cos(a)*dx-sin(a)*dy)>max(0,depth)*tx+r*(1+tx*tx)**.5:continue
+            if abs(cos(b)*dz-sin(b)*along)>max(0,depth)*ty+r*(1+ty*ty)**.5:continue
+        gl.glDrawElements(4,count,5125,ptr(offset))
     pixels=create_string_buffer(W*H*4)
     gl.glReadPixels(0,0,W,H,6408,5121,pixels)
     assert not gl.glGetError()
@@ -107,7 +121,7 @@ for name,pose in views.items():
 if len(sys.argv)>1:sys.exit(0)
 gl.glUniform1i(uniform('noField'),1)
 for name,pose in views.items():
-    if name in ('room','hall','chair','handle','threshold','window'):view(name+'-noField',*pose)
+    if name in ('room','hall','chair','handle','threshold','window','bedroom','bed'):view(name+'-noField',*pose)
 gl.glUniform1i(uniform('noField'),0)
 gl.glUniform1i(uniform('diffuseOnly'),1)
 for name,pose in json.loads(Path('views.json').read_text()).items():view(name+'-diffuse',*pose)
@@ -115,17 +129,18 @@ gl.glUniform1i(uniform('diffuseOnly'),0)
 W,H=240,160
 gl.glViewport(0,0,W,H)
 holes=0
-poses=[(0,.15),(-.5,2.14),(.65,4.63),(-.63,6.5),(0,7.52),(.07,8.34),(-1.6,9.4),(1.62,11.35),(-1.51,13.18),(.47,13.51)]
+poses=[(0,.15),(-.5,2.14),(.65,4.63),(-.63,6.5),(0,7.52),(.07,8.34),(-1.6,9.4),(1.62,11.35),(-1.51,13.18),(.47,13.51),(1.55,14.4),(1.55,15.66),(-1.71,16.72),(.01,15.2),(1.89,18.38)]
 for index,(x,y) in enumerate(poses):
     for j in range(8):
         for b in [-1.24,-.42,.42,1.24]:
             holes+=view('scan %d %d %.2f'%(index,j,b),x,y,1.45,j*np.pi/4,b)
-print('320 angles, uncovered pixels',holes)
+print('480 angles, uncovered pixels',holes)
 assert holes==0
 
 # Return to exactly the same poses after moving through the portal. Detect history,
 # time-dependent film grain, missing pixels and reproducibility regressions.
 samples=[(.06,6.45+.087*i,1.45,-.018*i,-.07) for i in range(36)]
+samples.extend([(1.56,13.05+.086*i,1.45,-.014*i,-.14) for i in range(36)])
 frames=[view('motion',*pose) for pose in samples]
 assert all(np.array_equal(view('motion',*pose),ref) for pose,ref in zip(samples[::-1],frames[::-1]))
 # At fixed eye position changing only the sensor shift must reproduce the
@@ -137,6 +152,6 @@ for x,y,z,a,b,*_ in views.values():
     r=view('motion',x,y,z,a,b,916.48,768+1536*offset/W,512)
     reproj.append(float(np.abs(q[:,:-offset]-r[:,offset:]).mean()))
 assert max(reproj)<.25
-results=dict(uncovered_320= int(holes),round_trip_exact=len(samples),overlap_shift_mae=reproj)
+results=dict(uncovered_480= int(holes),round_trip_exact=len(samples),overlap_shift_mae=reproj)
 Path('out/stability-'+profile+'.json').write_text(json.dumps(results,indent=2))
 print('Identical round trip',len(frames),'worst overlap MAE',max(reproj))

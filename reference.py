@@ -24,7 +24,7 @@ for k in ['Image','Depth','Normal','DiffCol','DiffDir','DiffInd','Emit']:
 result=tree.nodes.new('CompositorNodeComposite')
 tree.links.new(source.outputs['Image'],result.inputs[0])
 views=json.loads(Path('views.json').read_text())
-for name in os.getenv('VIEWS','room hall chair handle threshold window').split():
+for name in os.getenv('VIEWS','room hall chair handle threshold window bedroom bed').split():
     s.cycles.samples=int(os.getenv('REF_SPP',56 if name in ('room','hall') else 40))
     x,y,z,a,b,*optics=views[name]
     F,cx,cy=optics or (916.48,768,512)

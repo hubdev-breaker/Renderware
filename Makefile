@@ -7,25 +7,27 @@ all: lighting
 out/%.so: %.cpp
 	mkdir -p out
 	$(CXX) -O3 -std=c++17 -fopenmp -shared -fPIC $< -o $@
-lighting: out/radiance.so out/sunlight.so
+lighting: $(BLEND) out/radiance.so out/sunlight.so
 	$(BLENDER) -P export.py -P extract.py
 	SPP=$(SPP) $(BLENDER) -P bake.py
 	python3 sunlight.py
 	python3 transport.py
 	python3 volume.py
 	python3 field.py
-master:
+master: source/bed.glb
 	python3 scene.py
 	python3 textures.py
+	python3 bed.py
 	blender -b --python-exit-code 1 -P author.py
 web:
 	python3 build.py
 check:
 	node test.cjs
+	PROFILE=light python3 check_visibility.py
 	PROFILE=maximum python3 verify.py
 	PROFILE=medium python3 verify.py
 	PROFILE=light python3 verify.py
-references: out/resolve.so
+references: $(BLEND) out/resolve.so
 	python3 framing.py
 	$(BLENDER) -P baked_reference.py
 	$(BLENDER) -P reference.py
@@ -38,3 +40,12 @@ package:
 release: lighting
 	$(MAKE) references
 	$(MAKE) package
+
+# Split only in the Git checkout. The downloadable project already has both files.
+.PHONY: restore
+restore: assets/Casa.blend source/bed.glb
+assets/Casa.blend: $(wildcard assets/Casa.blend.??)
+source/bed.glb: $(wildcard source/bed.glb.??)
+assets/Casa.blend source/bed.glb:
+	cat $@.00 $@.01 $@.02 > $@.tmp
+	mv $@.tmp $@

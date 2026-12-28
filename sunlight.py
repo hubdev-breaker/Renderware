@@ -18,6 +18,11 @@ light=np.array(sun['L'],'f')
 mask=np.zeros((N,N),'u1')
 lib.sunlight(N,len(F),V.ctypes.data,F.ctypes.data,cast.ctypes.data,light.ctypes.data,
              math.tan(sun['angle']/2),mask.ctypes.data)
+# The imported glTF has its own packed region, outside the rectangular charts.
+keep=V[:,13]!=10
+F=F[keep[F[:,0]]]
+assert np.all(keep[:keep.sum()])
+V=V[keep]
 # Every chart is rectangular with a reserved two-texel gutter.
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components

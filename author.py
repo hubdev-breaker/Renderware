@@ -27,15 +27,15 @@ def light(name,k,p,d,power,color,w=1,h=1):
     if k=='AREA':l.shape='RECTANGLE';l.size=w;l.size_y=h
     else:l.angle=.017
 light('Sol','SUN',(0,0,6),(1,-.464,-.552),22.5,(1,.705,.414))
-for i,(x,y) in enumerate([(-1.57,5.465),(-3.03,12.535)]):
+for i,(x,y) in enumerate([(-1.57,5.465),(-3.03,12.535),(-3.03,17.785)]):
     light('Janela','AREA',(x,y,1.73),(1,0,-.19),76,(.83,.904,1),1.96,1.47)
-    light('Rebatimento','AREA',(0,y-1.6,2.63),(0,0,-1),24+23*i,(1,.855,.708),2,4)
+    light('Rebatimento','AREA',(0,y-1.6,2.63),(0,0,-1),24+23*min(i,1),(1,.855,.708),2,4)
 light('Rebatedor da entrada','AREA',(.32,.31,1.93),(-.35,1,-.23),21,(1,.88,.78),1.34,1.47)
 light('Luz do corredor','AREA',(.06,7.84,1.98),(-.28,1,-.34),28,(1,.83,.67),1.35,1.48)
 light('Rebatimento do vão','AREA',(-1.26,10.32,2.12),(-.28,1,-1),27,(1,.9,.79),1.2,1.2)
 for key,t in json.loads(Path('views.json').read_text()).items():
-    if key not in ['room','hall']:continue
-    x,y,z,a,b,F,cx,cy=t
+    if key not in ['room','hall','bedroom']:continue
+    x,y,z,a,b,*optics=t;F,cx,cy=optics or (916.48,768,512)
     B.ops.object.camera_add(location=(x,y,z),rotation=(pi/2+b,0,-a))
     cam=B.context.object;cam.name=key
     cam.data.lens=F*36/1536;cam.data.clip_start=.03
@@ -106,4 +106,36 @@ for name in dict.fromkeys(groups):
     col=mesh.color_attributes.new(name='Base',type='FLOAT_COLOR',domain='POINT')
     rgba=np.ones((len(v),4),'f');rgba[:,:3]=(v[:,10:13]/255)**2
     col.data.foreach_set('color',rgba.ravel())
+# Add the bed last so it can be skipped at the portal without copying buffers.
+import sys
+sys.path.insert(0,str(Path.cwd()))
+import bed
+p,n,uv,f,_=bed.load()
+mesh=B.data.meshes.new('Cama')
+mesh.from_pydata(p.tolist(),[],f.tolist());mesh.update()
+o=B.data.objects.new('Cama',mesh);sc.collection.objects.link(o)
+mesh.polygons.foreach_set('use_smooth',np.ones(len(f),dtype=bool))
+mesh.normals_split_custom_set_from_vertices(n.tolist())
+for key,st in [('Atlas',(3075+1018*uv)/4096),('Detail',uv)]:
+    layer=mesh.uv_layers.new(name=key)
+    layer.data.foreach_set('uv',st[f.ravel()].astype('f').ravel())
+mesh.uv_layers.active_index=0
+col=mesh.color_attributes.new(name='Base',type='FLOAT_COLOR',domain='POINT')
+col.data.foreach_set('color',np.ones(len(p)*4,'f'))
+mat=B.data.materials.new('Cama • madeira e tecido');mat.use_nodes=True;mat['slot']=10
+mesh.materials.append(mat)
+nodes=mat.node_tree.nodes;link=mat.node_tree.links.new
+shader=nodes.get('Principled BSDF')
+coord=node('UVMap',-1150,0);coord.uv_map='Detail'
+def texture(i,y):
+    im=B.data.images.load(str(out/f't{i}.jpg'));im.pack()
+    if i!=7:im.colorspace_settings.name='Non-Color'
+    t=node('TexImage',-920,y);t.image=im
+    link(coord.outputs[0],t.inputs[0])
+    return t.outputs[0]
+link(texture(7,460),shader.inputs[0])
+sep=node('SeparateColor',-480,0);link(texture(8,90),sep.inputs[0])
+link(sep.outputs[1],shader.inputs['Roughness']);link(sep.outputs[2],shader.inputs['Metallic'])
+normal=node('NormalMap',-450,-370);normal.uv_map='Detail'
+link(texture(9,-310),normal.inputs['Color']);link(normal.outputs[0],shader.inputs['Normal'])
 B.ops.wm.save_as_mainfile(filepath=str(out/'Casa.blend'),compress=True)

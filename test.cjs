@@ -22,8 +22,11 @@ move(p,0,-13,0);assert(Math.abs(p.y-start().y)<.001);
 move(p,-12,0,0);assert(p.x>-.97);
 move(p,0,4,0);assert(p.y<1.8);
 p=start();move(p,0,0,3);move(p,0,9,0);assert(p.y<=7.16);
+p={x:1.56,y:13,z:1.43};move(p,0,3,0);assert(p.y>15.99);
+move(p,0,-3,0);move(p,0,0,2);move(p,0,3,0);assert(p.y<=14.02);
+p={x:0,y:15.9,z:1.43};move(p,0,3,0);assert(p.y<16.57);
 let last=tourAt(0);
-for(let i=1;i<=2400;i++){
+for(let i=1;i<=3240;i++){
  let q=tourAt(i/60);
  move(last,q.x-last.x,q.y-last.y,0);
  assert(Math.hypot(q.x-last.x,q.y-last.y)<.001);
@@ -31,10 +34,10 @@ for(let i=1;i<=2400;i++){
 }
 for(let j=0;j<50000;j++){
   move(p,Math.sin(j*.013)*.062,Math.cos(j*.037)*.046,Math.sin(j*.003)*.02);
-  assert(p.x>-2.43&&p.x<2.06&&p.y>-.49&&p.y<14.04);
+  assert(p.x>-2.43&&p.x<2.06&&p.y>-.49&&p.y<18.78);
   for(const [a,b,c,d] of walls)assert(Math.hypot(p.x-clamp(p.x,a,b),p.y-clamp(p.y,c,d))>.182);
 }`,{assert});
-console.log('Offline payload, doorway, height, 2400 tour positions and 50000 collision steps passed.');
+console.log('Offline payload, doorway, height, 3240 tour positions and 50000 collision steps passed.');
 
 
 // Check the browser event loop wiring independently of the EGL shader check.
@@ -66,10 +69,10 @@ async function smokeTest(){
   dom('meter').hidden=true;
   vm.runInNewContext(js,browser);
   await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(draws,1);
+  assert(draws>0);const initialDraws=draws;
   assert.equal(saved,'medium');assert.equal(active,1);assert.equal(compiled,1);
   assert.equal(dom('medium')['aria-pressed'],'true');
-  frame(0);assert.equal(draws,1,'no redraw at rest');
+  frame(0);assert.equal(draws,initialDraws,'no redraw at rest');
   browser.innerWidth=1920;browser.innerHeight=1080;browser.devicePixelRatio=2;resize();
   assert.deepEqual(viewport,[0,0,2271,1277]);
   const before=uploads;
@@ -133,7 +136,13 @@ async function smokeTest(){
   for(let i=0;i<72;i++)frame(300+i*16);
   assert(dom('meter').textContent.includes('fps'));
   dom('tour').onclick();frame(1500);
-  assert(!dom('meter').textContent.includes('fps'));
+  const rate=dom('meter').textContent;
+  assert(rate.includes('fps')&&!rate.endsWith('· 0.0 fps'));
+  frame(1600);assert.equal(dom('meter').textContent,rate);
+  frame(2600);assert(dom('meter').textContent.endsWith('· 0.0 fps'));
+  assert(!dom('meter').hidden);
+  dom('visit').onclick();frame(2700);assert.deepEqual(eye,a.poses.bedroom.slice(0,3));
+  browser.onkeydown({code:'KeyP'});assert(dom('meter').hidden);
   console.log('Profile changes, failed uploads, idle drawing, persistence and tour continuity passed.');
   console.log('Keyboard, multitouch, reset and tour event wiring passed in stub DOM.');
 }

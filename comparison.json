@@ -1,156 +1,196 @@
 {
   "cycles": {
     "hall": {
-      "mae_rgb_8bit_1": 6.87,
-      "mae_rgb_8bit_6": 5.892
+      "mae_rgb_8bit_1": 6.494,
+      "mae_rgb_8bit_6": 5.386
     },
     "room": {
-      "mae_rgb_8bit_1": 5.905,
-      "mae_rgb_8bit_6": 4.584
+      "mae_rgb_8bit_1": 6.048,
+      "mae_rgb_8bit_6": 4.605
     },
     "chair": {
-      "mae_rgb_8bit_1": 4.892,
-      "mae_rgb_8bit_6": 3.588
-    },
-    "handle": {
-      "mae_rgb_8bit_1": 5.275,
-      "mae_rgb_8bit_6": 4.521
-    },
-    "threshold": {
-      "mae_rgb_8bit_1": 5.047,
-      "mae_rgb_8bit_6": 4.186
-    },
-    "window": {
-      "mae_rgb_8bit_1": 5.389,
-      "mae_rgb_8bit_6": 3.839
-    }
-  },
-  "medium": {
-    "hall": {
-      "mae_rgb_8bit_1": 6.762,
-      "mae_rgb_8bit_6": 5.748
-    },
-    "room": {
-      "mae_rgb_8bit_1": 5.864,
-      "mae_rgb_8bit_6": 4.505
-    },
-    "chair": {
-      "mae_rgb_8bit_1": 5.029,
-      "mae_rgb_8bit_6": 3.668
+      "mae_rgb_8bit_1": 4.576,
+      "mae_rgb_8bit_6": 3.457
     },
     "handle": {
       "mae_rgb_8bit_1": 5.294,
       "mae_rgb_8bit_6": 4.536
     },
     "threshold": {
-      "mae_rgb_8bit_1": 5.165,
-      "mae_rgb_8bit_6": 4.332
+      "mae_rgb_8bit_1": 5.061,
+      "mae_rgb_8bit_6": 4.185
     },
     "window": {
-      "mae_rgb_8bit_1": 5.436,
-      "mae_rgb_8bit_6": 3.854
+      "mae_rgb_8bit_1": 5.089,
+      "mae_rgb_8bit_6": 3.754
+    },
+    "bedroom": {
+      "mae_rgb_8bit_1": 4.547,
+      "mae_rgb_8bit_6": 3.264
+    },
+    "bed": {
+      "mae_rgb_8bit_1": 5.147,
+      "mae_rgb_8bit_6": 4.159
+    }
+  },
+  "medium": {
+    "hall": {
+      "mae_rgb_8bit_1": 6.52,
+      "mae_rgb_8bit_6": 5.412
+    },
+    "room": {
+      "mae_rgb_8bit_1": 6.009,
+      "mae_rgb_8bit_6": 4.552
+    },
+    "chair": {
+      "mae_rgb_8bit_1": 4.735,
+      "mae_rgb_8bit_6": 3.581
+    },
+    "handle": {
+      "mae_rgb_8bit_1": 5.291,
+      "mae_rgb_8bit_6": 4.535
+    },
+    "threshold": {
+      "mae_rgb_8bit_1": 5.21,
+      "mae_rgb_8bit_6": 4.361
+    },
+    "window": {
+      "mae_rgb_8bit_1": 5.203,
+      "mae_rgb_8bit_6": 3.841
+    },
+    "bedroom": {
+      "mae_rgb_8bit_1": 4.563,
+      "mae_rgb_8bit_6": 3.269
+    },
+    "bed": {
+      "mae_rgb_8bit_1": 5.123,
+      "mae_rgb_8bit_6": 4.123
     }
   },
   "light": {
     "hall": {
-      "mae_rgb_8bit_1": 7.918,
-      "mae_rgb_8bit_6": 6.821
+      "mae_rgb_8bit_1": 7.785,
+      "mae_rgb_8bit_6": 6.693
     },
     "room": {
-      "mae_rgb_8bit_1": 7.779,
-      "mae_rgb_8bit_6": 6.453
+      "mae_rgb_8bit_1": 7.598,
+      "mae_rgb_8bit_6": 6.283
     },
     "chair": {
-      "mae_rgb_8bit_1": 6.221,
-      "mae_rgb_8bit_6": 4.913
+      "mae_rgb_8bit_1": 5.752,
+      "mae_rgb_8bit_6": 4.715
     },
     "handle": {
-      "mae_rgb_8bit_1": 6.109,
-      "mae_rgb_8bit_6": 5.267
+      "mae_rgb_8bit_1": 6.169,
+      "mae_rgb_8bit_6": 5.44
     },
     "threshold": {
-      "mae_rgb_8bit_1": 5.793,
-      "mae_rgb_8bit_6": 5.083
+      "mae_rgb_8bit_1": 6.012,
+      "mae_rgb_8bit_6": 5.312
     },
     "window": {
-      "mae_rgb_8bit_1": 6.132,
-      "mae_rgb_8bit_6": 4.624
+      "mae_rgb_8bit_1": 5.779,
+      "mae_rgb_8bit_6": 4.572
+    },
+    "bedroom": {
+      "mae_rgb_8bit_1": 4.631,
+      "mae_rgb_8bit_6": 3.52
+    },
+    "bed": {
+      "mae_rgb_8bit_1": 5.277,
+      "mae_rgb_8bit_6": 4.439
     }
   },
   "baked": {
     "hall": {
-      "mae_rgb_8bit_1": 2.075,
-      "mae_rgb_8bit_6": 0.798
+      "mae_rgb_8bit_1": 2.025,
+      "mae_rgb_8bit_6": 0.765
     },
     "room": {
-      "mae_rgb_8bit_1": 2.867,
-      "mae_rgb_8bit_6": 1.012
+      "mae_rgb_8bit_1": 2.802,
+      "mae_rgb_8bit_6": 0.975
     },
     "chair": {
-      "mae_rgb_8bit_1": 3.094,
-      "mae_rgb_8bit_6": 0.983
+      "mae_rgb_8bit_1": 2.737,
+      "mae_rgb_8bit_6": 0.868
     },
     "handle": {
-      "mae_rgb_8bit_1": 1.789,
-      "mae_rgb_8bit_6": 0.682
+      "mae_rgb_8bit_1": 1.669,
+      "mae_rgb_8bit_6": 0.633
     },
     "corner": {
-      "mae_rgb_8bit_1": 1.243,
-      "mae_rgb_8bit_6": 0.453
+      "mae_rgb_8bit_1": 1.32,
+      "mae_rgb_8bit_6": 0.461
     },
     "table": {
-      "mae_rgb_8bit_1": 1.719,
-      "mae_rgb_8bit_6": 0.62
+      "mae_rgb_8bit_1": 1.524,
+      "mae_rgb_8bit_6": 0.561
     },
     "return": {
-      "mae_rgb_8bit_1": 1.703,
-      "mae_rgb_8bit_6": 0.656
+      "mae_rgb_8bit_1": 1.656,
+      "mae_rgb_8bit_6": 0.616
     },
     "door": {
-      "mae_rgb_8bit_1": 1.607,
-      "mae_rgb_8bit_6": 0.634
+      "mae_rgb_8bit_1": 1.633,
+      "mae_rgb_8bit_6": 0.647
     },
     "rear": {
-      "mae_rgb_8bit_1": 1.297,
-      "mae_rgb_8bit_6": 0.503
+      "mae_rgb_8bit_1": 1.249,
+      "mae_rgb_8bit_6": 0.472
     },
     "detail": {
-      "mae_rgb_8bit_1": 2.447,
-      "mae_rgb_8bit_6": 0.862
+      "mae_rgb_8bit_1": 2.107,
+      "mae_rgb_8bit_6": 0.744
     },
     "threshold": {
-      "mae_rgb_8bit_1": 1.525,
-      "mae_rgb_8bit_6": 0.61
+      "mae_rgb_8bit_1": 1.557,
+      "mae_rgb_8bit_6": 0.606
     },
     "window": {
-      "mae_rgb_8bit_1": 3.246,
-      "mae_rgb_8bit_6": 1.092
+      "mae_rgb_8bit_1": 2.873,
+      "mae_rgb_8bit_6": 0.951
+    },
+    "bedroom": {
+      "mae_rgb_8bit_1": 2.606,
+      "mae_rgb_8bit_6": 0.819
+    },
+    "bed": {
+      "mae_rgb_8bit_1": 2.448,
+      "mae_rgb_8bit_6": 1.227
     }
   },
   "without_probes": {
     "hall": {
-      "mae_rgb_8bit_1": 10.137,
-      "mae_rgb_8bit_6": 9.675
+      "mae_rgb_8bit_1": 10.126,
+      "mae_rgb_8bit_6": 9.62
     },
     "room": {
-      "mae_rgb_8bit_1": 7.699,
-      "mae_rgb_8bit_6": 6.865
+      "mae_rgb_8bit_1": 8.169,
+      "mae_rgb_8bit_6": 7.32
     },
     "chair": {
-      "mae_rgb_8bit_1": 6.171,
-      "mae_rgb_8bit_6": 5.193
+      "mae_rgb_8bit_1": 5.99,
+      "mae_rgb_8bit_6": 5.225
     },
     "handle": {
-      "mae_rgb_8bit_1": 8.5,
-      "mae_rgb_8bit_6": 8.08
+      "mae_rgb_8bit_1": 8.394,
+      "mae_rgb_8bit_6": 8.046
     },
     "threshold": {
-      "mae_rgb_8bit_1": 8.929,
-      "mae_rgb_8bit_6": 8.586
+      "mae_rgb_8bit_1": 9.196,
+      "mae_rgb_8bit_6": 8.803
     },
     "window": {
-      "mae_rgb_8bit_1": 6.608,
-      "mae_rgb_8bit_6": 5.452
+      "mae_rgb_8bit_1": 6.326,
+      "mae_rgb_8bit_6": 5.411
+    },
+    "bedroom": {
+      "mae_rgb_8bit_1": 5.557,
+      "mae_rgb_8bit_6": 4.724
+    },
+    "bed": {
+      "mae_rgb_8bit_1": 6.827,
+      "mae_rgb_8bit_6": 6.177
     }
   },
   "regions": {
@@ -163,9 +203,9 @@
         681
       ],
       "mae_rgb_8bit": {
-        "web": 3.786,
-        "medium-web": 3.751,
-        "light-web": 6.712
+        "web": 3.992,
+        "medium-web": 3.975,
+        "light-web": 6.223
       }
     },
     "sun_on_wall": {
@@ -177,9 +217,9 @@
         477
       ],
       "mae_rgb_8bit": {
-        "web": 7.883,
-        "medium-web": 7.162,
-        "light-web": 15.88
+        "web": 6.852,
+        "medium-web": 6.526,
+        "light-web": 13.585
       }
     },
     "armrest": {
@@ -191,9 +231,9 @@
         345
       ],
       "mae_rgb_8bit": {
-        "web": 8.977,
-        "medium-web": 11.787,
-        "light-web": 20.131
+        "web": 6.892,
+        "medium-web": 10.347,
+        "light-web": 20.528
       }
     },
     "table": {
@@ -205,9 +245,9 @@
         374
       ],
       "mae_rgb_8bit": {
-        "web": 7.133,
-        "medium-web": 6.936,
-        "light-web": 9.87
+        "web": 6.509,
+        "medium-web": 6.375,
+        "light-web": 9.364
       }
     },
     "contact": {
@@ -219,9 +259,9 @@
         488
       ],
       "mae_rgb_8bit": {
-        "web": 6.135,
-        "medium-web": 5.201,
-        "light-web": 3.908
+        "web": 4.634,
+        "medium-web": 4.256,
+        "light-web": 3.367
       }
     }
   }
