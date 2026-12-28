@@ -1,78 +1,65 @@
-# Renderware 3.9 · Radiância adaptativa
+# Renderware 3.10 · Adaptive Radiance
 
-**Casa** é a cena de teste do compilador Blender → WebGL 2. Esta versão mantém a imagem da [3.8](https://github.com/hubdev-breaker/Renderware/commit/9598c6988f9052b2e0a7ecc475b1e6e4d0039bb9) e permite escolher entre acesso direto e armazenamento compacto da visibilidade solar. O compilador ainda depende desta cena. [Roadmap e limites](ROADMAP.md) · [Experiências](research.json) · [Tempos](performance.json)
+Compilador offline de iluminação para WebGL 2. **Casa** é a demonstração interativa. O módulo de radiância já funciona com campos externos. A compilação da cena completa ainda depende da Casa.
 
-[![Casa · Sala em Maximum](preview/room.jpg)](preview/room.jpg)
+[Como reutilizar o módulo](RADIANCE.md) · [Plano de desenvolvimento](ROADMAP.md) · [Métricas por vista](evaluation.json) · [Tempos de desenho](timing.json) · [Versão 3.9](https://github.com/hubdev-breaker/Renderware/tree/release/3.9)
 
-## Como abrir
+[![Sala da Casa em Maximum](preview/room.jpg)](preview/room.jpg)
 
-Na cópia local do repositório, abre [index.html](index.html) ou [player/index.html](player/index.html). Conserva os cinco ficheiros JavaScript na pasta player. A edição portátil Casa.html é autónoma e funciona offline. O botão **Quarto** leva à cama. Também é possível atravessar a porta à direita da estante.
+## Experimentar
 
-## O que muda na 3.9
+Abre [index.html](index.html) ou [player/index.html](player/index.html) após extrair o projeto. No repositório conserva todos os scripts na pasta player. A edição portátil Casa.html funciona sozinha e sem rede.
 
-**Compacto** é opcional e começa desligado. Podes alternar durante o percurso, sem sair da posição atual. Só é substituída a textura de visibilidade solar se mantiveres o mesmo perfil. A iluminação difusa, a resolução do ecrã e as sondas permanecem iguais. O visualizador inclui as duas representações e mantém na GPU apenas a selecionada após a troca.
+- **Adaptive Radiance** ou **G** troca as sondas completas pelo atlas adaptativo. Em ecrãs pequenos o botão diz **Adaptive**. Também funciona no comparador Cycles, com o mesmo enquadramento.
+- **Compacto** controla apenas a visibilidade solar. Pode ser combinado com o atlas em Light, Medium e Maximum.
+- **Quarto** leva à cama. A porta fica à direita da estante. **Comparar** permite escolher oito câmaras e deslocar o divisor.
+- Ambas as opções de memória começam desligadas. Cada troca substitui apenas os mapas necessários e mantém os anteriores até concluir o carregamento. Uma falha de alocação cancela a troca.
 
-| Perfil | Mapa solar direto | Mapa solar compacto | Redução |
-|---|---:|---:|---:|
-| Light | 4 MiB | 1 MiB | 75% |
-| Medium e Maximum | 16 MiB | 2 MiB | 87,5% |
+## O que o compilador faz
 
-Estes números medem os texels R8 alocados para **uma textura**, incluindo a tabela de endereços. O controlador pode alocar memória adicional. O HTML portátil cresceu cerca de 0,42 MB para conter as duas opções. A 3.9 não garante mais FPS.
+Para cada uma das 19 sondas e 9 faixas GGX, o compilador testa resoluções independentes em azimute e elevação. Ajusta as amostras à reconstrução bilinear, testa o erro e combina faixas compatíveis. Não recebe coordenadas da Casa nem imagens das câmaras. O shader lê o retângulo escolhido diretamente, com uma amostra bilinear por sonda consultada. Na [experiência anterior](angular.py), o campo voltava à resolução original antes de entrar no shader.
 
-O [compilador de visibilidade](adaptive.py) testa blocos de 8, 16 e 32 texels e guarda uma cópia de cada bloco distinto, incluindo os vizinhos necessários para a interpolação. Seleciona a menor alocação que cabe na textura. Mantém o mapa denso se a representação não compensar. As páginas constantes têm um código curto. A colocação limita a perda de precisão das coordenadas. O teste reconstrói e valida todos os blocos e margens após a leitura do PNG. A compilação adicional demorou cerca de 1,3 s nesta máquina.
+| Textura de radiância RGB8 | Bytes com margens | Redução face à 3.9 |
+|---|---:|---:|
+| Campo integral da 3.9 e modo direto da 3.10 | 9 554 112 | — |
+| Melhor resolução válida comum às sondas, por rugosidade | 5 484 768 | 42,6% |
+| Adaptive Radiance · 842 × 1264 | 3 192 864 | 66,6% |
 
-### Custo de desenho
+O atlas adaptativo ocupa menos 41,8% que o controlo por rugosidade. Este controlo interno usa o mesmo filtro, limites de erro e empacotamento. A tabela de 171 retângulos representa mais 2 736 bytes em vec4. Os tamanhos excluem alinhamento e conversões do driver. Um dispositivo pode alocar quatro canais para RGB8. A edição portátil cresceu 1,60 MB porque guarda as duas representações para comparação. A GPU mantém apenas o campo escolhido após cada troca.
 
-Mediana em ms por fotograma. Medição em GLES 3 por software com Mesa llvmpipe, sem MSAA, com sincronização e sem leitura dos píxeis. A referência é o caminho direto da 3.8. Cada par foi medido na ordem compacto, referência, referência, compacto, com 40 desenhos por condição nas dez câmaras comuns e 16 no quarto.
-
-| Modo | Casa direta | Casa compacta | Quarto direto | Quarto compacto |
-|---|---:|---:|---:|---:|
-| Light · 720p | 48,83 | 58,63 | 63,99 | 72,65 |
-| Medium · 1080p | 176,21 | 167,87 | 190,06 | 210,50 |
-| Maximum · 1080p | 296,85 | 333,58 | 313,00 | 369,39 |
-
-A leitura indireta pode aumentar o custo de desenho. A variação entre execuções impede concluir que Medium acelera. Para priorizar desempenho, começa com Compacto desligado. A validação em Chrome para Android e a medição de tempo e consumo em GPU física continuam pendentes.
-
-### Ensaio das sondas
-
-O [ensaio angular](angular.py) compara a grelha completa de 19 sondas e 9 faixas de rugosidade com uma redução uniforme e uma escolha por faixa e sonda. A decisão usa o erro no campo de radiância logarítmica, sem consultar câmaras. O limite experimental foi de oito níveis por canal e média de 0,50. A reconstrução é feita offline para estudar o impacto na imagem.
-
-| Representação | Bytes brutos sem margens | Erro médio nos códigos | Erro máximo |
-|---|---:|---:|---:|
-| Completa | 9 455 616 | 0 | 0 |
-| Metade em cada eixo | 2 364 075 | 0,532 | 21 |
-| Adaptativa | 6 303 915 | 0,185 | 8 |
-
-A experiência manteve 95 faixas na resolução original e reduziu 76. A poupança de 33,3% refere-se à representação bruta. A imagem mudou em todas as dez vistas comparadas com Cycles, apesar de o erro médio ter descido ligeiramente. A versão distribuída conserva todas as sondas à resolução original. Não se reivindica originalidade científica nem vantagem universal.
-
-## Validação de imagem
-
-Verificámos 16 câmaras em três perfis com Compacto ligado e desligado. Os 96 resultados em 1080 × 720 coincidiram píxel a píxel com os renders da 3.8 no mesmo ambiente. As câmaras adicionais de leitura e da manta ficam em [holdout.json](holdout.json) e não participam na compilação. O resultado não prova igualdade em todas as posições ou dispositivos. A comparação histórica tem diferenças locais, por exemplo na sala em Medium e Maximum face à 3.7.
-
-[![Leitura · Cycles à esquerda e Maximum à direita](preview/reading-cycles-pair.jpg)](preview/reading-cycles-pair.jpg)
-
-Cada perfil compacto passou 480 ângulos sem falhas de cobertura e repetiu 72 fotogramas exatamente. O teste de visibilidade comparou 94 posições com e sem descarte em Light. O teste Node simula o DOM e o WebGL, incluindo falha de troca, reutilização de mapas e contador FPS. [Light](stability-light.json) · [Medium](stability-medium.json) · [Maximum](stability-maximum.json)
+O limite por faixa é 0,50 de erro médio absoluto nos centros e 8 de pico na interpolação ideal, em códigos logarítmicos de 8 bits. A compilação com controlo e verificação do PNG demorou cerca de oito segundos nesta execução. Estes limites não se aplicam aos píxeis depois da transformação de cor. O módulo não calcula GI dinâmica. A [visibilidade solar](adaptive.py) continua independente, com 4 → 1 MiB em Light e 16 → 2 MiB nos outros perfis.
 
 ## Fidelidade ao Cycles
 
-Erro absoluto médio por canal RGB, entre 0 e 255, a 1080 × 720. Quanto menor, mais próximo da referência. Cada versão usa os seus próprios renders Cycles nas mesmas poses de câmara. A geometria, a iluminação e a distribuição dos texels mudaram. A média não garante melhoria de todas as superfícies, nem mede a nitidez à resolução final do dispositivo.
+Erro absoluto médio RGB em 10 vistas a 1080 × 720, escala de 0 a 255. Quanto menor, melhor. A última coluna mede a diferença entre modos da 3.10 nas 16 poses. Os testes incluem a manta e a zona de leitura, que não entram na compilação.
 
-| Vista | Light | Medium | Maximum |
-|---|---:|---:|---:|
-| [Corredor](preview/hall-cycles-pair.jpg) | 7,785 | 6,520 | 6,494 |
-| [Sala](preview/room-cycles-pair.jpg) | 7,598 | 6,009 | 6,048 |
-| [Poltrona](preview/chair-cycles-pair.jpg) | 5,752 | 4,735 | 4,576 |
-| [Puxador](preview/handle-cycles-pair.jpg) | 6,169 | 5,291 | 5,294 |
-| [Entrada](preview/threshold-cycles-pair.jpg) | 6,012 | 5,210 | 5,061 |
-| [Janela](preview/window-cycles-pair.jpg) | 5,779 | 5,203 | 5,089 |
-| [Quarto](preview/bedroom-cycles-pair.jpg) | 4,631 | 4,563 | 4,547 |
-| [Cama](preview/bed-cycles-pair.jpg) | 5,277 | 5,123 | 5,147 |
-| [Leitura · nova](preview/reading-cycles-pair.jpg) | 6,545 | 5,407 | 4,963 |
-| [Manta · nova](preview/linen-cycles-pair.jpg) | 4,739 | 4,893 | 4,881 |
-| **3.7 · seis vistas comuns** | 6,659 | 5,592 | 5,563 |
-| **3.8 e 3.9 · seis vistas comuns** | 6,516 | 5,495 | 5,427 |
+| Perfil | 3.9 | 3.10 direta | 3.10 adaptativa | Diferença média entre modos |
+|---|---:|---:|---:|---:|
+| Light | 6,0288 | 5,9737 | 5,9747 | 0,0188 |
+| Medium | 5,2953 | 5,2516 | 5,2523 | 0,0528 |
+| Maximum | 5,2100 | 5,1654 | 5,1661 | 0,0440 |
 
-Na 3.5, o erro médio nas seis poses foi 5,682 e na 3.6 foi 5,563. A 3.4 dispõe de quatro referências com tratamento de ruído diferente, o que limita a comparação. [Métricas e recortes](comparison.json) · [Ruído](noise.json) · [Enquadramento](framing.json).
+A melhoria média vem da conversão sRGB correta da textura de cor da cama. A vista da cama em Maximum passou de 5,147 para 4,821. As sondas pré-calculadas distribuídas continuam a ser as da 3.9. Uma nova compilação integral também aplica sRGB ao transporte refletido e pode mudar estas métricas.
+
+[![Cama · Maximum com Adaptive Radiance ativo](preview/bed-adaptive.png)](preview/bed-adaptive.png)
+
+No modo direto, 13 das 16 poses por perfil ficaram idênticas à 3.9. Quarto, cama e manta melhoraram nos três perfis. A opção adaptativa alterou alguns reflexos. O pico observado na comparação entre modos foi de 8 níveis num canal. Ativar a visibilidade compacta conservou todos os píxeis em ambos os casos. O relatório inclui recortes de sol no chão e na parede, apoio de braço, mesa e sombra de contacto. As médias não demonstram ausência de regressões locais noutras vistas.
+
+Cada perfil com Adaptive Radiance e Compacto passou 480 ângulos sem falhas de cobertura e repetiu 72 fotogramas exatamente. [Light](stability-adaptive-light.json) · [Medium](stability-adaptive-medium.json) · [Maximum](stability-adaptive-maximum.json). O teste Node simula DOM e WebGL. A execução real em Chrome e Android continua pendente.
+
+Os ficheiros [research.json](research.json), [performance.json](performance.json) e [comparison.json](comparison.json) preservam as referências anteriores. A [avaliação 3.10](evaluation.json) identifica os resultados atuais.
+
+## Tempo por fotograma
+
+Mediana em milissegundos, Mesa llvmpipe GLES 3, sem MSAA, com sincronização. Medição direta, adaptativa, adaptativa, direta. São 40 desenhos por condição nas dez vistas comuns e 16 no quarto. Compacto desligado.
+
+| Perfil | Casa direta | Casa adaptativa | Quarto direto | Quarto adaptativo |
+|---|---:|---:|---:|---:|
+| Light · 720p | 54,15 | 63,50 | 57,58 | 65,67 |
+| Medium · 1080p | 175,91 | 150,39 | 176,30 | 173,40 |
+| Maximum · 1080p | 300,61 | 317,91 | 268,69 | 296,81 |
+
+A leitura indireta foi mais lenta em Light e Maximum neste ensaio por software. O resultado em Medium exige repetição em GPU física. A vantagem demonstrada é a redução de memória da textura. Não medimos superioridade face a motores comerciais.
 
 ## Escolher o modo
 
@@ -108,18 +95,26 @@ Para compilar a cena completa usa Linux, Git, Make, Blender 4.3.2 com Cycles, Py
 make release
 ```
 
-Para alterações de código com os dados da cena intactos, extrai a malha e copia os mapas. O comando Node recupera os PNG do comparador incluído no repositório. Omite esse comando se alteraste a cena ou as câmaras e gera novamente as referências com `make references` após o bake.
+Para reproduzir o campo distribuído sem recalcular a luz, na raiz do repositório ou do ZIP completo, executa os comandos seguintes. No repositório, recupera as duas referências adicionais com Blender. No ZIP, as dez referências já estão em comparisons.
 
 ```sh
 make restore
 mkdir -p out
 blender -b assets/Casa.blend --python-exit-code 1 -P export.py
 cp assets/*.png assets/*.json out/
-node -e "const fs=require('node:fs'),refs=JSON.parse(fs.readFileSync('player/refs.js','utf8').split('refsData=')[1].slice(0,-1));for(const [k,v] of Object.entries(refs))fs.writeFileSync('out/'+k+'-cycles.png',Buffer.from(v.split(',')[1],'base64'))"
+if test -d comparisons; then
+    cp comparisons/*-cycles.png out/
+else
+    node -e "const fs=require('node:fs'),refs=JSON.parse(fs.readFileSync('player/refs.js','utf8').split('refsData=')[1].slice(0,-1));for(const [k,v] of Object.entries(refs))fs.writeFileSync('out/'+k+'-cycles.png',Buffer.from(v.split(',')[1],'base64'))"
+    make out/resolve.so
+    HOLDOUT=1 VIEWS="reading linen" blender -b assets/Casa.blend --python-exit-code 1 -P reference.py -P resolve.py
+fi
 make web
-make check
+node test.cjs
+python3 test_atlas.py
+python3 evaluate.py
+python3 regression.py
+python3 time_profiles.py
 ```
 
-O resultado autónomo fica em `out/Casa.html`. Com a cena e as referências preparadas, usa `make research` para regenerar as duas vistas independentes e executar as comparações. Em seguida, `python3 regression.py` verifica os 96 renders contra as assinaturas RGB registadas na 3.8. Uma GPU ou um driver diferente pode produzir pequenos desvios de arredondamento.
-
-Para medir o caminho direto ou o compacto, usa `PROFILE=medium SIZE=1920x1080 python3 bench.py` com `TRIAL=dense` ou `TRIAL=compact`. Para reconstruir a geometria procedural, executa `make master` e depois `make release BLEND=out/Casa.blend`.
+Os resultados ficam em out. As 192 assinaturas RGB correspondem ao campo distribuído e ao driver de teste. Alterações de hardware, versões de bibliotecas e novos bakes podem dar valores diferentes. Para executar o teste de navegador opcional, instala Playwright e define CHROMIUM com o caminho do executável antes de correr browser_check.py.

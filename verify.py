@@ -6,6 +6,8 @@ from math import sin,cos
 from PIL import Image
 import numpy as np,os,json
 trial=os.getenv("TRIAL")
+adaptive=trial in ('atlas','both') or os.getenv('ADAPTIVE')=='1'
+dense=trial in ('dense','atlas')
 profile=os.getenv("PROFILE","maximum")
 light=profiles[profile]["atlas"]==2048
 suffix="-2k" if light else ""
@@ -27,7 +29,7 @@ assert egl.eglMakeCurrent(d,surf,surf,ctx)
 prog=gl.glCreateProgram()
 for file,kind in [('room.vert',35633),('room.frag',35632)]:
     s=gl.glCreateShader(kind)
-    gl.glShaderSource(s,1,byref(c_char_p(compile_shader(profile,dense=trial=="dense").encode() if file=='room.frag' else Path(file).read_bytes())),None)
+    gl.glShaderSource(s,1,byref(c_char_p(compile_shader(profile,dense=dense,adaptive=adaptive).encode() if file=='room.frag' else Path(file).read_bytes())),None)
     gl.glCompileShader(s);msg=create_string_buffer(8192)
     gl.glGetShaderInfoLog(s,8192,None,msg)
     if msg.value:print(msg.value)
@@ -58,8 +60,8 @@ gl.glActiveTexture(33986);t=c_uint();gl.glGenTextures(1,byref(t));gl.glBindTextu
 gl.glUniform1i(uniform('viewLut'),2)
 gl.glTexImage2D(3553,0,32849,2304,48,0,6407,5121,Image.open('out/view.png').convert('RGB').tobytes())
 gl.glTexParameteri(3553,10241,9729);gl.glTexParameteri(3553,10242,33071)
-field='trial-'+trial+'.png' if trial in ('half','adaptive') else 'field.png'
-visibility=('sun' if trial=='dense' else 'visibility')+suffix+'.png'
+field='radiance.png' if adaptive else 'trial-'+trial+'.png' if trial in ('half','adaptive') else 'field.png'
+visibility=('sun' if dense else 'visibility')+suffix+'.png'
 for i,key,file in [(3,'environmentMap',field),(4,'sunVisibility',visibility),(5,'distances','distance.png')]:
     target=32879 if i==5 else 3553
     gl.glActiveTexture(33984+i);t=c_uint();gl.glGenTextures(1,byref(t));gl.glBindTexture(target,t)
@@ -162,5 +164,5 @@ for x,y,z,a,b,*_ in views.values():
     reproj.append(float(np.abs(q[:,:-offset]-r[:,offset:]).mean()))
 assert max(reproj)<.25
 results=dict(uncovered_480= int(holes),round_trip_exact=len(samples),overlap_shift_mae=reproj)
-Path('out/stability-'+profile+'.json').write_text(json.dumps(results,indent=2))
+Path('out/stability-'+('adaptive-' if adaptive else '')+profile+'.json').write_text(json.dumps(results,indent=2))
 print('Identical round trip',len(frames),'worst overlap MAE',max(reproj))

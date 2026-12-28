@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 profiles=json.loads(Path('profiles.json').read_text())
 
-def compile_shader(mode,dense=False):
+def compile_shader(mode,dense=False,adaptive=False):
     quality=profiles[mode]
     f=json.loads(Path('out/lighting.json').read_text())
     volume=json.loads(Path('out/volume.json').read_text())
@@ -16,8 +16,13 @@ def compile_shader(mode,dense=False):
     defs=['const int count=%d;'%len(p),
         'const float bands[%d]=float[]('%len(m)+','.join(val(q['band']) for q in m)+');',
         table('origin',[q['p'] for q in p]),table('lower',[q['lo'] for q in p]),table('upper',[q['hi'] for q in p]),
-        table('mapData',[[q[k] for k in ('tile','gain','offset','gamma')] for q in m]),
+        table('mapData',[[-1 if k=='gamma' and q.get('srgb') else q[k] for k in ('tile','gain','offset','gamma')] for q in m]),
         table('surface',[[q[k] for k in ('rough','F0','height','emit')] for q in m])]
+    if adaptive:
+        atlas=json.loads(Path('out/radiance.json').read_text())
+        assert atlas['shape']==[len(p),f['levels'],f['height'],f['width']]
+        defs.extend(['#define ADAPTIVE 1',table('region',atlas['rects']),
+                     'const vec2 atlasSize='+val(atlas['size'])+';'])
     v=json.loads(Path('out/visibility.json').read_text())[str(quality['atlas'])]
     defs.append('#define CELL '+str(0 if dense else v['block']))
     defs.append('const ivec2 visibilitySize=ivec2(%d,%d);'%(v['width'],v['height']))

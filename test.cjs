@@ -3,7 +3,7 @@ const html=fs.readFileSync('out/Casa.html','utf8');
 const js=html.split('<script>')[1].split('</script>')[0];
 new vm.Script(js);
 const a=JSON.parse(js.split('const assets=')[1].split(';\n')[0]);
-for(const [key,f] of [['mesh','mesh'],['index','index'],['map','light.png'],['field','field.png'],['sun','sun.png'],['sunSmall','sun-2k.png'],['compactSun','visibility.png'],['compactSmall','visibility-2k.png'],['mapSmall','light-2k.png'],['distance','distance.png'],['lut','view.png'],...a.tiles.map((s,i)=>[i,'t'+i+'.jpg'])]){
+for(const [key,f] of [['mesh','mesh'],['index','index'],['map','light.png'],['field','field.png'],['radiance','radiance.png'],['sun','sun.png'],['sunSmall','sun-2k.png'],['compactSun','visibility.png'],['compactSmall','visibility-2k.png'],['mapSmall','light-2k.png'],['distance','distance.png'],['lut','view.png'],...a.tiles.map((s,i)=>[i,'t'+i+'.jpg'])]){
   assert(Buffer.from((typeof key==='number'?a.tiles[key]:a[key]).split(',').pop(),'base64').equals(fs.readFileSync('out/'+f)));
 }
 assert.equal(a.vs,fs.readFileSync('room.vert','utf8'));
@@ -156,6 +156,24 @@ async function smokeTest(){
   await dom('compact').onclick();frame(2900);
   assert.equal(dom('compact')['aria-pressed'],'false');assert.equal(active,2);
   assert.deepEqual(eye,position);assert.equal(textures.size,6);
+  const n=uploads;
+  fail=true;await dom('adaptive').onclick();fail=false;
+  assert.equal(active,2);assert.equal(textures.size,6);
+  assert.equal(dom('adaptive')['aria-pressed'],'false');
+  await browser.onkeydown({code:'KeyG'});frame(3000);
+  assert.equal(uploads,n+2);assert.deepEqual(eye,position);
+  assert.equal(dom('adaptive')['aria-pressed'],'true');
+  for(const name of ['light','medium','maximum']){
+    await dom(name).onclick();await dom('compact').onclick();frame(3100);
+    assert.equal(dom('adaptive')['aria-pressed'],'true');
+    assert.deepEqual(eye,position);assert.equal(textures.size,6);
+    await dom('compact').onclick()
+  }
+  assert.equal(compiled,12);
+  await dom('adaptive').onclick();frame(3200);
+  assert.equal(active,2);assert.equal(textures.size,6);
+  assert.equal(dom('adaptive')['aria-pressed'],'false');
+  console.log('All 12 shader combinations, single-texture switch and rollback passed.');
   console.log('Profile changes, failed uploads, idle drawing, persistence and tour continuity passed.');
   console.log('Keyboard, multitouch, reset and tour event wiring passed in stub DOM.');
 }

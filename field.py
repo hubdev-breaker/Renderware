@@ -29,7 +29,8 @@ for i,m in enumerate(M):
     take=(a[:,:,13]==i)&(ids>=0)
     detail=attr[take,8:10]*[1,-1]
     tex=sample(img('t%d.jpg'%m['tile']),detail)
-    if m['gamma']:color=tex**m['gamma']
+    if m.get('srgb'):color=np.where(tex<=.04045,tex/12.92,((tex+.055)/1.055)**2.4)
+    elif m['gamma']:color=tex**m['gamma']
     else:
         k=tex@[.2126,.7152,.0722]*m['gain']+m['offset']
         color=(attr[take,10:13]/255.)**2*np.maximum(k[:,None],0)

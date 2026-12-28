@@ -13,7 +13,7 @@ async function main(){
   if(!gl||gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096)throw Error('Abre o HTML num navegador com WebGL 2 e texturas de 4096 px.');
   const modes=Object.keys(assets.profiles),storageKey='renderware.casa.profile';
   const programs=new Map(),meter=el('meter');
-  let compact=false,initial='medium',mode=null,uniforms,dirty=true,busy=false,only=false;
+  let adaptive=false,compact=false,initial='medium',mode=null,uniforms,dirty=true,busy=false,only=false;
   let study=null,lens=assets.poses.hall.slice(5),walk=0,free=false;
   try {
     const saved=localStorage.getItem(storageKey);
@@ -21,12 +21,13 @@ async function main(){
     else if(saved==='max')initial='maximum'
   } catch {}
   // Compile only when a profile is requested. Uniform locations belong to one program.
-  function programFor(name,sparse){
-    const id=sparse?name+'-compact':name;
+  function programFor(name,sparse,adapt){
+    const id=name+(sparse?'-compact':'')+(adapt?'-adaptive':'');
     if(programs.has(id))return programs.get(id);
     const prog=gl.createProgram();
     try {
-      for(const [k,code] of [[gl.VERTEX_SHADER,assets.vs],[gl.FRAGMENT_SHADER,(sparse?assets.compactFS:assets.fs)[name]]]){
+      const shaders=adapt?(sparse?assets.combinedFS:assets.adaptiveFS):(sparse?assets.compactFS:assets.fs);
+      for(const [k,code] of [[gl.VERTEX_SHADER,assets.vs],[gl.FRAGMENT_SHADER,shaders[name]]]){
         const shader=gl.createShader(k);
         gl.shaderSource(shader,code);gl.compileShader(shader);
         gl.attachShader(prog,shader);gl.deleteShader(shader);
@@ -51,7 +52,7 @@ async function main(){
   const arr=gl.TEXTURE_2D_ARRAY,tex=gl.TEXTURE_2D;
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
-  let activeMaps=[];
+  const activeMaps=new Map();
   function upload(unit,pic,mono=false){
     gl.activeTexture(gl.TEXTURE0+unit);
     const handle=gl.createTexture();
@@ -62,18 +63,28 @@ async function main(){
     gl.texParameteri(tex,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     return handle
   }
-  // Upload just the selected atlases. Keep the previous pair until both
-  // replacement textures are complete so a failed switch can be rolled back.
-  async function loadMaps(small,sparse,changeAtlas){
-    const disk=sparse?(small?assets.compactSmall:assets.compactSun):(small?assets.sunSmall:assets.sun);
-    const [map,sun]=await Promise.all([changeAtlas?decode(small?assets.mapSmall:assets.map):null,decode(disk)]);
-    const next=[map?upload(0,map):activeMaps[0],upload(4,sun,true)];
-    if(gl.getError()!==gl.NO_ERROR){
-      next.forEach((t,i)=>{if(t!==activeMaps[i])gl.deleteTexture(t)});
-      activeMaps.forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+(i?4:0));gl.bindTexture(tex,t)});
-      throw Error('Memória insuficiente para mudar a qualidade.')
+  // Decode all replacements before changing any binding. Keep the previous
+  // set alive until the whole transaction has succeeded.
+  async function loadMaps(changes){
+    const pictures=await Promise.all(changes.map(([,data])=>decode(data)));
+    const pending=[];
+    try{
+      for(const [i,[unit]] of changes.entries()){
+        const handle=upload(unit,pictures[i],unit===4);
+        pending.push([unit,handle]);
+        if(!handle||gl.getError()!==gl.NO_ERROR)throw Error('Memória insuficiente para mudar a qualidade.')
+      }
+    }catch(e){
+      for(const [unit,handle] of pending){
+        if(handle)gl.deleteTexture(handle);
+        gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(tex,activeMaps.get(unit)||null)
+      }
+      throw e
     }
-    activeMaps.forEach((t,i)=>{if(t!==next[i])gl.deleteTexture(t)});activeMaps=next;
+    for(const [unit,handle] of pending){
+      if(activeMaps.has(unit))gl.deleteTexture(activeMaps.get(unit));
+      activeMaps.set(unit,handle)
+    }
   }
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(arr,gl.createTexture());
   gl.texStorage3D(arr,11,gl.RGBA8,1024,1024,assets.tiles.length);
@@ -85,7 +96,6 @@ async function main(){
   gl.generateMipmap(arr);gl.texParameteri(arr,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   gl.enable(gl.DEPTH_TEST);
   upload(2,await decode(assets.lut));
-  upload(3,await decode(assets.field));
   // Unpack the R8 distance slices once. The GPU interpolates all three axes.
   const [X,Y,Z]=assets.grid,volume=gl.TEXTURE_3D;
   const slices=upload(5,await decode(assets.distance),true);
@@ -98,7 +108,7 @@ async function main(){
   gl.texParameteri(volume,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
   for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])gl.texParameteri(volume,axis,gl.CLAMP_TO_EDGE);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fb);gl.deleteTexture(slices);
-  delete assets.lut;delete assets.field;delete assets.distance;
+  delete assets.lut;delete assets.distance;
   if(gl.getError()!==gl.NO_ERROR)throw Error('Erro de memória ou formato de textura WebGL.');
   let lastDraw=null,since=0,frames=0;
   function showRate(rate){
@@ -118,19 +128,25 @@ async function main(){
     if(canvas.width+"x"+canvas.height!==lastSize){lastSize=w+"x"+h;restartMeter()}
     projection()
   }
-  async function select(name,sparse=compact){
-    if(busy||(name===mode&&sparse===compact))return;
+  async function select(name,sparse=compact,adapt=adaptive){
+    if(busy||(name===mode&&sparse===compact&&adapt===adaptive))return;
     busy=true;
-    for(const key of [...modes,'compact'])el(key).disabled=true;
+    for(const key of [...modes,'compact','adaptive'])el(key).disabled=true;
     try {
-      const next=programFor(name,sparse);
+      const next=programFor(name,sparse,adapt);
       const changeAtlas=!mode||assets.profiles[name].atlas!==assets.profiles[mode].atlas;
-      if(changeAtlas||sparse!==compact)
-        await loadMaps(assets.profiles[name].atlas===2048,sparse,changeAtlas);
+      const small=assets.profiles[name].atlas===2048;
+      const changes=[];
+      if(changeAtlas)changes.push([0,small?assets.mapSmall:assets.map]);
+      if(!mode||adapt!==adaptive)changes.push([3,adapt?assets.radiance:assets.field]);
+      if(changeAtlas||sparse!==compact)changes.push([4,sparse?(small?assets.compactSmall:assets.compactSun):(small?assets.sunSmall:assets.sun)]);
+      if(changes.length)await loadMaps(changes);
       gl.useProgram(next.prog);uniforms=next.locations;
       ['light','grain','viewLut','environmentMap','sunVisibility','distances'].forEach((key,i)=>gl.uniform1i(uniforms[key],i));
       gl.uniform1i(uniforms.diffuseOnly,Number(only&&!study));
-      mode=name;compact=sparse;resize();
+      mode=name;compact=sparse;adaptive=adapt;resize();
+      el('adaptive').setAttribute('aria-pressed',String(adaptive));
+      el('adaptive').title='Adaptive Radiance · '+assets.radianceMiB[+adaptive]+' MiB de sondas · tecla G';
       el('compact').setAttribute('aria-pressed',String(compact));
       for(const key of modes)el(key).setAttribute('aria-pressed',String(key===name));
       try{localStorage.setItem(storageKey,name)}catch{}
@@ -140,10 +156,11 @@ async function main(){
       setTimeout(()=>el('status').hidden=true,4000)
     }finally{
       busy=false;
-      for(const key of [...modes,'compact'])el(key).disabled=false
+      for(const key of [...modes,'compact','adaptive'])el(key).disabled=false
     }
   }
   await select(initial);
+  el('adaptive').onclick=()=>select(mode,compact,!adaptive);
   el('compact').onclick=()=>select(mode,!compact);
   for(const name of modes)el(name).onclick=()=>select(name);
   el('fps').onclick=()=>{
@@ -221,6 +238,7 @@ async function main(){
       const key=modes[['Digit1','Digit2','Digit3'].indexOf(e.code)];
       if(key)return select(key);
       if(e.code==='KeyL')return select(modes[(modes.indexOf(mode)+1)%modes.length]);
+      if(e.code==='KeyG')return el('adaptive').onclick();
       if(e.code==='KeyP')return el('fps').onclick()
     }
     if(study){if(e.code==="Escape")el("exit").onclick();return}

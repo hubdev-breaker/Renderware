@@ -114,12 +114,13 @@
       "tile": 7,
       "gain": 0,
       "offset": 0,
-      "gamma": 2.2,
+      "gamma": 0,
       "emit": 0,
       "rough": 0.81,
       "F0": 0.04,
       "height": 0,
-      "band": 7
+      "band": 7,
+      "srgb": true
     }
   ],
   "area": [

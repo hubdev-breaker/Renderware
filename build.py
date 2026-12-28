@@ -21,6 +21,8 @@ def light_profile():
 light_profile()
 from adaptive import bake_visibility
 bake_visibility(out)
+from radiance_atlas import bake
+radiance=bake(out)
 shots=json.loads(Path('views.json').read_text())
 # The optional comparison overlay is never sampled by the scene shaders.
 # Do not present a previous export's cameras as a control for the new geometry.
@@ -32,6 +34,10 @@ for name in ('hall','room','chair','handle','threshold','window','bedroom','bed'
         refs[name]=data(path.name,'data:image/png;base64,')
 from batches import batches
 assets=dict(draws=batches(),pack=json.loads((out/'volume.json').read_text())['pack'],poses=shots,refs=refs,lut=data('view.png','data:image/png;base64,'),vs=Path('room.vert').read_text(),profiles=profiles,fs={k:compile_shader(k,dense=True) for k in profiles},compactFS={k:compile_shader(k) for k in profiles},distance=data('distance.png','data:image/png;base64,'),field=data('field.png','data:image/png;base64,'),sun=data('sun.png','data:image/png;base64,'),sunSmall=data('sun-2k.png','data:image/png;base64,'),compactSun=data('visibility.png','data:image/png;base64,'),compactSmall=data('visibility-2k.png','data:image/png;base64,'),mapSmall=data('light-2k.png','data:image/png;base64,'),grid=json.loads((out/'volume.json').read_text())['dim'],mesh=data('mesh'),index=data('index'),map=data('light.png','data:image/png;base64,'),tiles=[data('t%d.jpg'%i,'data:image/jpeg;base64,') for i in range(10)])
+assets.update(radiance=data('radiance.png','data:image/png;base64,'),
+              radianceMiB=[round(radiance[key]/2**20,2) for key in ('direct_bytes','atlas_bytes')],
+              adaptiveFS={k:compile_shader(k,dense=True,adaptive=True) for k in profiles},
+              combinedFS={k:compile_shader(k,adaptive=True) for k in profiles})
 for name,code in assets['fs'].items():(out/(name+'.frag')).write_text(code)
 for name,code in assets['compactFS'].items():(out/(name+'-compact.frag')).write_text(code)
 html=Path('player.html').read_text()
@@ -45,7 +51,7 @@ folder=out/'player'
 folder.mkdir(exist_ok=True)
 loader=''
 external={}
-for key in ['mesh','map','index','refs']:
+for key in ['mesh','map','index','refs','radiance','field']:
     s=assets.pop(key)
     if key=='mesh':
         # Small enough for hosts with a 12 MiB file limit.
@@ -58,7 +64,7 @@ for key in ['mesh','map','index','refs']:
     loader+='<script src="'+key+'.js"></script>'
     external[key]=s
 small=Path('player.html').read_text()
-small=small.replace('<script>',loader+'<script>').replace('__ASSETS__','Object.assign('+json.dumps(assets)+',{mesh:meshData,map:mapData,index:indexData,refs:refsData})')
+small=small.replace('<script>',loader+'<script>').replace('__ASSETS__','Object.assign('+json.dumps(assets)+',{mesh:meshData,map:mapData,index:indexData,refs:refsData,radiance:radianceData,field:fieldData})')
 for key,file in [('MOTION','motion.js'),('RUNTIME','runtime.js')]:
     small=small.replace('__'+key+'__',Path(file).read_text())
 (folder/'index.html').write_text(small)

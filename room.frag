@@ -25,8 +25,15 @@ uniform bool noField;
 // SCENE_DATA
 const highp float PI=3.14159265359;
 vec3 sampleBand(vec2 coord,float index,float band){
+#ifdef ADAPTIVE
+  vec4 box=region[int(index)*int(levels)+int(band)];
+  vec2 local=coord*box.zw;
+  local.y=clamp(local.y,.5,box.w-.5);
+  vec2 tc=(box.xy+local)/atlasSize;
+#else
   vec2 tc=vec2(((1.+res.x*coord.x)/(res.x+2.)+band)/levels,
                (clamp(coord.y,.5/res.y,1.-.5/res.y)+index)/float(count));
+#endif
   return exp2(textureLod(environmentMap,tc,0.).rgb*encoding)/16.-.0625;
 }
 // Parallax-corrected GGX lookup shared by all three compiled variants.
@@ -156,7 +163,9 @@ void main(){
   // Keep fine grain through the trilinear transition without a second lookup.
   vec3 tex=texture(grain,vec3(uv.x,1.-uv.y,m.x),-.4).rgb;
   float h=dot(tex,vec3(.2126,.7152,.0722));
-  vec3 base=m.w>0.?pow(tex,vec3(m.w)):albedo*albedo*max(0.,h*m.y+m.z);
+  // A negative transfer code denotes an sRGB colour texture.
+  vec3 base=m.w<0.?mix(tex/12.92,pow((tex+.055)/1.055,vec3(2.4)),step(vec3(.04045),tex)):
+            m.w>0.?pow(tex,vec3(m.w)):albedo*albedo*max(0.,h*m.y+m.z);
   vec3 dx=dFdx(P),dy=dFdy(P);
   vec3 rx=cross(dy,n),ry=cross(n,dx);
   float det=dot(dx,rx);
@@ -198,7 +207,15 @@ void main(){
       else
 #endif
       // Occluded rays see local bounce from nearby surfaces instead of black.
-      env=mix(irradiance*.2,radiance(ray,band),openCone(ray,n,r));
+      {
+#ifdef ADAPTIVE
+        float openRay=openCone(ray,n,r);
+        env=irradiance*.2;
+        if(openRay>0.)env=mix(env,radiance(ray,band),openRay);
+#else
+        env=mix(irradiance*.2,radiance(ray,band),openCone(ray,n,r));
+#endif
+      }
     }
     rgb=rgb*(1.-F)+F*env+solar(n,v,nv,r,s.y);
   }

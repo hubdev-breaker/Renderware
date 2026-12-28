@@ -10,7 +10,9 @@ materials={}
 for mat in B.data.materials:
     if 'slot' not in mat:continue
     if mat["slot"]==10:
-        materials[10]=dict(tile=7,gain=0,offset=0,gamma=2.2,emit=0,rough=.81,F0=.04,height=0)
+        base=next(n for n in mat.node_tree.nodes if n.type=='BSDF_PRINCIPLED').inputs['Base Color'].links[0].from_node
+        assert base.type=='TEX_IMAGE' and base.image.colorspace_settings.name=='sRGB'
+        materials[10]=dict(tile=int(base.image.name[1:-4]),gain=0,offset=0,srgb=True,gamma=0,emit=0,rough=.81,F0=.04,height=0)
         continue
     def one(kind,optional=False):
         items=[n for n in mat.node_tree.nodes if n.type==kind]

@@ -22,6 +22,7 @@ master: source/bed.glb
 web:
 	python3 build.py
 check:
+	python3 test_atlas.py
 	node test.cjs
 	PROFILE=light python3 check_visibility.py
 	PROFILE=maximum python3 verify.py
@@ -39,7 +40,7 @@ package:
 	python3 package.py
 research: $(BLEND) out/resolve.so
 	HOLDOUT=1 VIEWS="reading linen" $(BLENDER) -P reference.py -P resolve.py
-	python3 research.py
+	python3 evaluate.py
 release: lighting
 	$(MAKE) references
 	$(MAKE) research

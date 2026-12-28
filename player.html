@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-PT"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Casa · Estudo 03.9</title>
+<title>Casa · Estudo 3.10</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none}
 body{margin:0;background:#1c1814;color:#fff6e5;font:14px system-ui;overflow:hidden}
@@ -40,14 +40,17 @@ body.studying :is(nav,aside,#pad,#hint){display:none}
 #quality #fps[aria-pressed=true]{background:#c5dab1;color:#182014}
 #meter{position:fixed;left:50%;z-index:3;top:max(19px,env(safe-area-inset-top));min-width:22ch;text-align:center;transform:translateX(-50%);font:12px ui-monospace,monospace;background:#15100dd9;padding:5px 9px;border-radius:6px;pointer-events:none;white-space:nowrap}
 button:focus-visible{outline:2px solid white;outline-offset:3px}
-@media(max-width:1230px){#meter{top:auto;bottom:12px}}
-@media(max-width:1020px){
+@media(max-width:1450px){#meter{top:auto;bottom:12px}}
+@media(max-width:1120px){
   nav{top:calc(max(12px,env(safe-area-inset-top)) + 48px);right:8px;left:8px;justify-content:center;flex-wrap:wrap}
   #quality{top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%)}
 }
-@media(max-width:430px){#quality{font-size:12px}#quality button,#quality #fps{padding:8px 6px}}
-@media(max-width:330px){#quality{font-size:11px}#quality button,#quality #fps{padding:8px 4px}}
+@media(max-width:600px){#quality{font-size:12px}#quality button,#quality #fps{padding:8px 6px}}
+@media(max-width:400px){#quality{font-size:11px}#quality button,#quality #fps{padding:8px 4px}}
 @media(max-height:460px){#hint{display:none}#plate span{top:auto;bottom:53px}}
+@media(max-width:600px){#adaptive span{display:none}}
+@media(max-width:350px){#quality{font-size:10px;gap:0}#quality button,#quality #fps{padding:9px 3px}}
+#adaptive[aria-pressed=true]{background:#aee1d2!important;color:#0c3028!important}
 body.studying #meter{top:54px;bottom:auto}
 </style>
 <canvas id="scene"></canvas>
@@ -55,6 +58,7 @@ body.studying #meter{top:54px;bottom:auto}
 <button id="light" aria-keyshortcuts="1" disabled>Light</button>
 <button id="medium" aria-keyshortcuts="2" disabled>Medium</button>
 <button id="maximum" aria-keyshortcuts="3" disabled>Maximum</button>
+<button id="adaptive" aria-pressed="false" aria-keyshortcuts="G" title="Adaptive Radiance" disabled>Adaptive<span> Radiance</span></button>
 <button id="compact" aria-pressed="false" title="Reduz a memória do mapa solar. Pode baixar os FPS." disabled>Compacto</button>
 <button id="fps" aria-pressed="false" aria-keyshortcuts="P" title="Resolução e fotogramas por segundo em movimento">FPS</button>
 </div>
