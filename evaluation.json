@@ -1067,11 +1067,8 @@
     "direct_bytes": 9554112,
     "atlas_bytes": 3192864,
     "rect_bytes": 2736,
-    "band_control_bytes": 5484768,
-    "band_control_raw": 5428224,
-    "adaptive_raw": 3080832,
     "png_bytes": 1103533,
-    "seconds": 8.009
+    "seconds": 5.621
   },
   "profiles": {
     "light": {
@@ -1079,60 +1076,60 @@
         "max": 6,
         "diff": 0.0032386,
         "pixels_changed": 3348,
-        "same_as_39": true,
+        "same_as_310": false,
         "hashes": {
-          "dense": "afbc28fee899c3af9b22a06524139f43604b18b0aee76f4c233ec107aae846f2",
-          "atlas": "831eb1b9d695386272ed71dd9372627c81fad19ca8155edd31a3e1f889a3b8cb"
+          "dense": "84147d9ebf5f21d96196a5d9955b8cdced86cf0344cd30ded61ec9b562fc2079",
+          "atlas": "9f1be50f22d1992d54860a631c26c4020a8991852e3fa95fea0f31045943e7fb"
         },
         "previous": 7.7854535,
-        "dense": 7.7854535,
-        "adaptive": 7.7860344,
+        "dense": 7.7963199,
+        "adaptive": 7.7969007,
         "regions": {
           "sun_on_wall": {
-            "dense": 13.5845664,
-            "atlas": 13.5845664
+            "dense": 13.6588078,
+            "atlas": 13.6588078
           }
         }
       },
       "room": {
         "max": 7,
-        "diff": 0.0134246,
-        "pixels_changed": 17818,
-        "same_as_39": true,
+        "diff": 0.0134212,
+        "pixels_changed": 17819,
+        "same_as_310": false,
         "hashes": {
-          "dense": "a8b1d8874d7cc0d153860eb132be90813e6c1a09541c30aeb4dd032657c6775c",
-          "atlas": "de4046be3532d55b29e07dedaa48c17ed6a3b58991840cc5c89880cb42bf433c"
+          "dense": "2cda3558d3c14707427eeee12b7e88163a789022ae47b62b63f1e6dfc7d7e03a",
+          "atlas": "6fcf01468a8c200fd82930374c7ff30a6576e2f97fe3985c9ff48704ddb35622"
         },
         "previous": 7.5984701,
-        "dense": 7.5984701,
-        "adaptive": 7.5980033,
+        "dense": 7.5880718,
+        "adaptive": 7.5876076,
         "regions": {
           "sun_on_floor": {
-            "dense": 6.2230944,
-            "atlas": 6.2230944
+            "dense": 6.1214191,
+            "atlas": 6.1214191
           }
         }
       },
       "chair": {
         "max": 5,
-        "diff": 0.0182845,
-        "pixels_changed": 26451,
-        "same_as_39": true,
+        "diff": 0.0182836,
+        "pixels_changed": 26443,
+        "same_as_310": false,
         "hashes": {
-          "dense": "487f651c514ef21c7974f378f7ac1e02394622511b61e375ca6fbdc807527c13",
-          "atlas": "316e7cc5df4db0a68dbb036eb9ae5cc3d0ae8bca9484a954905d19fe023ab647"
+          "dense": "80802882d9f1b654d9f1bf91c6d75fb5ddeae670905b19cc00bbc8c39159e097",
+          "atlas": "c3fd38541922694261144103ada0d436c5f9713a664846e3e40f94db94b557ed"
         },
         "previous": 5.7516174,
-        "dense": 5.7516174,
-        "adaptive": 5.752918,
+        "dense": 5.7371991,
+        "adaptive": 5.7385074,
         "regions": {
           "armrest": {
-            "dense": 20.527831,
-            "atlas": 20.5578438
+            "dense": 20.5674223,
+            "atlas": 20.5982865
           },
           "table": {
-            "dense": 9.3640873,
-            "atlas": 9.3669533
+            "dense": 9.3807319,
+            "atlas": 9.3835979
           },
           "contact": {
             "dense": 3.3668114,
@@ -1142,222 +1139,222 @@
       },
       "handle": {
         "max": 5,
-        "diff": 0.0121301,
-        "pixels_changed": 15601,
-        "same_as_39": true,
+        "diff": 0.0121296,
+        "pixels_changed": 15605,
+        "same_as_310": false,
         "hashes": {
-          "dense": "495c81dd9e4a50cc903fd18a72a61f68e041503f285fb4b2f7416b12b7b67446",
-          "atlas": "6a2199f3a0d2684222b5f0f2f508330cbde5ad6e813a842eed4eb84af55b22e1"
+          "dense": "483299142da0a5609fb0ed3353fc652f4a617f33bebc5a6f0c91e97fedb558c2",
+          "atlas": "7a05b062dada8765e4717bed2cd7bbcc8093ce205ad576c332b67be5eb855e02"
         },
         "previous": 6.1685618,
-        "dense": 6.1685618,
-        "adaptive": 6.1676535,
+        "dense": 6.1685772,
+        "adaptive": 6.1676642,
         "regions": {}
       },
       "corner": {
         "max": 3,
         "diff": 0.0008119,
         "pixels_changed": 1236,
-        "same_as_39": true,
+        "same_as_310": false,
         "hashes": {
-          "dense": "25ee4cc7ee492d38e2c31d47f8f9b44ed602cbff513802a98897e4fe8649e9dd",
-          "atlas": "01d2e177d521deef7882233cbca1b829d3b4ae8cc4cbe85074b1fddfd7bbf8b8"
+          "dense": "e5f7b023080c82cdebffbb2232a55120961a9d23922a4e0c18d3122569ba05de",
+          "atlas": "db5c09d06c750ebd9be3041b1ee2dfc4c53017559724faac36fac89ecfd9ebef"
         }
       },
       "table": {
         "max": 6,
-        "diff": 0.0610472,
-        "pixels_changed": 76590,
-        "same_as_39": true,
+        "diff": 0.0610567,
+        "pixels_changed": 76599,
+        "same_as_310": false,
         "hashes": {
-          "dense": "349eab3f85503ff800e34eb9b845ccaf163c180e33c78dc7fac71904bd5dad07",
-          "atlas": "d763da503361a4a17eb4d36b352657bf259458c46b0c201a53c309087b8fd711"
+          "dense": "382d4fd4efd948fda32c619ef380334b40645c02275d6af94abd210102d68263",
+          "atlas": "55750ddee035d5d4efa1f499e98d67c290c57ed4ab89423330d40129f35e2f1b"
         }
       },
       "return": {
         "max": 3,
         "diff": 7.5e-05,
         "pixels_changed": 93,
-        "same_as_39": true,
+        "same_as_310": false,
         "hashes": {
-          "dense": "3629b8d36fdffb7f6433ad94cc1c3e8939baeb2d96902ae0e6141396f4fbea42",
-          "atlas": "3ec90ba8ed1c75ad164ef172e176c1466e63860d0e639816228764a79079982a"
+          "dense": "5fa36c3d01a203ad8bc2f767a879cb2d4505fb391a22aa0f3f8ae90f1760d7ab",
+          "atlas": "b8a1aedd3e1d8ad5b289791bd016961cda360aeae577ff40e621d5ebfd59f153"
         }
       },
       "door": {
         "max": 4,
         "diff": 0.0013923,
         "pixels_changed": 2014,
-        "same_as_39": true,
+        "same_as_310": false,
         "hashes": {
-          "dense": "74c59a19b822a655d01051e72748de71f0addf9a7de51ef0250a2ade4311898a",
-          "atlas": "912dc1fe8629367970a0c6214e49ca6fe5b63d1aedb0336dad70be2356141c51"
+          "dense": "37524e33e5997e1fc9a9bd93e8bfe77644b3ae0b92b84b5bdbc2e3b273dd3aad",
+          "atlas": "87d70c3b6fd7baa72150df6aac62dcbc57c5195c9a4437512d2d93a043e0a8cd"
         }
       },
       "rear": {
         "max": 6,
         "diff": 0.0078211,
         "pixels_changed": 7565,
-        "same_as_39": true,
+        "same_as_310": false,
         "hashes": {
-          "dense": "ceb69d3613ecfeeba63ec7981496990876dba929a20231373bc295a176c8d762",
-          "atlas": "242183065f6ee3f623b2589d7f0b965da211aa46ee40d1ebbdd7ef53997e3476"
+          "dense": "ba6f4f1c3a12d6fac27c6af2fdeb765fb7b0be7114bc1078410d0808d1799d50",
+          "atlas": "10889fed023a4bcc27f894fc96938b179750eab77d2390c9ac7bd9b32a694b2c"
         }
       },
       "detail": {
         "max": 5,
-        "diff": 0.0716885,
-        "pixels_changed": 102709,
-        "same_as_39": true,
+        "diff": 0.0716675,
+        "pixels_changed": 102705,
+        "same_as_310": false,
         "hashes": {
-          "dense": "c1f9ceef30d317566e3cb84c7d6ab20d5e3e6fa5bff359ab2eb8a46798f43a9b",
-          "atlas": "6d1ad171fc086f4347c1f537b7b110ce6b1af29f3042afc0db0f150ae21d34bb"
+          "dense": "1f8d0b3fc9db01d14e8b641273b051a26b361339111f4d7a631a225986203984",
+          "atlas": "f2e82f91fa5e496612d8e86124990ab9926d63c076b86f30d903ae6a8990a887"
         }
       },
       "threshold": {
         "max": 4,
         "diff": 0.0010742,
         "pixels_changed": 1388,
-        "same_as_39": true,
+        "same_as_310": false,
         "hashes": {
-          "dense": "048a71c00df184ace9a080d4cc48d8db592c893f66c6cfd409062bc3e8a4ed4f",
-          "atlas": "c9803ab2826def0d60f575a2dd36fd3b3bcd7008229e3300bd5ec15e5903ffe5"
+          "dense": "1ec1f513ba6af7a8449f4f98f900f01676992322613a12f5b56cc71f9f199f17",
+          "atlas": "0e4093d51fde14fcf7e31f0f76e5ca7c83e9ad06d9eabc75682400f6cbc4141d"
         },
         "previous": 6.0119526,
-        "dense": 6.0119526,
-        "adaptive": 6.0121472,
+        "dense": 6.013555,
+        "adaptive": 6.0137496,
         "regions": {}
       },
       "window": {
         "max": 5,
-        "diff": 0.0240012,
-        "pixels_changed": 31580,
-        "same_as_39": true,
+        "diff": 0.0240111,
+        "pixels_changed": 31583,
+        "same_as_310": false,
         "hashes": {
-          "dense": "e2e330aaa0409929dbb91103da237bac2702f6a5c5d2765fd71e9e772d325074",
-          "atlas": "8c733cf3d32713be24d8919d266f3355243e6e9aa1619019fa77e000f3c902e6"
+          "dense": "47c0e757463fea3581600500855a3bf284fdb380176db368d6d752ef5e254c02",
+          "atlas": "5d96bec1a26801d77f99536c4f6231fab4fdc90c8bf21765e4d7ba35fcb80893"
         },
         "previous": 5.779201,
-        "dense": 5.779201,
-        "adaptive": 5.7803344,
+        "dense": 5.7700609,
+        "adaptive": 5.7712033,
         "regions": {}
       },
       "bedroom": {
         "max": 5,
-        "diff": 0.0085807,
-        "pixels_changed": 15863,
-        "same_as_39": false,
+        "diff": 0.0085901,
+        "pixels_changed": 15900,
+        "same_as_310": false,
         "hashes": {
-          "dense": "acc87f638e2e977e6c88e06adc0f087b3043ef983aa5689f806315c64346666f",
-          "atlas": "c03fa669ec7ac0de8e780b4c5ea9f0b22ddcc04285f158bbacd014daacb490f6"
+          "dense": "f26f10a8fdc3e5a8706afa5dacf9fbcc2bbbb50ba45d0e188e24179b4a8ac348",
+          "atlas": "01e8d4aea02a6c94361d62cf43d46affa91f43b19257768a46bb534dee69719c"
         },
-        "previous": 4.6308685,
-        "dense": 4.5802221,
-        "adaptive": 4.5804814,
+        "previous": 4.5802221,
+        "dense": 4.5624014,
+        "adaptive": 4.5626445,
         "regions": {}
       },
       "bed": {
         "max": 4,
-        "diff": 0.0130071,
-        "pixels_changed": 24385,
-        "same_as_39": false,
+        "diff": 0.0130105,
+        "pixels_changed": 24418,
+        "same_as_310": false,
         "hashes": {
-          "dense": "1fae16ea5ac13baf5b609766ed5ac77c26f466f805c8419be4c3d6017086d4a3",
-          "atlas": "747a8de6578d9fee2872ffab892ba9e7f11e1ec81b151782a2aee7af55dc11a0"
+          "dense": "8520da8abb8ab095a3f8f870811320e44ea7ff7d79a9a5f8d42ec09c367201de",
+          "atlas": "f7f3ce8f158d0ee47e7c20c5325240314a3542861d64a5559193c8bf30556e48"
         },
-        "previous": 5.2773787,
-        "dense": 4.8744817,
-        "adaptive": 4.8751809,
+        "previous": 4.8744817,
+        "dense": 4.8439017,
+        "adaptive": 4.8445932,
         "regions": {}
       },
       "reading": {
         "max": 6,
-        "diff": 0.0490655,
-        "pixels_changed": 67739,
-        "same_as_39": true,
+        "diff": 0.0490749,
+        "pixels_changed": 67755,
+        "same_as_310": false,
         "hashes": {
-          "dense": "2bc5ceb1d07ed2918211d5b8a0ae71a68369ca54ffa946a4cf2883e255ac2fe0",
-          "atlas": "131e18c413247d6722c1cdf58377f70b1cc81a5e39b2841f077ba7cec4b196e0"
+          "dense": "1c92bacfc70f95b4b9687aa4efa2a54c82d5eb00e66a443387c4fb406a0f31c1",
+          "atlas": "22119bc8ac548404a768b6ad8ecc95b448098d20a7666725541b19bf9438404a"
         },
         "previous": 6.544958,
-        "dense": 6.544958,
-        "adaptive": 6.5521219,
+        "dense": 6.5407,
+        "adaptive": 6.5478579,
         "regions": {}
       },
       "linen": {
         "max": 4,
-        "diff": 0.014904,
-        "pixels_changed": 29573,
-        "same_as_39": false,
+        "diff": 0.0148993,
+        "pixels_changed": 29576,
+        "same_as_310": false,
         "hashes": {
-          "dense": "b16e785d1558e4385d308597c64c3090dc7cebc610cb5215dab33d10595c89d9",
-          "atlas": "3de6c01a5d4acc05ef96e962f0711b265e95bc414a57d437b3d378bf2da2baaa"
+          "dense": "f7c3e85b96253bf7dc69a0aef21dce958da679b0f66a76921a2453acfedada9c",
+          "atlas": "d17203cb08aef8cc3fde8382f47cdc0a07f84f7d761d37b3d5f4f597b33a7cc5"
         },
-        "previous": 4.7394526,
-        "dense": 4.6416079,
-        "adaptive": 4.6417674,
+        "previous": 4.6416079,
+        "dense": 4.6035622,
+        "adaptive": 4.6037007,
         "regions": {}
       }
     },
     "medium": {
       "hall": {
         "max": 6,
-        "diff": 0.1009581,
-        "pixels_changed": 156970,
-        "same_as_39": true,
+        "diff": 0.1009276,
+        "pixels_changed": 156957,
+        "same_as_310": false,
         "hashes": {
-          "dense": "d89cf42d359f0e90864736527f0aaf0b0a5ca1c05b6c800609dcc5e8e03261f2",
-          "atlas": "1f3e13acb47c080431cd354f95d3bea6fec09327a281bce977d4a310932a8b9d"
+          "dense": "c2c1865d617d7dba1cfda3177897f68b2c7c56a2b088e6dfeb90c0b03239fbf5",
+          "atlas": "187053343d56aee23d592ce643271d92373f7b83c0a2e7dcc32d94783b7ad504"
         },
         "previous": 6.519919,
-        "dense": 6.519919,
-        "adaptive": 6.5176089,
+        "dense": 6.5222651,
+        "adaptive": 6.5199974,
         "regions": {
           "sun_on_wall": {
-            "dense": 6.5258149,
-            "atlas": 6.5089482
+            "dense": 6.5822575,
+            "atlas": 6.5649247
           }
         }
       },
       "room": {
         "max": 8,
-        "diff": 0.0559576,
-        "pixels_changed": 105831,
-        "same_as_39": true,
+        "diff": 0.0559165,
+        "pixels_changed": 105781,
+        "same_as_310": false,
         "hashes": {
-          "dense": "4f42ab4a4171b734e70bcd42b28e29cf3ca6ce0d8108346228d9e1be06ddf193",
-          "atlas": "98159f3a3e4d9ed85da895b10ef8208dd763cb43dda07c83e30d28f2c505dac9"
+          "dense": "033577df7061f4023eb87a4933c625508bc4de766acee33dfe87095c2376f0bc",
+          "atlas": "c7428954bc640ccbc40909443cf82b00f2c039fe65d3fd45ed56e1fcf3d1e9a6"
         },
         "previous": 6.0087933,
-        "dense": 6.0087933,
-        "adaptive": 6.0089468,
+        "dense": 5.9861261,
+        "adaptive": 5.9862316,
         "regions": {
           "sun_on_floor": {
-            "dense": 3.9750136,
-            "atlas": 3.9739492
+            "dense": 3.7799901,
+            "atlas": 3.778576
           }
         }
       },
       "chair": {
         "max": 4,
-        "diff": 0.038573,
-        "pixels_changed": 74302,
-        "same_as_39": true,
+        "diff": 0.0385841,
+        "pixels_changed": 74355,
+        "same_as_310": false,
         "hashes": {
-          "dense": "af78623e909f72a93ea0f479cc238d4a79a8836135914ae46a6daf52f617e120",
-          "atlas": "e7164c4bcbf0c50c33d8b0bab07b73430b467f35f7b19a666771b92fe6d1c703"
+          "dense": "14885ea2e0b66643beb4e99a10e96e474a8c54b3b1f46b669026e9edb3355c16",
+          "atlas": "fadf439b12223098bb98776909f13b5ba4463292cb32719328679df2f231b331"
         },
         "previous": 4.7352499,
-        "dense": 4.7352499,
-        "adaptive": 4.7356456,
+        "dense": 4.7160001,
+        "adaptive": 4.7163863,
         "regions": {
           "armrest": {
-            "dense": 10.3470094,
-            "atlas": 10.3439762
+            "dense": 10.4994146,
+            "atlas": 10.4977118
           },
           "table": {
-            "dense": 6.3753307,
-            "atlas": 6.3849206
+            "dense": 6.3775353,
+            "atlas": 6.3872354
           },
           "contact": {
             "dense": 4.2560108,
@@ -1367,222 +1364,222 @@
       },
       "handle": {
         "max": 5,
-        "diff": 0.0587118,
-        "pixels_changed": 112499,
-        "same_as_39": true,
+        "diff": 0.0587097,
+        "pixels_changed": 112500,
+        "same_as_310": false,
         "hashes": {
-          "dense": "964a6e84c5496d091fe3aa048e5e5525c2d9287e04a76521994d426f26ca0891",
-          "atlas": "bd34b2631d6cff1226a8564af5444e9f3aba2533be53b6dea1f89e554ceac62d"
+          "dense": "6107606ff950b2a84f9a46f4e2a3ccf042689a2b12ae3953397e63db70c5eff2",
+          "atlas": "f07272921533dcff14e4aed85e67df71699ccf4692c9b37467468f416b71d7d7"
         },
         "previous": 5.2905959,
-        "dense": 5.2905959,
-        "adaptive": 5.2915136,
+        "dense": 5.2905783,
+        "adaptive": 5.2914939,
         "regions": {}
       },
       "corner": {
         "max": 3,
-        "diff": 0.0342164,
-        "pixels_changed": 61171,
-        "same_as_39": true,
+        "diff": 0.034216,
+        "pixels_changed": 61174,
+        "same_as_310": false,
         "hashes": {
-          "dense": "0778212541e9d9bcfedd0367dfab8c9972e9d364c70e3f6ff08df83fb6acb6a4",
-          "atlas": "d62b9b6d2a74e9932b2b24ede2a5179b8d87e5bab0f13450bffe5896995601f0"
+          "dense": "8836149ab2c29eb0a65adeb2b6abee54371f9bff1f8ad77b7468a92dad3fd280",
+          "atlas": "85617b02c0ff2d072f76836d5a0c173d7e1de890a865226d50a3d4327dd8c8ff"
         }
       },
       "table": {
         "max": 5,
-        "diff": 0.0648007,
-        "pixels_changed": 112421,
-        "same_as_39": true,
+        "diff": 0.0648032,
+        "pixels_changed": 112424,
+        "same_as_310": false,
         "hashes": {
-          "dense": "e22e9166851c98d328528b7a8791c4aedf8eb93d4defd5e3a08cac1fbc2793d6",
-          "atlas": "6bf0b31788e0755e05c771edb98db84a09db994cd8c2e14c6e509ba078098818"
+          "dense": "d19c853cf3c2f2a46827e348e4303363516fa171f055b8dfdb830b24866e55cf",
+          "atlas": "8f490e6cbf4562e51cdffd0a64b6aa32f40ad72f23866fd9f5195b16eb15bef7"
         }
       },
       "return": {
         "max": 4,
-        "diff": 0.0411094,
-        "pixels_changed": 76045,
-        "same_as_39": true,
+        "diff": 0.0411291,
+        "pixels_changed": 76101,
+        "same_as_310": false,
         "hashes": {
-          "dense": "7e05b638bc6c4d6caefa1e228c3f4b26f2aa501079ecd03e9c86664f12114665",
-          "atlas": "1480fc344b806208e15b62740da6ccf97df67af84db4e85ed3e16dd67507020f"
+          "dense": "9e99a75ab58f63eafcd549ed28389d2d0eb759a54ad5e2faef5455896bdd0d23",
+          "atlas": "b0285cdcc31d202c98aaf07fd6c731481967a38a87f9cd02944e9e053018708e"
         }
       },
       "door": {
         "max": 4,
-        "diff": 0.0672278,
-        "pixels_changed": 122398,
-        "same_as_39": true,
+        "diff": 0.0672527,
+        "pixels_changed": 122453,
+        "same_as_310": false,
         "hashes": {
-          "dense": "a79244e6c89d51fab92897410fb1c20bc2417a82103d44deebf5467c00777adb",
-          "atlas": "e5ca7a7194583f13a1578c4d2807a43d2df4ae0f8a2954098c43aaeb28cf356a"
+          "dense": "badeb2859952da316f9e9ba13bf90229cfa1c538089d526606bea02428e7ce2f",
+          "atlas": "d5aa0da43eb1f4316143f4e1ef7cfa96edca58c87c162879caeb00fa694b6831"
         }
       },
       "rear": {
         "max": 6,
-        "diff": 0.0676547,
-        "pixels_changed": 109666,
-        "same_as_39": true,
+        "diff": 0.067659,
+        "pixels_changed": 109683,
+        "same_as_310": false,
         "hashes": {
-          "dense": "c77a817d768b9bc20f297d73e19824437d53520ef10b65c3ade3392250189eea",
-          "atlas": "5701244f1546d3287b3f12547f4448adceab565d515c588290c6735460f1ceac"
+          "dense": "3e838a776b9dea46171d57c3052b2cfa00ccb48b12b5ea2fe0ed95f42a6c1cc4",
+          "atlas": "119ff68d982faf628ff576452320a889445f5132043eaa3c513a5df986699982"
         }
       },
       "detail": {
         "max": 5,
-        "diff": 0.0718343,
-        "pixels_changed": 124011,
-        "same_as_39": true,
+        "diff": 0.071815,
+        "pixels_changed": 123980,
+        "same_as_310": false,
         "hashes": {
-          "dense": "3ef43354aadf8de4e045458b41eaafa1ffcad9fb45899b8ddca923d88b94f926",
-          "atlas": "c65a1abc8a1f887b11d39db1d768979b6a5b97cfe3de73e1149f8f18ea8b8eed"
+          "dense": "8d3fe73fe817e830626a427368b5a22c85b604a9d7369b9dafa96c779d44c749",
+          "atlas": "2a668ed5ce3a7d0da17fb52b8d1b54d7221e4990a3bd15981dcecea7e8027f13"
         }
       },
       "threshold": {
         "max": 4,
-        "diff": 0.0583406,
-        "pixels_changed": 105763,
-        "same_as_39": true,
+        "diff": 0.0583175,
+        "pixels_changed": 105719,
+        "same_as_310": false,
         "hashes": {
-          "dense": "95e8bdf91f13bfce0f27c510d9749369021023340faf0a7f4cebadd60eb082a2",
-          "atlas": "b2eaae6bd3a81a504948a23cc6b24fb0aa566ac7283b83fecc426d829612244d"
+          "dense": "6a671df6503d3ebea1c4a2355ced2b1d7640d70153fd608b39641d8f144838b5",
+          "atlas": "09dcac86582c5fe2a473b85c3733689fea5c3b77e3ec16364915cf7c517a0a87"
         },
         "previous": 5.2100754,
-        "dense": 5.2100754,
-        "adaptive": 5.212491,
+        "dense": 5.2123628,
+        "adaptive": 5.2147672,
         "regions": {}
       },
       "window": {
         "max": 5,
-        "diff": 0.0433033,
-        "pixels_changed": 77544,
-        "same_as_39": true,
+        "diff": 0.0432922,
+        "pixels_changed": 77530,
+        "same_as_310": false,
         "hashes": {
-          "dense": "0e061493b3256e576472018cba7c2216aac8906a4e060330be1bd85edcff7ae8",
-          "atlas": "97bac22a4a82466c969a56af066b89d4c7157eb071a389825a6f8c06aa7fceaa"
+          "dense": "691065ced9f2eb2fa71e2a0298ccd0a756ad5ff55f4ed7c39cb21fd3dfe3cae6",
+          "atlas": "65600fa666651d5f09ee051b628fdfd8467835b42c60d3bbf20c67de81075016"
         },
         "previous": 5.2030178,
-        "dense": 5.2030178,
-        "adaptive": 5.2035974,
+        "dense": 5.1916367,
+        "adaptive": 5.1922385,
         "regions": {}
       },
       "bedroom": {
         "max": 3,
-        "diff": 0.0303374,
-        "pixels_changed": 60009,
-        "same_as_39": false,
+        "diff": 0.0303224,
+        "pixels_changed": 59972,
+        "same_as_310": false,
         "hashes": {
-          "dense": "739f9182a8bfd03b35eafdb9297da99cab20573df42be17bb543e7e345917962",
-          "atlas": "ca709debdace6af6bde443fd68e7f2f0bf95fe4cee34623cf15a37e0d35c5a01"
+          "dense": "42d329764c6d6c98a103c29fc1b188dac5d1b15469057687fb864b691fd12e83",
+          "atlas": "cb1d87f03180e1109ba91956891ecc7c122dd3d76f5bd841edb083984982fde0"
         },
-        "previous": 4.5629132,
-        "dense": 4.5211746,
-        "adaptive": 4.5214288,
+        "previous": 4.5211746,
+        "dense": 4.5019805,
+        "adaptive": 4.5022377,
         "regions": {}
       },
       "bed": {
         "max": 3,
-        "diff": 0.0275587,
-        "pixels_changed": 55212,
-        "same_as_39": false,
+        "diff": 0.0275819,
+        "pixels_changed": 55256,
+        "same_as_310": false,
         "hashes": {
-          "dense": "a04a87e45c61faab3364028d683deb3c0d5e4f92dfd1948755abcdfeadfa6c3d",
-          "atlas": "ec2a6b57951a61bc487b53cac70da12fb8526596dc08fe214465ccb6b69de186"
+          "dense": "6c8719865ed43ee7ac605a8ae428f311e75c8b7481c892734273fb5c19829fde",
+          "atlas": "85e144f515e49fa54639b3a83dc007fbf2fb8135821f8344e72b8ee551655593"
         },
-        "previous": 5.1231104,
-        "dense": 4.8039712,
-        "adaptive": 4.8042108,
+        "previous": 4.8039712,
+        "dense": 4.7712569,
+        "adaptive": 4.7715188,
         "regions": {}
       },
       "reading": {
         "max": 4,
-        "diff": 0.0554621,
-        "pixels_changed": 98056,
-        "same_as_39": true,
+        "diff": 0.0554715,
+        "pixels_changed": 98082,
+        "same_as_310": false,
         "hashes": {
-          "dense": "24e13c2dda1a1f340542fb123295c60ce563591fc687d4d410a85b8d3e5c68b1",
-          "atlas": "7f96449bd831e209a0529223fa665cb7b0c2b4c18b3e6115dac5d5c5651b3ab1"
+          "dense": "d07e83cdb1979bd00820237b9afa6eb708027a88c3c54075add04f77ec9bb947",
+          "atlas": "5bef0f9add2b12fd71108b7812acabca3dc2c36368c38701d5677900cb0b07fb"
         },
         "previous": 5.4065308,
-        "dense": 5.4065308,
-        "adaptive": 5.4101239,
+        "dense": 5.4011531,
+        "adaptive": 5.4047402,
         "regions": {}
       },
       "linen": {
         "max": 3,
-        "diff": 0.0290831,
-        "pixels_changed": 57970,
-        "same_as_39": false,
+        "diff": 0.0291019,
+        "pixels_changed": 58013,
+        "same_as_310": false,
         "hashes": {
-          "dense": "8851786e14c63dd18ba79912b479e04b13ebdf016d58fea21aac29c58c1031d3",
-          "atlas": "f0ed69773d65b5c66f4d67ac8361a111386a6c30388517c997ac024fbacd7ded"
+          "dense": "af0f069ccc64b1b732c886be6e0a26c26c2ea9ccaf0619ace055fb3b7df6ed66",
+          "atlas": "ab5f38a5fbde252200dc5f0ab19d317fd9a543e3c96adc5bf158034dd9b6737f"
         },
-        "previous": 4.8931267,
-        "dense": 4.8171605,
-        "adaptive": 4.8177405,
+        "previous": 4.8171605,
+        "dense": 4.7792378,
+        "adaptive": 4.7798307,
         "regions": {}
       }
     },
     "maximum": {
       "hall": {
         "max": 6,
-        "diff": 0.0860202,
-        "pixels_changed": 140189,
-        "same_as_39": true,
+        "diff": 0.0860211,
+        "pixels_changed": 140205,
+        "same_as_310": false,
         "hashes": {
-          "dense": "1ed3676d4e3df6cd51ca8a00341f33087b700ae18f2c4427ca949bf466182a24",
-          "atlas": "16843d8c5f1cfca0ad8679e87096078da94e4ed2cb831b5407a1edf3aa897db2"
+          "dense": "e6d2b19acd73b89a2378141bfb8a9f64d55ea21514fc2b0beebe6af5f543c1f6",
+          "atlas": "b4e57849983b5f0db8fbabcecb668836446611622da0a8a898c8b0610e39dc6a"
         },
         "previous": 6.4939073,
-        "dense": 6.4939073,
-        "adaptive": 6.4919946,
+        "dense": 6.4971412,
+        "adaptive": 6.4953194,
         "regions": {
           "sun_on_wall": {
-            "dense": 6.8521999,
-            "atlas": 6.8374795
+            "dense": 6.9099216,
+            "atlas": 6.8955915
           }
         }
       },
       "room": {
         "max": 6,
-        "diff": 0.0461398,
-        "pixels_changed": 89912,
-        "same_as_39": true,
+        "diff": 0.0463653,
+        "pixels_changed": 90089,
+        "same_as_310": false,
         "hashes": {
-          "dense": "5de8b241bebcf7b138917926d20101f5c344f82bb9152647f68f6c012e99bde1",
-          "atlas": "97560cceb6a7bbcd66ae18230f8fdf2d7e2aee008052b6cf90f37f1c4db16c40"
+          "dense": "217959ca9de7e59216c38f2d43ec13597a84d18e8c59a4d07faa4c726ecb8c71",
+          "atlas": "ac78eced350b4e9ab747f0eff8d320c6cbae733bf33cb39741deeaeb693810d1"
         },
         "previous": 6.0482399,
-        "dense": 6.0482399,
-        "adaptive": 6.0483638,
+        "dense": 6.0312864,
+        "adaptive": 6.0315604,
         "regions": {
           "sun_on_floor": {
-            "dense": 3.9916876,
-            "atlas": 3.9910421
+            "dense": 3.7926731,
+            "atlas": 3.7922296
           }
         }
       },
       "chair": {
         "max": 3,
-        "diff": 0.0297317,
-        "pixels_changed": 59019,
-        "same_as_39": true,
+        "diff": 0.0297059,
+        "pixels_changed": 58981,
+        "same_as_310": false,
         "hashes": {
-          "dense": "e79d7d6978d3c9b77943de98ad61036edc71a4d9fe696de3eac583ee83f0926c",
-          "atlas": "a516f4eca55ae8009d1d5843beb4267004b150990bcd873636dad247c896295c"
+          "dense": "91656413b5e00a33f622781ec6e0b72631423904fe6aa7c60370ffbcf95727c2",
+          "atlas": "e9a8be6b4147ced482fcb39c15799c6f05545c1448701d1076d3fd885ec73e9f"
         },
         "previous": 4.5756499,
-        "dense": 4.5756499,
-        "adaptive": 4.5763092,
+        "dense": 4.5562954,
+        "adaptive": 4.5569693,
         "regions": {
           "armrest": {
-            "dense": 6.8919753,
-            "atlas": 6.8906982
+            "dense": 7.1322371,
+            "atlas": 7.1303214
           },
           "table": {
-            "dense": 6.5090388,
-            "atlas": 6.5233686
+            "dense": 6.510582,
+            "atlas": 6.5251323
           },
           "contact": {
             "dense": 4.6340013,
@@ -1592,198 +1589,237 @@
       },
       "handle": {
         "max": 5,
-        "diff": 0.0530015,
-        "pixels_changed": 105452,
-        "same_as_39": true,
+        "diff": 0.0529985,
+        "pixels_changed": 105444,
+        "same_as_310": false,
         "hashes": {
-          "dense": "c6f37904d20a1713aac31962cfafda2c2bbebb43228168533847e0a6ffee701a",
-          "atlas": "c736a204e3d382a0057b6c2e0bc432222855730ef8d4b41a6aa4fff4bdc063e2"
+          "dense": "c3301416b9171b20305d564f27868086963da9fc6655dae078d1f67f5f9f3b90",
+          "atlas": "ebb4eff5b53dcaf1728f08b0583e42dcab63d1f3767e816cb1121f82bdb717a0"
         },
         "previous": 5.2939841,
-        "dense": 5.2939841,
-        "adaptive": 5.2958942,
+        "dense": 5.2939708,
+        "adaptive": 5.2958848,
         "regions": {}
       },
       "corner": {
         "max": 3,
-        "diff": 0.0297389,
-        "pixels_changed": 54760,
-        "same_as_39": true,
+        "diff": 0.0298302,
+        "pixels_changed": 54860,
+        "same_as_310": false,
         "hashes": {
-          "dense": "78bda1e80994a4f6775dec8f270453eff1d76a8f55de505b3c8d248084c27a7f",
-          "atlas": "400badd60f945fe98986a6718ea734b806b17f49891190b964fe102027640aba"
+          "dense": "c145fdb2f194948bdc01a592a1cf45b7695406bbecb9ed461b024e3b815bbe3e",
+          "atlas": "8837626194fb1f79d4f82fb1832bbe060d9df165cbe7c15c090c4eaf039b94a3"
         }
       },
       "table": {
         "max": 4,
-        "diff": 0.048221,
-        "pixels_changed": 90796,
-        "same_as_39": true,
+        "diff": 0.0482202,
+        "pixels_changed": 90809,
+        "same_as_310": false,
         "hashes": {
-          "dense": "3ce2e03cc4919c6d90c068f82373534f6c33b065cf84b6526ca363ffb0f6ca34",
-          "atlas": "f7890b8c3ebacb1f109b2ada529378ec63fcc7180ac4f5246d3563b93acc0dee"
+          "dense": "af72b6561bd160313d661c0e851c883b316cc00f65276ebbeeba1fd27bf2b9d6",
+          "atlas": "38982ca711b3124d77d0a44a0574d54e08d0690365675d8b7120022311526084"
         }
       },
       "return": {
         "max": 3,
-        "diff": 0.0355003,
-        "pixels_changed": 67117,
-        "same_as_39": true,
+        "diff": 0.0355208,
+        "pixels_changed": 67168,
+        "same_as_310": false,
         "hashes": {
-          "dense": "fe047b0e3a3e29636e9001668e7a1c21494c7b80430b63b4637fc42498fb4f6d",
-          "atlas": "72161421863da924b6efb5816733c10aa240d2801620da02c359b0d0b332e196"
+          "dense": "4489900bef4532eb0e53507348e6f8519a5264afa86890ab82461c4d0124cd94",
+          "atlas": "ea2f439c4d32ab00348d71f73b7f55a37d1188af979cc5d7c0638f6b590236ac"
         }
       },
       "door": {
         "max": 4,
-        "diff": 0.0631323,
-        "pixels_changed": 113722,
-        "same_as_39": true,
+        "diff": 0.0631863,
+        "pixels_changed": 113809,
+        "same_as_310": false,
         "hashes": {
-          "dense": "f3d3d5419825c2b3ca9f42e5961bd26e844dc71d745801132be21747e4370fdf",
-          "atlas": "f124edd1fb97cd6cc0eb3c17162bad3d7cdf654f2074c88f5ca2d6d9f9107823"
+          "dense": "95c2e371fbadb25255b18c1d0c1168a210ee3f8504b77851c3b7880adb1dba39",
+          "atlas": "c7429bac6de1fd7ecf16c3f668c7823da398dcecdbe14581e3d422b375ab7196"
         }
       },
       "rear": {
         "max": 4,
-        "diff": 0.0584795,
-        "pixels_changed": 98744,
-        "same_as_39": true,
+        "diff": 0.0584731,
+        "pixels_changed": 98725,
+        "same_as_310": false,
         "hashes": {
-          "dense": "5b2427603f1e63ea3db2a157d94ce211b5bde3be8f9ec27bfc29b8a7469b83f1",
-          "atlas": "ac50402784e4b1a2fe6c675e054be54f532c0a5cedd8bebf6526239fdc02af8d"
+          "dense": "16a9e55b0d989f48e0dfae8519cbef5a427e2ec902aca90369f13b7ee1068b9b",
+          "atlas": "bed9ef11a5812d9ffab11bbfe5c13688208f93810b794c7336f8fd57505801f6"
         }
       },
       "detail": {
         "max": 4,
-        "diff": 0.0567395,
-        "pixels_changed": 102775,
-        "same_as_39": true,
+        "diff": 0.0567413,
+        "pixels_changed": 102766,
+        "same_as_310": false,
         "hashes": {
-          "dense": "ddbd9bd33c9cbe0a425b2019b1846cb0ca7d4f35ecf095c7b2960e6d1fd56241",
-          "atlas": "c07ef4265bc7c1188f626911e2d196dd97ead74052a65e5e86fe0800b81bfe91"
+          "dense": "4aed004010d53c7fcf6b03fff5fc81611421239828cb9f43e277302bb6463597",
+          "atlas": "028fc74b073256f056c684bf418dbdb33070caecf793aefb413728478e32a81f"
         }
       },
       "threshold": {
         "max": 4,
-        "diff": 0.0522715,
-        "pixels_changed": 94111,
-        "same_as_39": true,
+        "diff": 0.0523795,
+        "pixels_changed": 94310,
+        "same_as_310": false,
         "hashes": {
-          "dense": "24f602b3a89c8b12051254920b32aaa43aeb71994388d3bcdce8055e119eaac3",
-          "atlas": "b8c992d19bb2a207a46e37bb26817902abe524f5dc7ac8686a529258a732a44a"
+          "dense": "de3cd288030392a834804f44930906f4cefacdf0f2d53952c0e02efc2723ed20",
+          "atlas": "df8acaecce03703b3cef2e48ae8dc9d37a2d58c9a4aaec6f12090511e3551a5d"
         },
         "previous": 5.0612281,
-        "dense": 5.0612281,
-        "adaptive": 5.0633256,
+        "dense": 5.0659126,
+        "adaptive": 5.0679407,
         "regions": {}
       },
       "window": {
         "max": 3,
-        "diff": 0.0339305,
-        "pixels_changed": 63079,
-        "same_as_39": true,
+        "diff": 0.0339378,
+        "pixels_changed": 63098,
+        "same_as_310": false,
         "hashes": {
-          "dense": "cc71cf28902cc2851a186e53b74873ed417b7394f34ac9f8c61af602925188bb",
-          "atlas": "55c28fe4bda3901c11b078e138c69fda6c240ec6a755e01aae80a79de08ae41b"
+          "dense": "e300af9b0b754f1a61de71f35d9d4ca582fc3a98659ce83311f312ccb099f596",
+          "atlas": "01dd15c6c99a93d4047d79317110ede196f5a35b3e8cf8656f7a09e23362ce64"
         },
         "previous": 5.0889438,
-        "dense": 5.0889438,
-        "adaptive": 5.0889416,
+        "dense": 5.0776132,
+        "adaptive": 5.0776012,
         "regions": {}
       },
       "bedroom": {
         "max": 3,
-        "diff": 0.0237067,
-        "pixels_changed": 48563,
-        "same_as_39": false,
+        "diff": 0.0237178,
+        "pixels_changed": 48599,
+        "same_as_310": false,
         "hashes": {
-          "dense": "6db4224934464456e7e3e2d10d353d24557c19ae49f83cc5162b1af819560284",
-          "atlas": "21684d6aad6cca815719c65c8df3a33af5cd12ea374cb630237b7f27cbbc8626"
+          "dense": "3ae2a8fa281192e6918b0c06c7336676dff89a2894808219550bd75c7f7fb130",
+          "atlas": "d9ce0d28c7beb1f60db68a5cb71a7cd102ad48929b8197a9447fc03e7c603090"
         },
-        "previous": 4.5472188,
-        "dense": 4.5045971,
-        "adaptive": 4.5050193,
+        "previous": 4.5045971,
+        "dense": 4.4825429,
+        "adaptive": 4.4828957,
         "regions": {}
       },
       "bed": {
         "max": 3,
-        "diff": 0.0204162,
-        "pixels_changed": 41742,
-        "same_as_39": false,
+        "diff": 0.0202898,
+        "pixels_changed": 41423,
+        "same_as_310": false,
         "hashes": {
-          "dense": "baf1db8dbcc8ccc42fc51afc1e7fdc1d37cad9b6a98107594b13dab883afc533",
-          "atlas": "94dec6819a785127d41b9c416053ff71e71eb3a6895d1537cad7e80d91d02348"
+          "dense": "ae12996ea3b4b3317b907abd7be5781639ed398f0cca01e0438052653ee7a7c0",
+          "atlas": "9714f398098b2b8478dc4c2172fb61d3bb98da3f2fd27dbf5b9646d2af4c6446"
         },
-        "previous": 5.1468437,
-        "dense": 4.8209534,
-        "adaptive": 4.8212959,
+        "previous": 4.8209534,
+        "dense": 4.7933702,
+        "adaptive": 4.7938134,
         "regions": {}
       },
       "reading": {
         "max": 4,
-        "diff": 0.0437204,
-        "pixels_changed": 80732,
-        "same_as_39": true,
+        "diff": 0.0437123,
+        "pixels_changed": 80714,
+        "same_as_310": false,
         "hashes": {
-          "dense": "cabf03e0e6b474a67dee46f2659a11e20dead64fc45f804fb9064e0be79a2301",
-          "atlas": "f248f745acf884f77944edd450e1193993e78b0ce1637d13550657fdb6514f85"
+          "dense": "addda80de343b86073c27241b1abac026cf6b2759279354e6a4e988296c3c178",
+          "atlas": "33e93f17199f5d7483601fd4273642e40e77db9e02c6f7c4803e81b8ef05050b"
         },
         "previous": 4.963209,
-        "dense": 4.963209,
-        "adaptive": 4.9659418,
+        "dense": 4.9578039,
+        "adaptive": 4.9605088,
         "regions": {}
       },
       "linen": {
         "max": 4,
-        "diff": 0.0235875,
-        "pixels_changed": 48401,
-        "same_as_39": false,
+        "diff": 0.0234469,
+        "pixels_changed": 48004,
+        "same_as_310": false,
         "hashes": {
-          "dense": "d0861d768da80073f1143812af8e7962dfcc7fbc2a1b6e60b7f54b04e7e1003a",
-          "atlas": "19e171f1eec04557a2548e70f2d7aa2d523b72e60d01499939c26c7158ef91b6"
+          "dense": "9e3c615deec0d6f50e96c35aec479ccfcd1bd2723cc461776f4696fce35a7ba1",
+          "atlas": "0455ab96101b207b071d9a3c9f9bf9cbaa182820f42a3a6aa073c9d9f246e7dc"
         },
-        "previous": 4.880787,
-        "dense": 4.8032707,
-        "adaptive": 4.8039185,
+        "previous": 4.8032707,
+        "dense": 4.7623405,
+        "adaptive": 4.7628442,
         "regions": {}
       }
     }
   },
   "summary": {
     "light": {
-      "previous": 6.0287914,
-      "dense": 5.9736526,
-      "adaptive": 5.9746642,
-      "diff": 0.0187842,
+      "previous": 5.9736526,
+      "dense": 5.9624349,
+      "adaptive": 5.9634429,
+      "diff": 0.0187848,
       "max": 7,
-      "changed_from_39": [
+      "changed_from_310": [
+        "hall",
+        "room",
+        "chair",
+        "handle",
+        "corner",
+        "table",
+        "return",
+        "door",
+        "rear",
+        "detail",
+        "threshold",
+        "window",
         "bedroom",
         "bed",
+        "reading",
         "linen"
       ]
     },
     "medium": {
-      "previous": 5.2953332,
-      "dense": 5.2516488,
-      "adaptive": 5.2523307,
-      "diff": 0.0528206,
+      "previous": 5.2516488,
+      "dense": 5.2372597,
+      "adaptive": 5.2379442,
+      "diff": 0.0528188,
       "max": 8,
-      "changed_from_39": [
+      "changed_from_310": [
+        "hall",
+        "room",
+        "chair",
+        "handle",
+        "corner",
+        "table",
+        "return",
+        "door",
+        "rear",
+        "detail",
+        "threshold",
+        "window",
         "bedroom",
         "bed",
+        "reading",
         "linen"
       ]
     },
     "maximum": {
-      "previous": 5.2100012,
-      "dense": 5.1653983,
-      "adaptive": 5.1661005,
-      "diff": 0.0440211,
+      "previous": 5.1653983,
+      "dense": 5.1518277,
+      "adaptive": 5.1525338,
+      "diff": 0.0440342,
       "max": 6,
-      "changed_from_39": [
+      "changed_from_310": [
+        "hall",
+        "room",
+        "chair",
+        "handle",
+        "corner",
+        "table",
+        "return",
+        "door",
+        "rear",
+        "detail",
+        "threshold",
+        "window",
         "bedroom",
         "bed",
+        "reading",
         "linen"
       ]
     }

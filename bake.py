@@ -5,7 +5,9 @@ out=Path('out').resolve();sc=B.context.scene
 sc.render.engine='CYCLES'
 sc.cycles.samples=int(os.getenv('SPP','24'));sc.cycles.use_denoising=False
 sc.cycles.use_adaptive_sampling=False
-N=4096
+component=os.getenv('PASS','combined')
+assert component in ('combined','direct','indirect')
+N=4096 if component=='combined' else int(os.getenv('RES','2048'))
 image=B.data.images.new('Diffuse transport',width=N,height=N,float_buffer=True,alpha=False)
 image.colorspace_settings.name='Non-Color'
 B.ops.object.select_all(action='DESELECT')
@@ -22,8 +24,11 @@ for o in sc.objects:
 # Combine only the transient bake meshes to avoid clearing a full 4K image per prop.
 B.ops.object.join()
 print('Baking',sc.cycles.samples,flush=True)
-B.ops.object.bake(type='DIFFUSE',pass_filter={'DIRECT','INDIRECT'},margin=2,margin_type='EXTEND',use_clear=True,uv_layer='Atlas')
+B.ops.object.bake(type='DIFFUSE',pass_filter={'DIRECT','INDIRECT'} if component=='combined' else {component.upper()},margin=2,margin_type='EXTEND',use_clear=True,uv_layer='Atlas')
 data=np.empty((N,N,4),'f')
 image.pixels.foreach_get(data.ravel())
 print(data[:,:,:3].mean((0,1)),data.max())
-data[:,:,:3].astype('f2').tofile(out/'transport-final')
+if component=='combined':
+    data[:,:,:3].astype('f2').tofile(out/'transport-final')
+else:
+    np.save(out/(component+'.npy'),data[:,:,:3].astype('f2'))

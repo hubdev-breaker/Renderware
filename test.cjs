@@ -3,7 +3,7 @@ const html=fs.readFileSync('out/Casa.html','utf8');
 const js=html.split('<script>')[1].split('</script>')[0];
 new vm.Script(js);
 const a=JSON.parse(js.split('const assets=')[1].split(';\n')[0]);
-for(const [key,f] of [['mesh','mesh'],['index','index'],['map','light.png'],['field','field.png'],['radiance','radiance.png'],['sun','sun.png'],['sunSmall','sun-2k.png'],['compactSun','visibility.png'],['compactSmall','visibility-2k.png'],['mapSmall','light-2k.png'],['distance','distance.png'],['lut','view.png'],...a.tiles.map((s,i)=>[i,'t'+i+'.jpg'])]){
+for(const [key,f] of [['mesh','vertices.bin'],['index','elements.bin'],['map','light.png'],['field','field.png'],['direct','direct.png'],['indirect','indirect.png'],['studio','Materiais.html'],['radiance','radiance.png'],['sun','sun.png'],['sunSmall','sun-2k.png'],['compactSun','visibility.png'],['compactSmall','visibility-2k.png'],['mapSmall','light-2k.png'],['distance','distance.png'],['lut','view.png'],...a.tiles.map((s,i)=>[i,'t'+i+'.jpg'])]){
   assert(Buffer.from((typeof key==='number'?a.tiles[key]:a[key]).split(',').pop(),'base64').equals(fs.readFileSync('out/'+f)));
 }
 assert.equal(a.vs,fs.readFileSync('room.vert','utf8'));
@@ -173,6 +173,14 @@ async function smokeTest(){
   await dom('adaptive').onclick();frame(3200);
   assert.equal(active,2);assert.equal(textures.size,6);
   assert.equal(dom('adaptive')['aria-pressed'],'false');
+  await dom('bake').onclick();assert.equal(dom('passes').hidden,false);
+  await dom('indirect').onclick();assert.equal(dom('indirect')['aria-pressed'],'true');
+  await dom('light').onclick();assert.equal(dom('indirect')['aria-pressed'],'true');
+  fail=true;await dom('direct').onclick();fail=false;
+  assert.equal(dom('indirect')['aria-pressed'],'true');
+  await dom('direct').onclick();assert.equal(dom('direct')['aria-pressed'],'true');
+  await dom('bake').onclick();assert.equal(dom('passes').hidden,true);
+  assert.equal(dom('total')['aria-pressed'],'true');assert.equal(textures.size,6);
   console.log('All 12 shader combinations, single-texture switch and rollback passed.');
   console.log('Profile changes, failed uploads, idle drawing, persistence and tour continuity passed.');
   console.log('Keyboard, multitouch, reset and tour event wiring passed in stub DOM.');

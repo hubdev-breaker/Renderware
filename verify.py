@@ -39,12 +39,20 @@ gl.glLinkProgram(prog);gl.glGetProgramiv(prog,35714,byref(ok));assert ok.value
 gl.glUseProgram(prog)
 gl.glPixelStorei(3317,1)
 def uniform(k):return gl.glGetUniformLocation(prog,k.encode())
-for i,(target,name) in enumerate([(34962,'mesh'),(34963,'index')]):
-    buf=c_uint();gl.glGenBuffers(1,byref(buf));gl.glBindBuffer(target,buf)
-    data=Path('out/'+name).read_bytes()
+buffers=json.loads(Path('out/buffers.json').read_text())
+vertex=c_uint();element=c_uint()
+gl.glGenBuffers(1,byref(vertex));gl.glGenBuffers(1,byref(element))
+for target,buf,file in [(34962,vertex,'vertices.bin'),(34963,element,'elements.bin')]:
+    gl.glBindBuffer(target,buf)
+    data=Path('out/'+file).read_bytes()
     gl.glBufferData(target,len(data),data,35044)
-for i,(m,offset) in enumerate([(3,0),(3,12),(2,24),(2,32),(4,40)]):
-    gl.glEnableVertexAttribArray(i);gl.glVertexAttribPointer(i,m,5126,0,56,ptr(offset))
+pages={}
+for base in set(d[7] for d in buffers['draws']):
+    vao=c_uint();gl.glGenVertexArrays(1,byref(vao));gl.glBindVertexArray(vao)
+    pages[base]=vao
+    gl.glBindBuffer(34963,element)
+    for i,(m,offset) in enumerate([(3,0),(3,12),(2,24),(2,32),(4,40)]):
+        gl.glEnableVertexAttribArray(i);gl.glVertexAttribPointer(i,m,5121 if i==4 else 5126,0,44,ptr(base*44+offset))
 for i,(target,name) in enumerate([(3553,'light'),(35866,'grain')]):
     gl.glActiveTexture(33984+i);t=c_uint();gl.glGenTextures(1,byref(t));gl.glBindTexture(target,t)
     gl.glUniform1i(uniform(name),i)
@@ -85,8 +93,7 @@ for i,key,file in [(3,'environmentMap',field),(4,'sunVisibility',visibility),(5,
     else:gl.glTexImage2D(target,0,32849 if i==3 else 33321,*im.size,0,6407 if i==3 else 6403,5121,im.tobytes())
     for prop,value in [(10241,9729),(10242,33071),(10243,33071)]:gl.glTexParameteri(target,prop,value)
 gl.glEnable(2929);gl.glViewport(0,0,W,H)
-from batches import batches
-draws=batches()
+draws=buffers['draws']
 def view(name,x,y,z,a,b,*optics):
     F,cx,cy=optics or (916.48,768,512)
     gl.glUniform2f(uniform('scale'),c_float(F/768),c_float(F/512))
@@ -97,7 +104,7 @@ def view(name,x,y,z,a,b,*optics):
         gl.glUniform3fv(uniform(key),1,(c_float*3)(*vec))
     tx=(max(768,512*W/H)+abs(cx-768))/F
     ty=(512+abs(cy-512))/F
-    for offset,count,X,Y,Z,r,bed in draws:
+    for offset,count,X,Y,Z,r,bed,base in draws:
         if not os.getenv('NO_CULL'):
             if bed and y<14.31 and (x-1.02)*4.62<.47*(14.31-y):continue
             dx,dy,dz=X-x,Y-y,Z-z
@@ -106,7 +113,8 @@ def view(name,x,y,z,a,b,*optics):
             if depth+r<.03:continue
             if abs(cos(a)*dx-sin(a)*dy)>max(0,depth)*tx+r*(1+tx*tx)**.5:continue
             if abs(cos(b)*dz-sin(b)*along)>max(0,depth)*ty+r*(1+ty*ty)**.5:continue
-        gl.glDrawElements(4,count,5125,ptr(offset))
+        gl.glBindVertexArray(pages[base])
+        gl.glDrawElements(4,count,5123 if buffers['indexSize']==2 else 5125,ptr(offset))
     pixels=create_string_buffer(W*H*4)
     gl.glReadPixels(0,0,W,H,6408,5121,pixels)
     assert not gl.glGetError()

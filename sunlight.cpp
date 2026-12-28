@@ -67,7 +67,7 @@ struct Tree {
     }
 };
 extern "C" void sunlight(int N,int count,Vertex *v,Face *indices,unsigned char *caster,
-                        Vec *sun,float radius,unsigned char *result){
+                        Vec *sun,float radius,unsigned char *result,int reference){
     Tree tree;
     vector<Vec> pos(N*N);
     vector<unsigned char> active(N*N);
@@ -93,24 +93,42 @@ extern "C" void sunlight(int N,int count,Vertex *v,Face *indices,unsigned char *
     }
     int root=tree.build(0,tree.tris.size());
     Vec L=sun->unit(),X=L.cross(fabsf(L.z)<.9f?Vec{0,0,1}:Vec{1,0,0}).unit(),Y=L.cross(X);
-    Vec rays[73];
-    for(int i=0;i<73;i++){
+    // Uniform area quadrature for the disc. Probe the interior as well as
+    // the perimeter so that thin blockers are less likely to be missed.
+    constexpr int scout=17,samples=256;
+    Vec rays[scout+samples];
+    for(int i=0;i<scout+samples;i++){
         float angle=2.39996323f*i;
-        float r=radius*(i==0?0.f:i<=8?.91f:sqrtf((i-8.5f)/64));
+        float r=radius*(i==0?0.f:i<scout?sqrtf((i-.5f)/(scout-1)):sqrtf((i-scout+.5f)/samples));
         rays[i]=L+(X*cosf(angle)+Y*sinf(angle))*r;
+    }
+    // Independent high-sample reference on a deterministic subset of boundary texels.
+    vector<Vec> control;
+    if(reference){
+        for(int i=0;i<reference;i++){
+            double angle=2.399963229728653*i+1.2;
+            float r=radius*sqrtf((i+.5f)/reference);
+            control.push_back(L+(X*cosf(angle)+Y*sinf(angle))*r);
+        }
     }
     #pragma omp parallel for schedule(dynamic,1024)
     for(int i=0;i<N*N;i++){
         if(!active[i])continue;
         Vec o=pos[i]+L*.00018f;
         int lit=0;
-        for(int j=0;j<73;j++){
-            if(j==9){
-                if(lit==0||lit==9){lit=lit?64:0;break;}
+        if(reference){
+            if(!result[i])continue;
+            for(auto ray:control)lit+=!tree.occluded(root,o,ray,ray.inv());
+            result[i]=(lit*255+reference/2)/reference;
+            continue;
+        }
+        for(int j=0;j<scout+samples;j++){
+            if(j==scout){
+                if(lit==0||lit==scout){lit=lit?samples:0;break;}
                 lit=0;
             }
             lit+=!tree.occluded(root,o,rays[j],rays[j].inv());
         }
-        result[i]=(lit*255+32)/64;
+        result[i]=(lit*255+samples/2)/samples;
     }
 }

@@ -6,13 +6,25 @@ from mathutils.bvhtree import BVHTree
 from mathutils import Vector
 out=Path('out')
 scene=B.context.scene
+import sys
+sys.path.insert(0,str(Path.cwd()))
+from materials import principled,source
 materials={}
 for mat in B.data.materials:
     if 'slot' not in mat:continue
-    if mat["slot"]==10:
-        base=next(n for n in mat.node_tree.nodes if n.type=='BSDF_PRINCIPLED').inputs['Base Color'].links[0].from_node
-        assert base.type=='TEX_IMAGE' and base.image.colorspace_settings.name=='sRGB'
-        materials[10]=dict(tile=int(base.image.name[1:-4]),gain=0,offset=0,srgb=True,gamma=0,emit=0,rough=.81,F0=.04,height=0)
+    bs=next((n for n in mat.node_tree.nodes if n.type=='BSDF_PRINCIPLED'),None)
+    base=source(bs.inputs['Base Color']) if bs else None
+    if bs and not base and source(next(n for n in mat.node_tree.nodes if n.type=='OUTPUT_MATERIAL' and n.is_active_output).inputs[0])==bs:
+        q=principled(mat)
+        materials[int(mat['slot'])]=dict(tile=0,gain=0,offset=0,gamma=0,emit=0,rough=q['rough'],
+            F0=((q['ior']-1)/(q['ior']+1))**2,height=0,principled=q)
+        continue
+    if base and base.type=='TEX_IMAGE':
+        q=principled(mat)
+        ior=q['ior']
+        materials[int(mat['slot'])]=dict(tile=q['tile'],gain=0,offset=0,srgb=q['srgb'],gamma=0,emit=0,
+            rmTile=q['rmTile'],normalTile=q['normalTile'],rough=bs.inputs['Roughness'].default_value,
+            F0=((ior-1)/(ior+1))**2*2*bs.inputs['Specular IOR Level'].default_value,height=0)
         continue
     def one(kind,optional=False):
         items=[n for n in mat.node_tree.nodes if n.type==kind]
@@ -52,6 +64,23 @@ assert len(sun)==1
 V=np.fromfile(out/'mesh','<f4').reshape(-1,14);F=np.fromfile(out/'index','<u4').reshape(-1,3)
 xyz=V[:,:3].copy()
 bvh=BVHTree.FromPolygons(xyz.tolist(),F.tolist(),all_triangles=True)
+# Approximate a path length once for absorbing solids. Trace against the
+# material's own triangles so furniture behind it cannot affect absorption.
+for i,m in enumerate(materials):
+    q=m.get('principled')
+    if not q or not any(q['absorption']):continue
+    triangles=F[V[F[:,0],13]==i]
+    if not len(triangles):continue
+    solid=BVHTree.FromPolygons(xyz.tolist(),triangles.tolist(),all_triangles=True)
+    distances=[]
+    for face in triangles[::max(1,len(triangles)//512)]:
+        a,b,c=map(Vector,xyz[face])
+        inward=(c-a).cross(b-a).normalized()
+        if not inward.length:continue
+        hit=solid.ray_cast((a+b+c)/3+inward*.00001,inward)[-1]
+        if hit is not None:distances.append(hit)
+    if not distances:raise ValueError('Absorption needs a closed volume')
+    q['thickness']=float(np.median(distances))
 shadow=[]
 for o in scene.objects:
     if o.type=='MESH' and not o.hide_render:

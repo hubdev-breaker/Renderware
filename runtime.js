@@ -13,7 +13,7 @@ async function main(){
   if(!gl||gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096)throw Error('Abre o HTML num navegador com WebGL 2 e texturas de 4096 px.');
   const modes=Object.keys(assets.profiles),storageKey='renderware.casa.profile';
   const programs=new Map(),meter=el('meter');
-  let adaptive=false,compact=false,initial='medium',mode=null,uniforms,dirty=true,busy=false,only=false;
+  let component='total',adaptive=false,compact=false,initial='medium',mode=null,uniforms,dirty=true,busy=false,only=false;
   let study=null,lens=assets.poses.hall.slice(5),walk=0,free=false;
   try {
     const saved=localStorage.getItem(storageKey);
@@ -41,14 +41,23 @@ async function main(){
       const item={prog,locations};programs.set(id,item);return item
     }catch(e){gl.deleteProgram(prog);throw e}
   }
-  const idx=binary(assets.index);
-  for(const [target,data] of [[gl.ARRAY_BUFFER,binary(assets.mesh)],[gl.ELEMENT_ARRAY_BUFFER,idx]]){
-    gl.bindBuffer(target,gl.createBuffer());gl.bufferData(target,data,gl.STATIC_DRAW)
-  }
+  const vertices=gl.createBuffer(),elements=gl.createBuffer(),pages=new Map();
+  gl.bindBuffer(gl.ARRAY_BUFFER,vertices);
+  gl.bufferData(gl.ARRAY_BUFFER,binary(assets.mesh),gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,binary(assets.index),gl.STATIC_DRAW);
   delete assets.index;delete assets.mesh;
-  [[3,0],[3,12],[2,24],[2,32],[4,40]].forEach(([size,offset],i)=>{
-    gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,size,gl.FLOAT,false,56,offset)
-  });
+  const indexType=assets.indexSize===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT;
+  for(const draw of assets.draws){
+    const base=draw[7];
+    if(pages.has(base))continue;
+    const vao=gl.createVertexArray();pages.set(base,vao);gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements);
+    [[3,0],[3,12],[2,24],[2,32],[4,40]].forEach(([size,offset],i)=>{
+      gl.enableVertexAttribArray(i);
+      gl.vertexAttribPointer(i,size,i===4?gl.UNSIGNED_BYTE:gl.FLOAT,false,44,44*base+offset)
+    })
+  }
   const arr=gl.TEXTURE_2D_ARRAY,tex=gl.TEXTURE_2D;
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
@@ -128,23 +137,25 @@ async function main(){
     if(canvas.width+"x"+canvas.height!==lastSize){lastSize=w+"x"+h;restartMeter()}
     projection()
   }
-  async function select(name,sparse=compact,adapt=adaptive){
-    if(busy||(name===mode&&sparse===compact&&adapt===adaptive))return;
+  async function select(name,sparse=compact,adapt=adaptive,layer=component){
+    if(busy||(name===mode&&sparse===compact&&adapt===adaptive&&layer===component))return;
     busy=true;
-    for(const key of [...modes,'compact','adaptive'])el(key).disabled=true;
+    for(const key of [...modes,'compact','adaptive','bake','total','direct','indirect','compare'])el(key).disabled=true;
     try {
       const next=programFor(name,sparse,adapt);
       const changeAtlas=!mode||assets.profiles[name].atlas!==assets.profiles[mode].atlas;
       const small=assets.profiles[name].atlas===2048;
       const changes=[];
-      if(changeAtlas)changes.push([0,small?assets.mapSmall:assets.map]);
+      if(layer!==component||(changeAtlas&&layer==='total'))
+        changes.push([0,layer==='total'?(small?assets.mapSmall:assets.map):assets[layer]]);
       if(!mode||adapt!==adaptive)changes.push([3,adapt?assets.radiance:assets.field]);
       if(changeAtlas||sparse!==compact)changes.push([4,sparse?(small?assets.compactSmall:assets.compactSun):(small?assets.sunSmall:assets.sun)]);
       if(changes.length)await loadMaps(changes);
       gl.useProgram(next.prog);uniforms=next.locations;
       ['light','grain','viewLut','environmentMap','sunVisibility','distances'].forEach((key,i)=>gl.uniform1i(uniforms[key],i));
       gl.uniform1i(uniforms.diffuseOnly,Number(only&&!study));
-      mode=name;compact=sparse;adaptive=adapt;resize();
+      mode=name;compact=sparse;adaptive=adapt;component=layer;resize();
+      for(const key of ['total','direct','indirect'])el(key).setAttribute('aria-pressed',String(key===component));
       el('adaptive').setAttribute('aria-pressed',String(adaptive));
       el('adaptive').title='Adaptive Radiance · '+assets.radianceMiB[+adaptive]+' MiB de sondas · tecla G';
       el('compact').setAttribute('aria-pressed',String(compact));
@@ -156,7 +167,7 @@ async function main(){
       setTimeout(()=>el('status').hidden=true,4000)
     }finally{
       busy=false;
-      for(const key of [...modes,'compact','adaptive'])el(key).disabled=false
+      for(const key of [...modes,'compact','adaptive','bake','total','direct','indirect','compare'])el(key).disabled=false
     }
   }
   await select(initial);
@@ -167,7 +178,13 @@ async function main(){
     meter.hidden=!meter.hidden;restartMeter();
     el('fps').setAttribute('aria-pressed',String(!meter.hidden))
   };
-  el('bake').onclick=()=>{
+  for(const k of ['total','direct','indirect'])el(k).onclick=()=>select(mode,compact,adaptive,k);
+  el('bake').onclick=async()=>{
+    if(component!=='total'){
+      await select(mode,compact,adaptive,'total');
+      if(component!=='total')return
+    }
+    el('passes').hidden=only;
     dirty=true;only=!only;gl.uniform1i(uniforms.diffuseOnly,Number(only));
     el('bake').classList.toggle('active',only);
     el('bake').setAttribute('aria-pressed',String(only));
@@ -210,7 +227,11 @@ async function main(){
   const scenes=Object.keys(assets.refs);
   const slider=el('slider');
   slider.oninput=()=>el('plate').style.setProperty('--cut',slider.value+'%');
-  function compare(key){
+  async function compare(key){
+    if(component!=='total'){
+      await select(mode,compact,adaptive,'total');
+      if(component!=='total')return
+    }
     study=key;keys.clear();drag=null;lateral=longitudinal=0;joy=null;
     gl.uniform1i(uniforms.diffuseOnly,0);
     document.body.classList.toggle('studying',true);el('study').hidden=false;
@@ -228,11 +249,20 @@ async function main(){
     study=null;el('study').hidden=true;document.body.classList.toggle('studying',false);
     gl.uniform1i(uniforms.diffuseOnly,Number(only));projection()
   };
+  el('studio').onclick=()=>{
+    keys.clear();auto(null);drag=null;joy=null;lateral=longitudinal=0;
+    const frame=el('lab');
+    if(!frame.srcdoc)frame.srcdoc=new TextDecoder().decode(binary(assets.studio));
+    el('dialog').showModal()
+  };
+  el('closeLab').onclick=()=>el('dialog').close();
+  el('dialog').onclose=()=>{el('lab').removeAttribute('srcdoc');dirty=true};
   el('visit').onclick=()=>place('bedroom');
   el('tour').onclick=tour;el('reset').onclick=reset;
   el('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
   if(!document.fullscreenEnabled)el('full').hidden=true;
   onkeydown=e=>{
+    if(el('dialog').open)return;
     if(e.ctrlKey||e.altKey||e.metaKey)return;
     if(!e.repeat){
       const key=modes[['Digit1','Digit2','Digit3'].indexOf(e.code)];
@@ -310,7 +340,7 @@ async function main(){
     dirty=false;
     const c=Math.cos(p.a),s=Math.sin(p.a),h=Math.cos(p.b),v=Math.sin(p.b);
     gl.uniform3f(uniforms.eye,p.x,p.y,p.z);gl.uniform3f(uniforms.R,c,-s,0);gl.uniform3f(uniforms.U,-s*v,-c*v,h);gl.uniform3f(uniforms.F,s*h,c*h,v);
-    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);for(const [offset,count,x,y,z,r,bed] of assets.draws){
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);for(const [offset,count,x,y,z,r,bed,base] of assets.draws){
       // Conservative sphere test. The right edge of the bed is left of the jamb.
       if(bed&&p.y<14.31&&(p.x-1.02)*4.62<.47*(14.31-p.y))continue;
       const dx=x-p.x,dy=y-p.y,dz=z-p.z,along=s*dx+c*dy;
@@ -318,7 +348,7 @@ async function main(){
       if(depth+r<.03)continue;
       if(Math.abs(c*dx-s*dy)>Math.max(0,depth)*tanX+r*Math.hypot(1,tanX))continue;
       if(Math.abs(h*dz-v*along)>Math.max(0,depth)*tanY+r*Math.hypot(1,tanY))continue;
-      gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,offset)
+      gl.bindVertexArray(pages.get(base));gl.drawElements(gl.TRIANGLES,count,indexType,offset)
     }
   }
   frame(last);

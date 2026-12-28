@@ -7,7 +7,7 @@ out=Path('out')
 scene=json.loads((out/'scene.json').read_text())
 sun=scene['sun']
 lib=C.CDLL(str(out/'sunlight.so'))
-lib.sunlight.argtypes=[C.c_int,C.c_int]+[C.c_void_p]*4+[C.c_float,C.c_void_p]
+lib.sunlight.argtypes=[C.c_int,C.c_int]+[C.c_void_p]*4+[C.c_float,C.c_void_p,C.c_int]
 lib.sunlight.restype=None
 V=np.fromfile(out/'mesh','<f4').reshape(-1,14)
 F=np.fromfile(out/'index','<u4').reshape(-1,3)
@@ -17,12 +17,9 @@ N=4096
 light=np.array(sun['L'],'f')
 mask=np.zeros((N,N),'u1')
 lib.sunlight(N,len(F),V.ctypes.data,F.ctypes.data,cast.ctypes.data,light.ctypes.data,
-             math.tan(sun['angle']/2),mask.ctypes.data)
-# The imported glTF has its own packed region, outside the rectangular charts.
-keep=V[:,13]!=10
-F=F[keep[F[:,0]]]
-assert np.all(keep[:keep.sum()])
-V=V[keep]
+             math.tan(sun['angle']/2),mask.ctypes.data,0)
+from chart_layout import layout
+V,F,_=layout(out,V,F,N)
 # Every chart is rectangular with a reserved two-texel gutter.
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components

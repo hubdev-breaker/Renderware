@@ -117,10 +117,12 @@
       "gamma": 0,
       "emit": 0,
       "rough": 0.81,
-      "F0": 0.04,
+      "F0": 0.04000000000000001,
       "height": 0,
       "band": 7,
-      "srgb": true
+      "srgb": true,
+      "rmTile": 8,
+      "normalTile": 9
     }
   ],
   "area": [

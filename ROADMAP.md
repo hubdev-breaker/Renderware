@@ -1,4 +1,4 @@
-# Renderware · Plano técnico após a 3.10
+# Renderware · Plano técnico após a 3.12
 
 O objetivo é transformar cenas offline em experiências interativas para a Web. A Casa é a primeira cena de teste. A 4.0 fica reservada à compilação de cinco cenas distintas sem alterações ao renderer.
 
@@ -8,16 +8,16 @@ O [módulo](RADIANCE.md) passou da simulação offline à leitura direta no shad
 
 Otimizar a resolução de ambientes pré-filtrados já é uma prática conhecida, por exemplo no [PMREM do Three.js](https://github.com/mrdoob/three.js/blob/dev/docs/pages/PMREMGenerator.html.md). A hipótese específica a testar é que a escolha separada por sonda, rugosidade e eixo, com verificação das grelhas de interpolação e partilha entre faixas, pode melhorar a relação entre erro e memória em cenas diversas. Ainda não existe uma comparação direta com esse motor.
 
-## 3.11 · Iluminação indireta, penumbras e custo real
+## 3.11 e 3.12 · Entrega conjunta
 
-1. Exportar do Cycles passes separados de luz direta e indireta. Medir erro por região e por luminância, largura das penumbras, fugas de luz em contactos, comportamento em movimento e percentis altos do erro.
-2. Testar resolução variável para a iluminação difusa e visibilidade com fronteiras determinadas pelas ilhas UV. Conservar as margens entre ilhas e avaliar ângulos rasantes. Na 3.10 um ensaio de redução 4K → 2K com projeção do resíduo piorou o corredor e a entrada. O Light mantém a integração anterior em espaço linear.
-3. Comparar o custo do acesso aos retângulos em Android e desktop com o campo integral, a resolução comum por rugosidade e um PMREM de referência. Medir tempos GPU quando disponíveis, mediana e p95, memória total, pico durante a troca de perfil, tamanho transferido e tempo de compilação.
-4. Publicar os casos piores e as sequências de teste. Manter o modo direto sempre que a técnica aumentar o custo para o perfil pretendido. Não usar filtros de pós-processamento para ocultar erros.
+A [3.12](README.md) separa os passes de luz, aumenta a amostragem solar e testa a reconstrução da penumbra. O estúdio compara quatro materiais com Cycles. O compilador extrai parâmetros de nós compatíveis e gera código para materiais constantes. Os testes de malha verificam funcionamento e cobertura. A paridade fotográfica dessas malhas precisa de mais referências.
 
-## 3.12 · Materiais e contrato de cena
+## 3.13 · Próximos critérios
 
-Criar uma biblioteca de testes de pele, cera, folhas, vidro, metal escovado e verniz. Comparar com Cycles sob fontes largas e estreitas. Explicitar no contrato a transferência de cor, unidades, normais, camadas, absorção e o que o compilador não suporta. O mapeamento de normais, rugosidade e metal da cama é uma primeira amostra. Dispersão subsuperficial, transmissão, refração, anisotropia e clearcoat continuam em aberto.
+1. Repetir os tempos em GPU física, medir p95, consumo e picos na troca de perfis. Investigar a regressão no quarto em Maximum e o custo de indexação do atlas adaptativo.
+2. Medir sombras de contacto e penumbras por largura e contraste noutras geometrias. Investigar a diferença na parede e no apoio de braço sem regras por objeto ou câmara.
+3. Testar um segundo conjunto de referências com folhas, pele, vidro irregular e metal escovado sob várias luzes. Medir o desvio da espessura por material face a um campo de espessura por texel. Validar o efeito da transmissão nas sombras.
+4. Extrair do renderer as últimas suposições da Casa, incluindo o portal, a ordem de objetos, o conjunto de texturas, as áreas luminosas e a grelha de sondas.
 
 ## 4.0 · Compilador universal
 

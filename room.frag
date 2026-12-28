@@ -72,7 +72,7 @@ vec3 radiance(vec3 ray,float band){
   vec3 result=vec3(0.);
   float total=0.;
   // Distant rooms have zero weight. Bound each surface to thirteen neighbours.
-  int start=P.y<11.6?0:(P.y<14.4?4:count-PROBES);
+  int start=firstActive(P.y);
   for(int j=0;j<PROBES;j++){
     int i=start+j;
     vec3 delta=P-origin[i];
@@ -102,11 +102,11 @@ float openCone(vec3 ray,vec3 normal,float r){
   }
   return ao;
 }
-#if PROBES == 2
+#if PROBES == 2 && defined(PROJECTED)
 // Casa 3.4's inexpensive projected area reflections on low-F0 surfaces.
 // Highly reflective finishes keep two parallax-corrected GGX samples.
 vec3 directional(vec3 ray,float r,vec3 irradiance){
-  int zone=P.y<7.545?0:(P.y<14.395?1:2);
+  int zone=areaIndex(P.y);
   vec3 sum=irradiance*vec3(.36,.29,.22);
   if(ray.x<-.001){
     vec3 w=windowPos[zone]-P;
@@ -156,6 +156,7 @@ vec3 solar(vec3 N,vec3 V,float NoV,float r,float f0){
   float G=.5/max(.0001,nl*sqrt(NoV*NoV*(1.-a2)+a2)+NoV*sqrt(nl*nl*(1.-a2)+a2));
   return sunEnergy*(D*G*schlick(f0,dot(V,H))*nl*visible);
 }
+// MATERIAL_FUNCTIONS
 void main(){
   vec3 n=normalize(N+vec3(.000001)),v=normalize(eye-P);
   if(dot(n,v)<0.)n=-n;
@@ -173,23 +174,25 @@ void main(){
   n=normalize(n-s.z*slope);
   float band=bands[k];
   vec2 du=dFdx(uv),dv=dFdy(uv);
-  if(k==10){
+  vec2 maps=detailMaps[k];
+  if(maps.x>=0.){
     vec2 st=vec2(uv.x,1.-uv.y),gx=du*vec2(1,-1),gy=dv*vec2(1,-1);
-    vec2 rm=textureGrad(grain,vec3(st,8.),gx,gy).gb;
-    vec3 nm=textureGrad(grain,vec3(st,9.),gx,gy).rgb*2.-1.;
+    vec2 rm=textureGrad(grain,vec3(st,maps.x),gx,gy).gb;
+    vec3 nm=textureGrad(grain,vec3(st,maps.y),gx,gy).rgb*2.-1.;
     float handed=sign(du.x*dv.y-du.y*dv.x);
     vec3 t=dx*dv.y-dy*du.y;
     vec3 b=dy*du.x-dx*dv.x;
     if(dot(t,t)>1e-20&&dot(b,b)>1e-20)
       n=normalize(n*nm.z+handed*(normalize(t)*nm.x+normalize(b)*nm.y));
     s.x=clamp(rm.x,.08,1.);
-    s.y=mix(.04,dot(base,vec3(.2126,.7152,.0722)),rm.y);
+    s.y=mix(s.y,dot(base,vec3(.2126,.7152,.0722)),rm.y);
     base*=1.-rm.y;
-    band=s.x<.35?bands[2]:(s.x<.47?bands[3]:(s.x<.68?bands[6]:bands[4]));
+    band=roughBand(s.x);
   }
   vec3 lightmap=texture(light,lm).rgb;
   if(s.w>0.){pixel=vec4(displayColor(base*s.w),1.);return;}
   vec3 irradiance=exp2(lightmap*5.)-1.;
+// MATERIAL_PASS
   vec3 rgb=base*irradiance;
   if(!diffuseOnly){
     float nv=clamp(dot(n,v),.001,1.);
@@ -202,7 +205,7 @@ void main(){
     vec3 ray=reflect(-v,n);
     vec3 env=vec3(0.);
     if(!noField){
-#if PROBES == 2
+#if PROBES == 2 && defined(PROJECTED)
       if(s.y<.04)env=directional(ray,r,irradiance);
       else
 #endif

@@ -12,6 +12,9 @@ lighting: $(BLEND) out/radiance.so out/sunlight.so
 	SPP=$(SPP) $(BLENDER) -P bake.py
 	python3 sunlight.py
 	python3 transport.py
+	PASS=direct SPP=16 $(BLENDER) -P bake.py
+	PASS=indirect SPP=16 $(BLENDER) -P bake.py
+	python3 reconstruct.py
 	python3 volume.py
 	python3 field.py
 master: source/bed.glb
@@ -19,11 +22,19 @@ master: source/bed.glb
 	python3 textures.py
 	python3 bed.py
 	blender -b --python-exit-code 1 -P author.py
+.PHONY: studio
+studio:
+	blender -b --python-exit-code 1 -P studio.py
+	python3 studio_build.py
+	python3 studio_test.py
 web:
 	python3 build.py
 check:
 	python3 test_atlas.py
 	node test.cjs
+	node studio_ui.cjs
+	python3 studio_test.py
+	python3 mesh_test.py
 	PROFILE=light python3 check_visibility.py
 	PROFILE=maximum python3 verify.py
 	PROFILE=medium python3 verify.py

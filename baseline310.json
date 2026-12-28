@@ -1,0 +1,1791 @@
+{
+  "atlas": {
+    "version": 1,
+    "shape": [
+      19,
+      9,
+      96,
+      192
+    ],
+    "size": [
+      842,
+      1264
+    ],
+    "rects": [
+      [
+        1,
+        576,
+        192,
+        48
+      ],
+      [
+        1,
+        1192,
+        192,
+        24
+      ],
+      [
+        195,
+        1168,
+        192,
+        24
+      ],
+      [
+        1,
+        1168,
+        192,
+        24
+      ],
+      [
+        501,
+        1136,
+        192,
+        24
+      ],
+      [
+        389,
+        1168,
+        192,
+        24
+      ],
+      [
+        583,
+        1168,
+        192,
+        24
+      ],
+      [
+        1,
+        912,
+        192,
+        32
+      ],
+      [
+        195,
+        912,
+        192,
+        32
+      ],
+      [
+        389,
+        912,
+        192,
+        32
+      ],
+      [
+        583,
+        1192,
+        192,
+        24
+      ],
+      [
+        195,
+        1192,
+        192,
+        24
+      ],
+      [
+        195,
+        1192,
+        192,
+        24
+      ],
+      [
+        389,
+        1192,
+        192,
+        24
+      ],
+      [
+        1,
+        1216,
+        192,
+        24
+      ],
+      [
+        195,
+        1216,
+        192,
+        24
+      ],
+      [
+        583,
+        912,
+        192,
+        32
+      ],
+      [
+        1,
+        944,
+        192,
+        32
+      ],
+      [
+        1,
+        672,
+        96,
+        48
+      ],
+      [
+        665,
+        864,
+        96,
+        32
+      ],
+      [
+        777,
+        624,
+        64,
+        48
+      ],
+      [
+        393,
+        816,
+        64,
+        48
+      ],
+      [
+        777,
+        576,
+        64,
+        48
+      ],
+      [
+        777,
+        0,
+        64,
+        96
+      ],
+      [
+        777,
+        96,
+        64,
+        96
+      ],
+      [
+        195,
+        576,
+        192,
+        48
+      ],
+      [
+        389,
+        576,
+        192,
+        48
+      ],
+      [
+        99,
+        672,
+        96,
+        48
+      ],
+      [
+        197,
+        672,
+        96,
+        48
+      ],
+      [
+        295,
+        672,
+        96,
+        48
+      ],
+      [
+        491,
+        672,
+        96,
+        48
+      ],
+      [
+        393,
+        672,
+        96,
+        48
+      ],
+      [
+        195,
+        944,
+        192,
+        32
+      ],
+      [
+        389,
+        944,
+        192,
+        32
+      ],
+      [
+        1,
+        0,
+        192,
+        96
+      ],
+      [
+        195,
+        0,
+        192,
+        96
+      ],
+      [
+        583,
+        944,
+        192,
+        32
+      ],
+      [
+        695,
+        1136,
+        96,
+        24
+      ],
+      [
+        195,
+        1240,
+        96,
+        24
+      ],
+      [
+        785,
+        672,
+        48,
+        48
+      ],
+      [
+        763,
+        864,
+        64,
+        32
+      ],
+      [
+        1,
+        976,
+        192,
+        32
+      ],
+      [
+        195,
+        976,
+        192,
+        32
+      ],
+      [
+        389,
+        0,
+        192,
+        96
+      ],
+      [
+        583,
+        0,
+        192,
+        96
+      ],
+      [
+        195,
+        384,
+        96,
+        96
+      ],
+      [
+        777,
+        976,
+        64,
+        32
+      ],
+      [
+        777,
+        912,
+        64,
+        32
+      ],
+      [
+        785,
+        720,
+        48,
+        48
+      ],
+      [
+        777,
+        944,
+        64,
+        32
+      ],
+      [
+        389,
+        1216,
+        192,
+        24
+      ],
+      [
+        589,
+        672,
+        96,
+        48
+      ],
+      [
+        389,
+        976,
+        192,
+        32
+      ],
+      [
+        583,
+        976,
+        192,
+        32
+      ],
+      [
+        687,
+        672,
+        96,
+        48
+      ],
+      [
+        1,
+        720,
+        96,
+        48
+      ],
+      [
+        583,
+        1216,
+        192,
+        24
+      ],
+      [
+        1,
+        1240,
+        192,
+        24
+      ],
+      [
+        99,
+        720,
+        96,
+        48
+      ],
+      [
+        1,
+        1008,
+        192,
+        32
+      ],
+      [
+        195,
+        1008,
+        192,
+        32
+      ],
+      [
+        583,
+        576,
+        192,
+        48
+      ],
+      [
+        1,
+        624,
+        192,
+        48
+      ],
+      [
+        197,
+        720,
+        96,
+        48
+      ],
+      [
+        295,
+        720,
+        96,
+        48
+      ],
+      [
+        491,
+        720,
+        96,
+        48
+      ],
+      [
+        389,
+        1008,
+        192,
+        32
+      ],
+      [
+        393,
+        720,
+        96,
+        48
+      ],
+      [
+        583,
+        1008,
+        192,
+        32
+      ],
+      [
+        1,
+        1040,
+        192,
+        32
+      ],
+      [
+        1,
+        96,
+        192,
+        96
+      ],
+      [
+        195,
+        96,
+        192,
+        96
+      ],
+      [
+        589,
+        720,
+        96,
+        48
+      ],
+      [
+        777,
+        1008,
+        64,
+        32
+      ],
+      [
+        793,
+        1136,
+        48,
+        24
+      ],
+      [
+        777,
+        1192,
+        48,
+        24
+      ],
+      [
+        777,
+        1168,
+        48,
+        24
+      ],
+      [
+        783,
+        1104,
+        48,
+        32
+      ],
+      [
+        293,
+        1240,
+        96,
+        24
+      ],
+      [
+        293,
+        384,
+        96,
+        96
+      ],
+      [
+        391,
+        384,
+        96,
+        96
+      ],
+      [
+        687,
+        720,
+        96,
+        48
+      ],
+      [
+        777,
+        1072,
+        64,
+        32
+      ],
+      [
+        51,
+        1136,
+        48,
+        32
+      ],
+      [
+        777,
+        1040,
+        64,
+        32
+      ],
+      [
+        1,
+        1136,
+        48,
+        32
+      ],
+      [
+        389,
+        1104,
+        96,
+        32
+      ],
+      [
+        459,
+        816,
+        64,
+        48
+      ],
+      [
+        489,
+        384,
+        96,
+        96
+      ],
+      [
+        587,
+        384,
+        96,
+        96
+      ],
+      [
+        1,
+        768,
+        96,
+        48
+      ],
+      [
+        525,
+        816,
+        64,
+        48
+      ],
+      [
+        99,
+        768,
+        96,
+        48
+      ],
+      [
+        197,
+        768,
+        96,
+        48
+      ],
+      [
+        295,
+        768,
+        96,
+        48
+      ],
+      [
+        195,
+        1040,
+        192,
+        32
+      ],
+      [
+        389,
+        1040,
+        192,
+        32
+      ],
+      [
+        389,
+        96,
+        192,
+        96
+      ],
+      [
+        583,
+        96,
+        192,
+        96
+      ],
+      [
+        685,
+        384,
+        96,
+        96
+      ],
+      [
+        487,
+        1104,
+        96,
+        32
+      ],
+      [
+        591,
+        816,
+        64,
+        48
+      ],
+      [
+        657,
+        816,
+        64,
+        48
+      ],
+      [
+        723,
+        816,
+        64,
+        48
+      ],
+      [
+        583,
+        1040,
+        192,
+        32
+      ],
+      [
+        1,
+        1072,
+        192,
+        32
+      ],
+      [
+        1,
+        192,
+        192,
+        96
+      ],
+      [
+        195,
+        192,
+        192,
+        96
+      ],
+      [
+        393,
+        768,
+        96,
+        48
+      ],
+      [
+        101,
+        1136,
+        48,
+        32
+      ],
+      [
+        785,
+        768,
+        48,
+        48
+      ],
+      [
+        789,
+        816,
+        48,
+        48
+      ],
+      [
+        585,
+        1104,
+        64,
+        32
+      ],
+      [
+        777,
+        288,
+        64,
+        96
+      ],
+      [
+        777,
+        192,
+        64,
+        96
+      ],
+      [
+        1,
+        480,
+        96,
+        96
+      ],
+      [
+        389,
+        192,
+        192,
+        96
+      ],
+      [
+        589,
+        480,
+        64,
+        96
+      ],
+      [
+        195,
+        1072,
+        192,
+        32
+      ],
+      [
+        389,
+        1072,
+        192,
+        32
+      ],
+      [
+        195,
+        624,
+        192,
+        48
+      ],
+      [
+        583,
+        1072,
+        192,
+        32
+      ],
+      [
+        389,
+        624,
+        192,
+        48
+      ],
+      [
+        583,
+        624,
+        192,
+        48
+      ],
+      [
+        583,
+        192,
+        192,
+        96
+      ],
+      [
+        1,
+        288,
+        192,
+        96
+      ],
+      [
+        1,
+        864,
+        64,
+        48
+      ],
+      [
+        651,
+        1104,
+        64,
+        32
+      ],
+      [
+        151,
+        1136,
+        48,
+        32
+      ],
+      [
+        391,
+        1240,
+        48,
+        24
+      ],
+      [
+        777,
+        1216,
+        48,
+        24
+      ],
+      [
+        265,
+        864,
+        48,
+        48
+      ],
+      [
+        717,
+        1104,
+        64,
+        32
+      ],
+      [
+        99,
+        480,
+        96,
+        96
+      ],
+      [
+        197,
+        480,
+        96,
+        96
+      ],
+      [
+        491,
+        768,
+        96,
+        48
+      ],
+      [
+        315,
+        864,
+        48,
+        48
+      ],
+      [
+        415,
+        864,
+        48,
+        48
+      ],
+      [
+        465,
+        864,
+        48,
+        48
+      ],
+      [
+        365,
+        864,
+        48,
+        48
+      ],
+      [
+        783,
+        384,
+        48,
+        96
+      ],
+      [
+        787,
+        480,
+        48,
+        96
+      ],
+      [
+        195,
+        288,
+        192,
+        96
+      ],
+      [
+        389,
+        288,
+        192,
+        96
+      ],
+      [
+        589,
+        768,
+        96,
+        48
+      ],
+      [
+        67,
+        864,
+        64,
+        48
+      ],
+      [
+        687,
+        768,
+        96,
+        48
+      ],
+      [
+        1,
+        816,
+        96,
+        48
+      ],
+      [
+        99,
+        816,
+        96,
+        48
+      ],
+      [
+        1,
+        1104,
+        192,
+        32
+      ],
+      [
+        195,
+        1104,
+        192,
+        32
+      ],
+      [
+        583,
+        288,
+        192,
+        96
+      ],
+      [
+        1,
+        384,
+        192,
+        96
+      ],
+      [
+        133,
+        864,
+        64,
+        48
+      ],
+      [
+        201,
+        1136,
+        48,
+        32
+      ],
+      [
+        301,
+        1136,
+        48,
+        32
+      ],
+      [
+        351,
+        1136,
+        48,
+        32
+      ],
+      [
+        251,
+        1136,
+        48,
+        32
+      ],
+      [
+        515,
+        864,
+        48,
+        48
+      ],
+      [
+        199,
+        864,
+        64,
+        48
+      ],
+      [
+        655,
+        480,
+        64,
+        96
+      ],
+      [
+        721,
+        480,
+        64,
+        96
+      ],
+      [
+        295,
+        480,
+        96,
+        96
+      ],
+      [
+        401,
+        1136,
+        48,
+        32
+      ],
+      [
+        565,
+        864,
+        48,
+        48
+      ],
+      [
+        615,
+        864,
+        48,
+        48
+      ],
+      [
+        451,
+        1136,
+        48,
+        32
+      ],
+      [
+        295,
+        816,
+        96,
+        48
+      ],
+      [
+        197,
+        816,
+        96,
+        48
+      ],
+      [
+        491,
+        480,
+        96,
+        96
+      ],
+      [
+        393,
+        480,
+        96,
+        96
+      ]
+    ],
+    "limits": [
+      0.5,
+      8
+    ],
+    "max_mean": 0.49987494945526123,
+    "peak": 8.0,
+    "mean": 0.408921613766436,
+    "unique": 170,
+    "histogram": {
+      "192x48": 8,
+      "192x24": 15,
+      "192x32": 26,
+      "96x48": 28,
+      "96x32": 3,
+      "64x48": 12,
+      "64x96": 7,
+      "192x96": 17,
+      "96x24": 3,
+      "48x48": 12,
+      "64x32": 10,
+      "96x96": 12,
+      "48x24": 5,
+      "48x32": 11,
+      "48x96": 2
+    },
+    "direct_bytes": 9554112,
+    "atlas_bytes": 3192864,
+    "rect_bytes": 2736,
+    "band_control_bytes": 5484768,
+    "band_control_raw": 5428224,
+    "adaptive_raw": 3080832,
+    "png_bytes": 1103533,
+    "seconds": 8.009
+  },
+  "profiles": {
+    "light": {
+      "hall": {
+        "max": 6,
+        "diff": 0.0032386,
+        "pixels_changed": 3348,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "afbc28fee899c3af9b22a06524139f43604b18b0aee76f4c233ec107aae846f2",
+          "atlas": "831eb1b9d695386272ed71dd9372627c81fad19ca8155edd31a3e1f889a3b8cb"
+        },
+        "previous": 7.7854535,
+        "dense": 7.7854535,
+        "adaptive": 7.7860344,
+        "regions": {
+          "sun_on_wall": {
+            "dense": 13.5845664,
+            "atlas": 13.5845664
+          }
+        }
+      },
+      "room": {
+        "max": 7,
+        "diff": 0.0134246,
+        "pixels_changed": 17818,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "a8b1d8874d7cc0d153860eb132be90813e6c1a09541c30aeb4dd032657c6775c",
+          "atlas": "de4046be3532d55b29e07dedaa48c17ed6a3b58991840cc5c89880cb42bf433c"
+        },
+        "previous": 7.5984701,
+        "dense": 7.5984701,
+        "adaptive": 7.5980033,
+        "regions": {
+          "sun_on_floor": {
+            "dense": 6.2230944,
+            "atlas": 6.2230944
+          }
+        }
+      },
+      "chair": {
+        "max": 5,
+        "diff": 0.0182845,
+        "pixels_changed": 26451,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "487f651c514ef21c7974f378f7ac1e02394622511b61e375ca6fbdc807527c13",
+          "atlas": "316e7cc5df4db0a68dbb036eb9ae5cc3d0ae8bca9484a954905d19fe023ab647"
+        },
+        "previous": 5.7516174,
+        "dense": 5.7516174,
+        "adaptive": 5.752918,
+        "regions": {
+          "armrest": {
+            "dense": 20.527831,
+            "atlas": 20.5578438
+          },
+          "table": {
+            "dense": 9.3640873,
+            "atlas": 9.3669533
+          },
+          "contact": {
+            "dense": 3.3668114,
+            "atlas": 3.3611623
+          }
+        }
+      },
+      "handle": {
+        "max": 5,
+        "diff": 0.0121301,
+        "pixels_changed": 15601,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "495c81dd9e4a50cc903fd18a72a61f68e041503f285fb4b2f7416b12b7b67446",
+          "atlas": "6a2199f3a0d2684222b5f0f2f508330cbde5ad6e813a842eed4eb84af55b22e1"
+        },
+        "previous": 6.1685618,
+        "dense": 6.1685618,
+        "adaptive": 6.1676535,
+        "regions": {}
+      },
+      "corner": {
+        "max": 3,
+        "diff": 0.0008119,
+        "pixels_changed": 1236,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "25ee4cc7ee492d38e2c31d47f8f9b44ed602cbff513802a98897e4fe8649e9dd",
+          "atlas": "01d2e177d521deef7882233cbca1b829d3b4ae8cc4cbe85074b1fddfd7bbf8b8"
+        }
+      },
+      "table": {
+        "max": 6,
+        "diff": 0.0610472,
+        "pixels_changed": 76590,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "349eab3f85503ff800e34eb9b845ccaf163c180e33c78dc7fac71904bd5dad07",
+          "atlas": "d763da503361a4a17eb4d36b352657bf259458c46b0c201a53c309087b8fd711"
+        }
+      },
+      "return": {
+        "max": 3,
+        "diff": 7.5e-05,
+        "pixels_changed": 93,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "3629b8d36fdffb7f6433ad94cc1c3e8939baeb2d96902ae0e6141396f4fbea42",
+          "atlas": "3ec90ba8ed1c75ad164ef172e176c1466e63860d0e639816228764a79079982a"
+        }
+      },
+      "door": {
+        "max": 4,
+        "diff": 0.0013923,
+        "pixels_changed": 2014,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "74c59a19b822a655d01051e72748de71f0addf9a7de51ef0250a2ade4311898a",
+          "atlas": "912dc1fe8629367970a0c6214e49ca6fe5b63d1aedb0336dad70be2356141c51"
+        }
+      },
+      "rear": {
+        "max": 6,
+        "diff": 0.0078211,
+        "pixels_changed": 7565,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "ceb69d3613ecfeeba63ec7981496990876dba929a20231373bc295a176c8d762",
+          "atlas": "242183065f6ee3f623b2589d7f0b965da211aa46ee40d1ebbdd7ef53997e3476"
+        }
+      },
+      "detail": {
+        "max": 5,
+        "diff": 0.0716885,
+        "pixels_changed": 102709,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "c1f9ceef30d317566e3cb84c7d6ab20d5e3e6fa5bff359ab2eb8a46798f43a9b",
+          "atlas": "6d1ad171fc086f4347c1f537b7b110ce6b1af29f3042afc0db0f150ae21d34bb"
+        }
+      },
+      "threshold": {
+        "max": 4,
+        "diff": 0.0010742,
+        "pixels_changed": 1388,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "048a71c00df184ace9a080d4cc48d8db592c893f66c6cfd409062bc3e8a4ed4f",
+          "atlas": "c9803ab2826def0d60f575a2dd36fd3b3bcd7008229e3300bd5ec15e5903ffe5"
+        },
+        "previous": 6.0119526,
+        "dense": 6.0119526,
+        "adaptive": 6.0121472,
+        "regions": {}
+      },
+      "window": {
+        "max": 5,
+        "diff": 0.0240012,
+        "pixels_changed": 31580,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "e2e330aaa0409929dbb91103da237bac2702f6a5c5d2765fd71e9e772d325074",
+          "atlas": "8c733cf3d32713be24d8919d266f3355243e6e9aa1619019fa77e000f3c902e6"
+        },
+        "previous": 5.779201,
+        "dense": 5.779201,
+        "adaptive": 5.7803344,
+        "regions": {}
+      },
+      "bedroom": {
+        "max": 5,
+        "diff": 0.0085807,
+        "pixels_changed": 15863,
+        "same_as_39": false,
+        "hashes": {
+          "dense": "acc87f638e2e977e6c88e06adc0f087b3043ef983aa5689f806315c64346666f",
+          "atlas": "c03fa669ec7ac0de8e780b4c5ea9f0b22ddcc04285f158bbacd014daacb490f6"
+        },
+        "previous": 4.6308685,
+        "dense": 4.5802221,
+        "adaptive": 4.5804814,
+        "regions": {}
+      },
+      "bed": {
+        "max": 4,
+        "diff": 0.0130071,
+        "pixels_changed": 24385,
+        "same_as_39": false,
+        "hashes": {
+          "dense": "1fae16ea5ac13baf5b609766ed5ac77c26f466f805c8419be4c3d6017086d4a3",
+          "atlas": "747a8de6578d9fee2872ffab892ba9e7f11e1ec81b151782a2aee7af55dc11a0"
+        },
+        "previous": 5.2773787,
+        "dense": 4.8744817,
+        "adaptive": 4.8751809,
+        "regions": {}
+      },
+      "reading": {
+        "max": 6,
+        "diff": 0.0490655,
+        "pixels_changed": 67739,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "2bc5ceb1d07ed2918211d5b8a0ae71a68369ca54ffa946a4cf2883e255ac2fe0",
+          "atlas": "131e18c413247d6722c1cdf58377f70b1cc81a5e39b2841f077ba7cec4b196e0"
+        },
+        "previous": 6.544958,
+        "dense": 6.544958,
+        "adaptive": 6.5521219,
+        "regions": {}
+      },
+      "linen": {
+        "max": 4,
+        "diff": 0.014904,
+        "pixels_changed": 29573,
+        "same_as_39": false,
+        "hashes": {
+          "dense": "b16e785d1558e4385d308597c64c3090dc7cebc610cb5215dab33d10595c89d9",
+          "atlas": "3de6c01a5d4acc05ef96e962f0711b265e95bc414a57d437b3d378bf2da2baaa"
+        },
+        "previous": 4.7394526,
+        "dense": 4.6416079,
+        "adaptive": 4.6417674,
+        "regions": {}
+      }
+    },
+    "medium": {
+      "hall": {
+        "max": 6,
+        "diff": 0.1009581,
+        "pixels_changed": 156970,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "d89cf42d359f0e90864736527f0aaf0b0a5ca1c05b6c800609dcc5e8e03261f2",
+          "atlas": "1f3e13acb47c080431cd354f95d3bea6fec09327a281bce977d4a310932a8b9d"
+        },
+        "previous": 6.519919,
+        "dense": 6.519919,
+        "adaptive": 6.5176089,
+        "regions": {
+          "sun_on_wall": {
+            "dense": 6.5258149,
+            "atlas": 6.5089482
+          }
+        }
+      },
+      "room": {
+        "max": 8,
+        "diff": 0.0559576,
+        "pixels_changed": 105831,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "4f42ab4a4171b734e70bcd42b28e29cf3ca6ce0d8108346228d9e1be06ddf193",
+          "atlas": "98159f3a3e4d9ed85da895b10ef8208dd763cb43dda07c83e30d28f2c505dac9"
+        },
+        "previous": 6.0087933,
+        "dense": 6.0087933,
+        "adaptive": 6.0089468,
+        "regions": {
+          "sun_on_floor": {
+            "dense": 3.9750136,
+            "atlas": 3.9739492
+          }
+        }
+      },
+      "chair": {
+        "max": 4,
+        "diff": 0.038573,
+        "pixels_changed": 74302,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "af78623e909f72a93ea0f479cc238d4a79a8836135914ae46a6daf52f617e120",
+          "atlas": "e7164c4bcbf0c50c33d8b0bab07b73430b467f35f7b19a666771b92fe6d1c703"
+        },
+        "previous": 4.7352499,
+        "dense": 4.7352499,
+        "adaptive": 4.7356456,
+        "regions": {
+          "armrest": {
+            "dense": 10.3470094,
+            "atlas": 10.3439762
+          },
+          "table": {
+            "dense": 6.3753307,
+            "atlas": 6.3849206
+          },
+          "contact": {
+            "dense": 4.2560108,
+            "atlas": 4.2567045
+          }
+        }
+      },
+      "handle": {
+        "max": 5,
+        "diff": 0.0587118,
+        "pixels_changed": 112499,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "964a6e84c5496d091fe3aa048e5e5525c2d9287e04a76521994d426f26ca0891",
+          "atlas": "bd34b2631d6cff1226a8564af5444e9f3aba2533be53b6dea1f89e554ceac62d"
+        },
+        "previous": 5.2905959,
+        "dense": 5.2905959,
+        "adaptive": 5.2915136,
+        "regions": {}
+      },
+      "corner": {
+        "max": 3,
+        "diff": 0.0342164,
+        "pixels_changed": 61171,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "0778212541e9d9bcfedd0367dfab8c9972e9d364c70e3f6ff08df83fb6acb6a4",
+          "atlas": "d62b9b6d2a74e9932b2b24ede2a5179b8d87e5bab0f13450bffe5896995601f0"
+        }
+      },
+      "table": {
+        "max": 5,
+        "diff": 0.0648007,
+        "pixels_changed": 112421,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "e22e9166851c98d328528b7a8791c4aedf8eb93d4defd5e3a08cac1fbc2793d6",
+          "atlas": "6bf0b31788e0755e05c771edb98db84a09db994cd8c2e14c6e509ba078098818"
+        }
+      },
+      "return": {
+        "max": 4,
+        "diff": 0.0411094,
+        "pixels_changed": 76045,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "7e05b638bc6c4d6caefa1e228c3f4b26f2aa501079ecd03e9c86664f12114665",
+          "atlas": "1480fc344b806208e15b62740da6ccf97df67af84db4e85ed3e16dd67507020f"
+        }
+      },
+      "door": {
+        "max": 4,
+        "diff": 0.0672278,
+        "pixels_changed": 122398,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "a79244e6c89d51fab92897410fb1c20bc2417a82103d44deebf5467c00777adb",
+          "atlas": "e5ca7a7194583f13a1578c4d2807a43d2df4ae0f8a2954098c43aaeb28cf356a"
+        }
+      },
+      "rear": {
+        "max": 6,
+        "diff": 0.0676547,
+        "pixels_changed": 109666,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "c77a817d768b9bc20f297d73e19824437d53520ef10b65c3ade3392250189eea",
+          "atlas": "5701244f1546d3287b3f12547f4448adceab565d515c588290c6735460f1ceac"
+        }
+      },
+      "detail": {
+        "max": 5,
+        "diff": 0.0718343,
+        "pixels_changed": 124011,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "3ef43354aadf8de4e045458b41eaafa1ffcad9fb45899b8ddca923d88b94f926",
+          "atlas": "c65a1abc8a1f887b11d39db1d768979b6a5b97cfe3de73e1149f8f18ea8b8eed"
+        }
+      },
+      "threshold": {
+        "max": 4,
+        "diff": 0.0583406,
+        "pixels_changed": 105763,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "95e8bdf91f13bfce0f27c510d9749369021023340faf0a7f4cebadd60eb082a2",
+          "atlas": "b2eaae6bd3a81a504948a23cc6b24fb0aa566ac7283b83fecc426d829612244d"
+        },
+        "previous": 5.2100754,
+        "dense": 5.2100754,
+        "adaptive": 5.212491,
+        "regions": {}
+      },
+      "window": {
+        "max": 5,
+        "diff": 0.0433033,
+        "pixels_changed": 77544,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "0e061493b3256e576472018cba7c2216aac8906a4e060330be1bd85edcff7ae8",
+          "atlas": "97bac22a4a82466c969a56af066b89d4c7157eb071a389825a6f8c06aa7fceaa"
+        },
+        "previous": 5.2030178,
+        "dense": 5.2030178,
+        "adaptive": 5.2035974,
+        "regions": {}
+      },
+      "bedroom": {
+        "max": 3,
+        "diff": 0.0303374,
+        "pixels_changed": 60009,
+        "same_as_39": false,
+        "hashes": {
+          "dense": "739f9182a8bfd03b35eafdb9297da99cab20573df42be17bb543e7e345917962",
+          "atlas": "ca709debdace6af6bde443fd68e7f2f0bf95fe4cee34623cf15a37e0d35c5a01"
+        },
+        "previous": 4.5629132,
+        "dense": 4.5211746,
+        "adaptive": 4.5214288,
+        "regions": {}
+      },
+      "bed": {
+        "max": 3,
+        "diff": 0.0275587,
+        "pixels_changed": 55212,
+        "same_as_39": false,
+        "hashes": {
+          "dense": "a04a87e45c61faab3364028d683deb3c0d5e4f92dfd1948755abcdfeadfa6c3d",
+          "atlas": "ec2a6b57951a61bc487b53cac70da12fb8526596dc08fe214465ccb6b69de186"
+        },
+        "previous": 5.1231104,
+        "dense": 4.8039712,
+        "adaptive": 4.8042108,
+        "regions": {}
+      },
+      "reading": {
+        "max": 4,
+        "diff": 0.0554621,
+        "pixels_changed": 98056,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "24e13c2dda1a1f340542fb123295c60ce563591fc687d4d410a85b8d3e5c68b1",
+          "atlas": "7f96449bd831e209a0529223fa665cb7b0c2b4c18b3e6115dac5d5c5651b3ab1"
+        },
+        "previous": 5.4065308,
+        "dense": 5.4065308,
+        "adaptive": 5.4101239,
+        "regions": {}
+      },
+      "linen": {
+        "max": 3,
+        "diff": 0.0290831,
+        "pixels_changed": 57970,
+        "same_as_39": false,
+        "hashes": {
+          "dense": "8851786e14c63dd18ba79912b479e04b13ebdf016d58fea21aac29c58c1031d3",
+          "atlas": "f0ed69773d65b5c66f4d67ac8361a111386a6c30388517c997ac024fbacd7ded"
+        },
+        "previous": 4.8931267,
+        "dense": 4.8171605,
+        "adaptive": 4.8177405,
+        "regions": {}
+      }
+    },
+    "maximum": {
+      "hall": {
+        "max": 6,
+        "diff": 0.0860202,
+        "pixels_changed": 140189,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "1ed3676d4e3df6cd51ca8a00341f33087b700ae18f2c4427ca949bf466182a24",
+          "atlas": "16843d8c5f1cfca0ad8679e87096078da94e4ed2cb831b5407a1edf3aa897db2"
+        },
+        "previous": 6.4939073,
+        "dense": 6.4939073,
+        "adaptive": 6.4919946,
+        "regions": {
+          "sun_on_wall": {
+            "dense": 6.8521999,
+            "atlas": 6.8374795
+          }
+        }
+      },
+      "room": {
+        "max": 6,
+        "diff": 0.0461398,
+        "pixels_changed": 89912,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "5de8b241bebcf7b138917926d20101f5c344f82bb9152647f68f6c012e99bde1",
+          "atlas": "97560cceb6a7bbcd66ae18230f8fdf2d7e2aee008052b6cf90f37f1c4db16c40"
+        },
+        "previous": 6.0482399,
+        "dense": 6.0482399,
+        "adaptive": 6.0483638,
+        "regions": {
+          "sun_on_floor": {
+            "dense": 3.9916876,
+            "atlas": 3.9910421
+          }
+        }
+      },
+      "chair": {
+        "max": 3,
+        "diff": 0.0297317,
+        "pixels_changed": 59019,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "e79d7d6978d3c9b77943de98ad61036edc71a4d9fe696de3eac583ee83f0926c",
+          "atlas": "a516f4eca55ae8009d1d5843beb4267004b150990bcd873636dad247c896295c"
+        },
+        "previous": 4.5756499,
+        "dense": 4.5756499,
+        "adaptive": 4.5763092,
+        "regions": {
+          "armrest": {
+            "dense": 6.8919753,
+            "atlas": 6.8906982
+          },
+          "table": {
+            "dense": 6.5090388,
+            "atlas": 6.5233686
+          },
+          "contact": {
+            "dense": 4.6340013,
+            "atlas": 4.633486
+          }
+        }
+      },
+      "handle": {
+        "max": 5,
+        "diff": 0.0530015,
+        "pixels_changed": 105452,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "c6f37904d20a1713aac31962cfafda2c2bbebb43228168533847e0a6ffee701a",
+          "atlas": "c736a204e3d382a0057b6c2e0bc432222855730ef8d4b41a6aa4fff4bdc063e2"
+        },
+        "previous": 5.2939841,
+        "dense": 5.2939841,
+        "adaptive": 5.2958942,
+        "regions": {}
+      },
+      "corner": {
+        "max": 3,
+        "diff": 0.0297389,
+        "pixels_changed": 54760,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "78bda1e80994a4f6775dec8f270453eff1d76a8f55de505b3c8d248084c27a7f",
+          "atlas": "400badd60f945fe98986a6718ea734b806b17f49891190b964fe102027640aba"
+        }
+      },
+      "table": {
+        "max": 4,
+        "diff": 0.048221,
+        "pixels_changed": 90796,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "3ce2e03cc4919c6d90c068f82373534f6c33b065cf84b6526ca363ffb0f6ca34",
+          "atlas": "f7890b8c3ebacb1f109b2ada529378ec63fcc7180ac4f5246d3563b93acc0dee"
+        }
+      },
+      "return": {
+        "max": 3,
+        "diff": 0.0355003,
+        "pixels_changed": 67117,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "fe047b0e3a3e29636e9001668e7a1c21494c7b80430b63b4637fc42498fb4f6d",
+          "atlas": "72161421863da924b6efb5816733c10aa240d2801620da02c359b0d0b332e196"
+        }
+      },
+      "door": {
+        "max": 4,
+        "diff": 0.0631323,
+        "pixels_changed": 113722,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "f3d3d5419825c2b3ca9f42e5961bd26e844dc71d745801132be21747e4370fdf",
+          "atlas": "f124edd1fb97cd6cc0eb3c17162bad3d7cdf654f2074c88f5ca2d6d9f9107823"
+        }
+      },
+      "rear": {
+        "max": 4,
+        "diff": 0.0584795,
+        "pixels_changed": 98744,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "5b2427603f1e63ea3db2a157d94ce211b5bde3be8f9ec27bfc29b8a7469b83f1",
+          "atlas": "ac50402784e4b1a2fe6c675e054be54f532c0a5cedd8bebf6526239fdc02af8d"
+        }
+      },
+      "detail": {
+        "max": 4,
+        "diff": 0.0567395,
+        "pixels_changed": 102775,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "ddbd9bd33c9cbe0a425b2019b1846cb0ca7d4f35ecf095c7b2960e6d1fd56241",
+          "atlas": "c07ef4265bc7c1188f626911e2d196dd97ead74052a65e5e86fe0800b81bfe91"
+        }
+      },
+      "threshold": {
+        "max": 4,
+        "diff": 0.0522715,
+        "pixels_changed": 94111,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "24f602b3a89c8b12051254920b32aaa43aeb71994388d3bcdce8055e119eaac3",
+          "atlas": "b8c992d19bb2a207a46e37bb26817902abe524f5dc7ac8686a529258a732a44a"
+        },
+        "previous": 5.0612281,
+        "dense": 5.0612281,
+        "adaptive": 5.0633256,
+        "regions": {}
+      },
+      "window": {
+        "max": 3,
+        "diff": 0.0339305,
+        "pixels_changed": 63079,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "cc71cf28902cc2851a186e53b74873ed417b7394f34ac9f8c61af602925188bb",
+          "atlas": "55c28fe4bda3901c11b078e138c69fda6c240ec6a755e01aae80a79de08ae41b"
+        },
+        "previous": 5.0889438,
+        "dense": 5.0889438,
+        "adaptive": 5.0889416,
+        "regions": {}
+      },
+      "bedroom": {
+        "max": 3,
+        "diff": 0.0237067,
+        "pixels_changed": 48563,
+        "same_as_39": false,
+        "hashes": {
+          "dense": "6db4224934464456e7e3e2d10d353d24557c19ae49f83cc5162b1af819560284",
+          "atlas": "21684d6aad6cca815719c65c8df3a33af5cd12ea374cb630237b7f27cbbc8626"
+        },
+        "previous": 4.5472188,
+        "dense": 4.5045971,
+        "adaptive": 4.5050193,
+        "regions": {}
+      },
+      "bed": {
+        "max": 3,
+        "diff": 0.0204162,
+        "pixels_changed": 41742,
+        "same_as_39": false,
+        "hashes": {
+          "dense": "baf1db8dbcc8ccc42fc51afc1e7fdc1d37cad9b6a98107594b13dab883afc533",
+          "atlas": "94dec6819a785127d41b9c416053ff71e71eb3a6895d1537cad7e80d91d02348"
+        },
+        "previous": 5.1468437,
+        "dense": 4.8209534,
+        "adaptive": 4.8212959,
+        "regions": {}
+      },
+      "reading": {
+        "max": 4,
+        "diff": 0.0437204,
+        "pixels_changed": 80732,
+        "same_as_39": true,
+        "hashes": {
+          "dense": "cabf03e0e6b474a67dee46f2659a11e20dead64fc45f804fb9064e0be79a2301",
+          "atlas": "f248f745acf884f77944edd450e1193993e78b0ce1637d13550657fdb6514f85"
+        },
+        "previous": 4.963209,
+        "dense": 4.963209,
+        "adaptive": 4.9659418,
+        "regions": {}
+      },
+      "linen": {
+        "max": 4,
+        "diff": 0.0235875,
+        "pixels_changed": 48401,
+        "same_as_39": false,
+        "hashes": {
+          "dense": "d0861d768da80073f1143812af8e7962dfcc7fbc2a1b6e60b7f54b04e7e1003a",
+          "atlas": "19e171f1eec04557a2548e70f2d7aa2d523b72e60d01499939c26c7158ef91b6"
+        },
+        "previous": 4.880787,
+        "dense": 4.8032707,
+        "adaptive": 4.8039185,
+        "regions": {}
+      }
+    }
+  },
+  "summary": {
+    "light": {
+      "previous": 6.0287914,
+      "dense": 5.9736526,
+      "adaptive": 5.9746642,
+      "diff": 0.0187842,
+      "max": 7,
+      "changed_from_39": [
+        "bedroom",
+        "bed",
+        "linen"
+      ]
+    },
+    "medium": {
+      "previous": 5.2953332,
+      "dense": 5.2516488,
+      "adaptive": 5.2523307,
+      "diff": 0.0528206,
+      "max": 8,
+      "changed_from_39": [
+        "bedroom",
+        "bed",
+        "linen"
+      ]
+    },
+    "maximum": {
+      "previous": 5.2100012,
+      "dense": 5.1653983,
+      "adaptive": 5.1661005,
+      "diff": 0.0440211,
+      "max": 6,
+      "changed_from_39": [
+        "bedroom",
+        "bed",
+        "linen"
+      ]
+    }
+  }
+}

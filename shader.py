@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 profiles=json.loads(Path('profiles.json').read_text())
 
-def compile_shader(mode,dense=False,adaptive=False):
+def compile_shader(mode,dense=False,adaptive=False,materials=None):
     quality=profiles[mode]
     f=json.loads(Path('out/lighting.json').read_text())
     volume=json.loads(Path('out/volume.json').read_text())
@@ -12,12 +12,16 @@ def compile_shader(mode,dense=False,adaptive=False):
         return str(float(x))
     def table(name,values):
         return 'const vec%d %s[%d]=vec%d[]('%(len(values[0]),name,len(values),len(values[0]))+','.join(map(val,values))+');'
-    p=f['probes'];m=f['materials']
+    p=f['probes'];m=materials or f['materials']
     defs=['const int count=%d;'%len(p),
         'const float bands[%d]=float[]('%len(m)+','.join(val(q['band']) for q in m)+');',
         table('origin',[q['p'] for q in p]),table('lower',[q['lo'] for q in p]),table('upper',[q['hi'] for q in p]),
         table('mapData',[[-1 if k=='gamma' and q.get('srgb') else q[k] for k in ('tile','gain','offset','gamma')] for q in m]),
         table('surface',[[q[k] for k in ('rough','F0','height','emit')] for q in m])]
+    defs.append(table('detailMaps',[[q.get('rmTile',-1),q.get('normalTile',-1)] for q in m]))
+    rough=sorted({(q['band'],q['rough']) for q in m if not q['emit'] and 'rmTile' not in q})
+    terms=['r<'+val((a[1]+b[1])*.5)+'?'+val(a[0])+':' for a,b in zip(rough,rough[1:])]
+    defs.append('float roughBand(float r){return '+''.join(terms)+val(rough[-1][0])+';}')
     if adaptive:
         atlas=json.loads(Path('out/radiance.json').read_text())
         assert atlas['shape']==[len(p),f['levels'],f['height'],f['width']]
@@ -45,15 +49,54 @@ def compile_shader(mode,dense=False,adaptive=False):
     # Export the dominant pairs rather than embedding their positions.
     windows=sorted([a for a in f['area'] if a['normal'][0]>.95],key=lambda a:a['p'][1])
     panels=sorted([a for a in f['area'] if a['normal'][2]<-.99],key=lambda a:a['p'][1])
-    assert len(windows)==len(panels)==3
+    # Projected emitters are optional. Derive the partitions from neighbouring
+    # probe boxes. Emit the full GGX path if this approximation does not apply.
+    if windows and len(windows)==len(panels):
+        cuts=[]
+        for a,b in zip(windows,windows[1:]):
+            boxes=[min(p,key=lambda q:abs(q['p'][1]-item['p'][1])) for item in (a,b)]
+            cut=(boxes[0]['hi'][1]+boxes[1]['lo'][1])*.5
+            cuts.append(cut if a['p'][1]<cut<b['p'][1] else (a['p'][1]+b['p'][1])*.5)
+        defs+=['#define PROJECTED 1','int areaIndex(float y){return '+''.join('y<'+val(cut)+'?'+str(i)+':' for i,cut in enumerate(cuts))+str(len(cuts))+';}']
+    else:
+        windows=panels=[]
+    # Bound the start of the ordered probe window using the same attenuation
+    # as the fragment shader. Drop rows only after their weight vanishes.
+    budget=min(quality['probes'],len(p))
+    limits=[]
+    for i,q in enumerate(p[:-budget]):
+        a=q['p'][1];edge=q['hi'][1]
+        t=max(0,(41*(1.e-5**-.5-.65)-40*(a-edge)**2))**.5
+        limits.append((a+40*edge+t)/41)
+    defs.append('int firstActive(float y){return '+''.join('y<'+val(v)+'?'+str(i)+':' for i,v in enumerate(limits))+str(len(limits))+';}')
     for name,pair in [('window',windows),('panel',panels)]:
+        if not pair:continue
         defs.append(table(name+'Pos',[a['p'] for a in pair]))
         defs.append(table(name+'Flux',[a['radiance'] for a in pair]))
         defs.append(table(name+'Size',[[sum(x*x for x in a[axis])**.5 for axis in ('u','v')] for a in pair]))
-    defs.extend(['#define PROBES '+str(quality['probes']),
+    defs.extend(['#define PROBES '+str(quality['probes'] if quality['probes']<=4 else budget),
                  '#define STEPS '+str(quality['steps']),
                  'const ivec2 lattice=ivec2(%d,%d);'%(len(xs),len(ys)),
                  'const vec2 firstProbe='+val([xs[0],ys[0]])+';',
                  'const vec2 pitch='+val([pitch(xs),pitch(ys)])+';',
                  'const int probeID[%d]=int[]('%len(cells)+','.join(map(str,cells))+');'])
-    return Path('room.frag').read_text().replace('// SCENE_DATA','\n'.join(defs))
+    code=Path('room.frag').read_text()
+    functions=stage=''
+    if any('principled' in q for q in m):
+        surface=[q.get('principled',{}) for q in m]
+        defs.append(table('pigment',[q.get('color',[0]*3)+[q.get('metal',-1)] for q in surface]))
+        defs.append(table('optics',[[q.get(k,0) for k in ('ior','transmission','anisotropy','rotation')] for q in surface]))
+        defs.append(table('finish',[[q.get(k,0) for k in ('coat','coatRough','coatIOR')]+[0] for q in surface]))
+        defs.append(table('medium',[q.get('radius',[0]*3)+[q.get('subsurface',0)] for q in surface]))
+        defs.append(table('attenuation',[q.get('absorption',[0]*3)+[q.get('thickness',0)] for q in surface]))
+        functions=Path('surface.glsl').read_text()+Path('mesh_surface.glsl').read_text()
+        stage='''  float curvature=sqrt((dot(dFdx(n),dFdx(n))+dot(dFdy(n),dFdy(n)))/
+                       max(1.e-12,dot(dx,dx)+dot(dy,dy)));
+  if(pigment[k].w>=0.){
+    pixel=vec4(displayColor(meshSurface(n,v,irradiance,dx,dy,du,dv,curvature)),1.);
+    return;
+  }
+'''
+    return (code.replace('// SCENE_DATA','\n'.join(defs))
+            .replace('// MATERIAL_FUNCTIONS\n',functions)
+            .replace('// MATERIAL_PASS\n',stage))
