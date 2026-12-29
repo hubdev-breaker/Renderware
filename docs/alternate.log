@@ -1,7 +1,0 @@
-light 0 (480, 320) 60.1
-light 1 (480, 320) 36.45
-medium 0 (480, 320) 59.69
-medium 1 (480, 320) 35.95
-maximum 0 (480, 320) 59.68
-maximum 1 (480, 320) 35.94
-PASS: generated scene, absolute offset, Unicode-independent names, nonuniform scales, packed texture, directional lighting, 1x3 probe lattice, two views, all three profiles
