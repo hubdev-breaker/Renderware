@@ -21,6 +21,7 @@ bad=[{'title':' '},{'source':None},{'views':[]},
 bad.extend({'transport':v} for v in [
  {'grid':[1,25]},{'grid':[0,3]},{'grid':[2.5,3]},{'grid':[1,True]},
  {'ambient':[0,-1,0]},{'localProbe':[1,2]},{'height':1},{'unwrap':'no'}])
+bad.extend({'render':{'triplanar':x}} for x in ([],{'-1':1},{'1':False},{'3':0},{'01':1},{'0':float('nan')},{'256':1}))
 for patch in bad:
     try:validate({**spec,**patch})
     except ValueError:continue
@@ -50,3 +51,11 @@ with tempfile.TemporaryDirectory() as tmp:
     mesh.tofile(d/'mesh');np.array([1,3],'u1').tofile(d/'casters')
     assert not len(links(d,16))
 print('PASS: cache identity, smooth cuts, split normals, separate materials and separate UV pages')
+
+from core.materials import surface_detail
+assert surface_detail([0,.63,.33,0])==[0,.63,.33,0]
+for bad_value in ([4,1,1],[1200,0,1,1],[0,0,2,0],[False,1,1,1],[0,1,float('nan'),0],None):
+    try:surface_detail(bad_value)
+    except ValueError:continue
+    raise AssertionError(bad_value)
+print('PASS: surface detail inputs')

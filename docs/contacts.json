@@ -1,9 +1,312 @@
 {
+  "upholstery": [
+    {
+      "seat": "Bergère",
+      "materials": [
+        "Taupe",
+        "Mocha"
+      ],
+      "parts": [
+        3935,
+        3934
+      ],
+      "depth_mm": 5.1
+    },
+    {
+      "seat": "Bergère",
+      "materials": [
+        "Taupe",
+        "Mocha"
+      ],
+      "parts": [
+        3956,
+        3955
+      ],
+      "depth_mm": 5.1
+    },
+    {
+      "seat": "Fauteuil",
+      "materials": [
+        "Taupe",
+        "Mocha"
+      ],
+      "parts": [
+        4001,
+        4000
+      ],
+      "depth_mm": 5.1
+    },
+    {
+      "seat": "Fauteuil",
+      "materials": [
+        "Taupe",
+        "Mocha"
+      ],
+      "parts": [
+        4022,
+        4021
+      ],
+      "depth_mm": 5.1
+    },
+    {
+      "seat": "Canapé",
+      "materials": [
+        "Taupe",
+        "Mocha"
+      ],
+      "parts": [
+        4067,
+        4066
+      ],
+      "depth_mm": 5.1
+    },
+    {
+      "seat": "Canapé",
+      "materials": [
+        "Taupe",
+        "Mocha"
+      ],
+      "parts": [
+        4088,
+        4087
+      ],
+      "depth_mm": 5.1
+    },
+    {
+      "seat": "Bergère",
+      "materials": [
+        "Taupe",
+        "Mocha"
+      ],
+      "parts": [
+        3983,
+        3924
+      ],
+      "depth_mm": 4.9
+    },
+    {
+      "seat": "Fauteuil",
+      "materials": [
+        "Taupe",
+        "Mocha"
+      ],
+      "parts": [
+        4049,
+        3990
+      ],
+      "depth_mm": 4.9
+    },
+    {
+      "seat": "Canapé",
+      "materials": [
+        "Taupe",
+        "Mocha"
+      ],
+      "parts": [
+        4119,
+        4056
+      ],
+      "depth_mm": 4.9
+    },
+    {
+      "seat": "Canapé",
+      "materials": [
+        "Taupe",
+        "Mocha"
+      ],
+      "parts": [
+        4115,
+        4056
+      ],
+      "depth_mm": 4.6
+    },
+    {
+      "seat": "Canapé",
+      "materials": [
+        "Taupe",
+        "Mocha"
+      ],
+      "parts": [
+        4123,
+        4056
+      ],
+      "depth_mm": 4.6
+    },
+    {
+      "seat": "Fauteuil",
+      "materials": [
+        "Damask",
+        "Taupe"
+      ],
+      "parts": [
+        4053,
+        4049
+      ],
+      "depth_mm": 4.5
+    },
+    {
+      "seat": "Canapé",
+      "materials": [
+        "Damask",
+        "Taupe"
+      ],
+      "parts": [
+        4127,
+        4115
+      ],
+      "depth_mm": 4.4
+    },
+    {
+      "seat": "Bergère",
+      "materials": [
+        "Damask",
+        "Taupe"
+      ],
+      "parts": [
+        3987,
+        3983
+      ],
+      "depth_mm": 4.2
+    },
+    {
+      "seat": "Canapé",
+      "materials": [
+        "Damask",
+        "Taupe"
+      ],
+      "parts": [
+        4131,
+        4123
+      ],
+      "depth_mm": 4.2
+    },
+    {
+      "seat": "Canapé",
+      "materials": [
+        "Satin",
+        "Taupe"
+      ],
+      "parts": [
+        4129,
+        4115
+      ],
+      "depth_mm": 3.9
+    },
+    {
+      "seat": "Canapé",
+      "materials": [
+        "Bisque",
+        "Taupe"
+      ],
+      "parts": [
+        4133,
+        4123
+      ],
+      "depth_mm": 3.7
+    },
+    {
+      "seat": "Fauteuil",
+      "materials": [
+        "Mocha",
+        "Mocha"
+      ],
+      "parts": [
+        4000,
+        3991
+      ],
+      "depth_mm": 3.2
+    },
+    {
+      "seat": "Fauteuil",
+      "materials": [
+        "Mocha",
+        "Mocha"
+      ],
+      "parts": [
+        4021,
+        3991
+      ],
+      "depth_mm": 3.2
+    },
+    {
+      "seat": "Fauteuil",
+      "materials": [
+        "Mocha",
+        "Mocha"
+      ],
+      "parts": [
+        4000,
+        3990
+      ],
+      "depth_mm": 3.1
+    },
+    {
+      "seat": "Fauteuil",
+      "materials": [
+        "Mocha",
+        "Mocha"
+      ],
+      "parts": [
+        4021,
+        3990
+      ],
+      "depth_mm": 3.1
+    },
+    {
+      "seat": "Bergère",
+      "materials": [
+        "Mocha",
+        "Mocha"
+      ],
+      "parts": [
+        3934,
+        3924
+      ],
+      "depth_mm": 2.6
+    },
+    {
+      "seat": "Bergère",
+      "materials": [
+        "Mocha",
+        "Mocha"
+      ],
+      "parts": [
+        3955,
+        3924
+      ],
+      "depth_mm": 2.6
+    },
+    {
+      "seat": "Bergère",
+      "materials": [
+        "Mocha",
+        "Mocha"
+      ],
+      "parts": [
+        3934,
+        3925
+      ],
+      "depth_mm": 2.4
+    },
+    {
+      "seat": "Bergère",
+      "materials": [
+        "Mocha",
+        "Mocha"
+      ],
+      "parts": [
+        3955,
+        3925
+      ],
+      "depth_mm": 2.4
+    }
+  ],
+  "seatIntersections": 0,
   "tolerance_mm": 1.0,
-  "parts": 5281,
+  "parts": 5285,
   "components": [
     {
-      "pieces": 5281,
+      "pieces": 5285,
       "names": {
         "Pavimento": 2,
         "Cercadura": 94,
@@ -12,10 +315,10 @@
         "Enfilade": 576,
         "Cavalo · tinta sobre papel": 55,
         "Verrière": 121,
-        "Rideaux": 42,
+        "Rideaux": 52,
         "Bergère": 66,
         "Fauteuil": 66,
-        "Canapé": 101,
+        "Canapé": 95,
         "Guéridon": 181,
         "Leste · mesa": 181,
         "Leste": 12,
@@ -31,22 +334,22 @@
         "Marble": 4,
         "Pietra dura": 1,
         "Onyx": 156,
-        "Aurum": 1023,
+        "Aurum": 1017,
         "Bronze": 226,
         "Ivoire": 672,
         "Enamel": 2532,
         "Ink": 1,
-        "Filigree": 260,
+        "Filigree": 272,
         "Daylight": 1,
         "Velours": 2,
-        "Passepoil": 8,
-        "Opal": 2,
+        "Passepoil": 10,
+        "Opal": 10,
         "Mocha": 12,
         "Taupe": 15,
-        "Cordon": 29,
-        "Satin": 10,
+        "Cordon": 22,
         "Damask": 4,
         "Bisque": 2,
+        "Satin": 5,
         "Linen": 2,
         "Light": 4,
         "Murano": 1,

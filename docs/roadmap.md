@@ -1,4 +1,4 @@
-# Renderware depois da 3.14
+# Renderware depois da 3.15
 
 O [histórico até à 3.13](https://github.com/hubdev-breaker/Renderware/tree/release/3.13) preserva os estudos de radiância adaptativa, os testes de desempenho e as ferramentas da cena original. O compilador desta versão usa um manifesto por cena.
 

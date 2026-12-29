@@ -1,18 +1,25 @@
 {
-  "input": "fe0e1710f95101e5873e2141d3e928c9fe16219cd2142373d4efe79b097ecf99",
+  "input": "fe95e7793d142fa1117bd22244cfcea5e2f1159c9391905c2204a442d75c3b50",
   "files": {
     "lighting.json": "347d425cbab704cea692f8022719bdb68af893279815512ab8b6e45c11a19a4c",
     "volume.json": "d2c86379fc8b03a6e0a7f530201109918fc4e98f8306b3b3023a27da1699647f",
-    "light.png": "3ba8e138756563c52ab00819412a4610123de69bdbce3b6d675307e631d10cda",
+    "light.png": "fe6b2edf695f442011d81ee5ea6dc3fc8e6f4ad723c133124da66810257dd2af",
     "distance.png": "96c729c68f386dce00fd5811f956fbe17733ca30de81817f6d520327026f7847",
     "field.png": "026f841f79830c3defc274dfd078ae4c9395bd7b9ed4d3a512ef889a8e540406",
     "sun.png": "c2d745a9d59797e2106f590e36ce0dcb834481c7d10fc996913b74a2d69b9f11",
-    "direct.png": "7a7da2ce8a2f74828f1a7f5e9e66c36e28b12e68a1e936c545612006f3944a18",
-    "indirect.png": "0350d37ab1276b7cb291720ab04a1e37f890ca1d26adbd2ebf4ee8ca08478151",
+    "direct.png": "ec9e1b50a1bf0569fbb9892b73bb8f5b12d64d212468aee549dc3908c8297bf9",
+    "indirect.png": "9ccbf0aaf794d07440ee841b21e8dc9c71138f39bc63e929ee8210ae2491a8c1",
     "page.json": "5d362c7b5916b1907b6430141f693bb642df501e7c2ee4783d7d91894ff5a0aa",
     "local.png": "b9387cb89ff43288fc63a9db08255a1c7a58af7ad05f2935ea169bfdef410609"
   },
-  "origin": "3.13",
+  "origin": "3.13 + 3.15 mitred returns with transferred edge irradiance",
   "passSize": 1024,
-  "size": 4096
+  "size": 4096,
+  "mitres": 60,
+  "verticalJoints": 20,
+  "transferredTexels": {
+    "light.png": 8555,
+    "direct.png": 598,
+    "indirect.png": 614
+  }
 }

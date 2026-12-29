@@ -4,9 +4,11 @@ all:
 	python3 compile.py examples/aurea/scene.json dist/Aurea.html --cached
 	python3 compile.py examples/atrium/scene.json dist/Casa.html --cached
 check: all
+	python3 tests/finish_check.py
 	python3 tests/contracts.py
 	python3 tests/alternate.py
 	node tests/gallery.cjs
+	node tests/compare.cjs
 	python3 tests/isolation.py
 	python3 tests/check.py dist/Aurea.html dist/Casa.html
 	node tests/navigation.cjs examples/*/scene.json

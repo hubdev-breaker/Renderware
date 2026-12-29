@@ -1,4 +1,4 @@
-"""Renderware 3.14. One fresh workspace per invocation. Publish only a successful build."""
+"""Renderware 3.15. One fresh workspace per invocation. Publish only a successful build."""
 from pathlib import Path
 import argparse, subprocess, tempfile, json, shutil, sys, os, hashlib
 
@@ -15,9 +15,12 @@ def validate(spec):
         if not label(v.get('label')) or not (numeric(pose,5) or (numeric(pose,8) and pose[5]>0)):
             raise ValueError('Invalid camera')
     render=spec.get('render',{})
-    if not isinstance(render,dict) or set(render)-{'reflectionPlane','detail'}:raise ValueError('Unknown render option')
+    if not isinstance(render,dict) or set(render)-{'reflectionPlane','detail','triplanar'}:raise ValueError('Unknown render option')
     if not numeric([render.get('reflectionPlane',0),render.get('detail',0)],2) or not 0<=render.get('detail',0)<=2:
         raise ValueError('Invalid surface parameters')
+    projection=render.get('triplanar',{})
+    if not isinstance(projection,dict) or any(not isinstance(k,str) or not k.isascii() or not k.isdecimal() or len(k)>3 or str(int(k))!=k or int(k)>255 or not numeric([v],1) or not 0<v<=100 for k,v in projection.items()):
+        raise ValueError('Invalid triplanar scale')
     nav=spec.get('navigation',{})
     if not isinstance(nav,dict):raise ValueError('Invalid navigation')
     if 'bounds' in nav:

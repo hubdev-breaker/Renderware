@@ -1,5 +1,6 @@
 """Find loose parts in a static Blender scene, using triangle contact and a small tolerance."""
 from mathutils.bvhtree import BVHTree
+from mathutils import Vector
 import bpy, numpy as np,json,sys,os
 from pathlib import Path
 from collections import Counter
@@ -29,6 +30,23 @@ for o in bpy.context.scene.objects:
         name=o.material_slots[m.loop_triangles[rows[0]].material_index].name
         parts.append((o.name,name,p,t,p.min(0),p.max(0),BVHTree.FromPolygons(p.tolist(),t.tolist(),all_triangles=True)))
 L=np.array([v[4] for v in parts]);H=np.array([v[5] for v in parts])
+seats={'Bergère','Fauteuil','Canapé'}
+pairs=Counter()
+upholstery={'Mocha','Taupe','Damask','Bisque','Satin'}
+overlaps=[]
+def depth(points,tree):
+    return max((-(point-hit).dot(normal) for point in map(Vector,points)
+                for hit,normal,_,dist in [tree.find_nearest(point)]),default=0.)
+for i,(a,m,p,t,lo,hi,bvh) in enumerate(parts):
+    for j in np.flatnonzero(np.all((L[:i]<hi)&(H[:i]>lo),axis=1)):
+        o,n,q,_,l,h,other=parts[j]
+        if o==a and a in seats and {m,n}<=upholstery and bvh.overlap(other):
+            both=max(depth(p,other),depth(q,bvh))
+            overlaps.append(dict(seat=a,materials=[m,n],parts=[i,int(j)],depth_mm=round(1000*both,1)))
+        if o==a or not ({o,a}&seats) or 'Pavimento' in (a,o) or 'Cercadura' in (a,o):continue
+        if bvh.overlap(other):pairs[a,o]+=1
+print('Intersections',pairs)
+if pairs:raise RuntimeError("Furniture intersection")
 parent=list(range(len(parts)))
 def find(i):
     while i!=parent[i]:parent[i]=parent[parent[i]];i=parent[i]
@@ -48,6 +66,10 @@ for g in sorted(groups.values(),key=len,reverse=True):
     a=L[g].min(0);b=H[g].max(0)
     out.append(dict(pieces=len(g),names=dict(Counter(parts[i][0] for i in g)),materials=dict(Counter(parts[i][1] for i in g)),center=np.round((a+b)/2,4).tolist(),span=np.round(b-a,4).tolist()))
 print('Connected groups',len(out),'parts',len(parts))
-Path(os.getenv('CONTACTS','contacts.json')).write_text(json.dumps(dict(tolerance_mm=1000*eps,parts=len(parts),components=out),ensure_ascii=False,indent=2))
+Path(os.getenv('CONTACTS','contacts.json')).write_text(json.dumps(dict(upholstery=sorted(overlaps,key=lambda d:-d["depth_mm"]),seatIntersections=sum(pairs.values()),tolerance_mm=1000*eps,parts=len(parts),components=out),ensure_ascii=False,indent=2))
 
 if len(out)!=1:raise RuntimeError("See the contact report for detached components")
+
+# A shallow compression is intentional on sewn upholstery. This is a vertex sample.
+if not overlaps or max(r['depth_mm'] for r in overlaps)>6:
+    raise RuntimeError('Check upholstery compression')

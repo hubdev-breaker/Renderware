@@ -1,2 +1,3 @@
-Rejected 21 malformed manifests
+Rejected 28 malformed manifests
 PASS: cache identity, smooth cuts, split normals, separate materials and separate UV pages
+PASS: surface detail inputs

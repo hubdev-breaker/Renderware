@@ -2,7 +2,7 @@
 from pathlib import Path
 import bpy as B, numpy as np, sys, json, os, math
 sys.path.insert(0,str(Path.cwd()))
-from materials import principled,source
+from materials import principled,source,surface_detail
 out=Path('out').resolve()
 spec=json.loads(Path('scene.json').read_text())
 settings=spec.get('transport',{})
@@ -54,6 +54,9 @@ def material_id(mat):
         row.update(emission=list(bs.inputs[0].default_value[:3]),emit=bs.inputs[1].default_value)
     else:
         q=principled(mat,register)
+        if 'surfaceDetail' in mat:
+            if 'rmTile' in q:raise ValueError('Surface detail and tangent maps are mutually exclusive')
+            row['surfaceDetail']=surface_detail(list(mat['surfaceDetail']))
         row.update(F0=((q['ior']-1)/(q['ior']+1))**2,rough=q['rough'])
         if 'tile' in q:
             row.update({k:q[k] for k in ('tile','srgb','rmTile','normalTile') if k in q})

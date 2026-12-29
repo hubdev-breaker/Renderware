@@ -7,7 +7,7 @@ root=Path(__file__).resolve().parents[1]
 folder=root/'docs'/'review'
 def capture(name,out,views,size,**opts):
     subprocess.run([sys.executable,root/'tests/render.py',root/f'dist/{name}.html',out,*map(str,views)],
-        env=dict(os.environ,SIZE=size,MSAA='4',PROFILE='medium',COMPACT='0',ADAPTIVE='0',NO_REFLECTION='',**opts),check=True)
+        env=dict(os.environ,SIZE=size,MSAA='4',PROFILE='medium',COMPACT='0',ADAPTIVE='0',NO_REFLECTION=opts.pop('NO_REFLECTION',''),**opts),check=True)
 def check():
     current,probes=[np.array(Image.open(folder/f'{key}.png'),dtype='i') for key in ('runtime','probes')]
     assert current.shape==probes.shape==(1143,1536,3)

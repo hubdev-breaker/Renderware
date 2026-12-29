@@ -13,11 +13,11 @@ damask=finish('Damask',(1,1,1),.64,texture=1)
 canvas=finish('Ink',(1,1,1),.76,texture=3)
 dark=finish('Onyx',(.105,.048,.022),.21,.14)
 silk=finish('Satin',(.455,.35,.238),.86)
-plush=finish('Mocha',(.219,.141,.097),.76)
+plush=finish('Mocha',(.231,.138,.094),.69)
 linen=finish('Taupe',(.331,.237,.18),.68)
 cream=finish('Bisque',(.519,.382,.269),.67)
 thread=finish('Cordon',(.5,.335,.2),.5)
-opal=finish('Opal',(.931,.839,.716),.79)
+opal=finish('Opal',(.829,.753,.666),.76)
 lightcloth=finish('Linen',(.977,.877,.782),.67)
 white=finish('Daylight',(1,.959,.909),emission=13.0)
 bulb=finish('Light',(1,.755,.44),emission=2.1)
@@ -92,22 +92,31 @@ group('Rideaux')
 box(ivory,(.03,3.081,3.446),(6.05,.459,.202))
 for y in (3.000,3.216):box(bronze,(.03,y,3.338),(5.98,.062,.051))
 for z in (3.37,3.475):box(edge,(.03,2.844,z),(6.05,.018,.009))
-drape=finish('Velours',(.318,.229,.148),.89)
+drape=finish('Velours',(.354,.258,.168),.78)
 hem=finish('Passepoil',(.493,.375,.231),.7)
+# Frequency, contrast, relief and fibre sheen.
+for name,values in {
+    ivory:(0,.63,.33,0),opal:(335,.93,.26,.23),drape:(249,1.12,.49,.31),
+    plush:(227,1.14,.42,.21),linen:(286,1.06,.42,.18),cream:(315,.96,.36,.18),
+    silk:(378,.81,.28,.29),damask:(263,.6,.24,.13),lightcloth:(307,.77,.25,.11)
+}.items():lib[name]['surfaceDetail']=values
 for sign in [-1,1]:
     for thin in (False,True):
         u,v=axes(200 if thin else 160,44)
         offset=.25 if sign==1 else -.12
-        width=(1.678 if thin else 1.164)+(.175 if sign==-1 else 0)+.151*(1-v)**2
+        width=(1.678 if thin else 1.164)+(.137 if sign==-1 else 0)+.151*(1-v)**2
         # Folds start in pairs and change amplitude toward the floor.
         t=2*pi*(u*(13 if thin else 8)+.052*sin(13*u+sign)+.046*sin(v*4+u*7+sign)*(1-v))
-        a=(.033 if thin else .073)*(.99+.145*cos(u*16+v*3+sign))*(1-.87*v**13)
+        a=(.049 if thin else .077)*(1+.15*cos(u*16+v*3+sign)+.05*sin(v*8-u*5))*(1-.84*v**21)
         y=(3.216 if thin else 3.0)+a*(cos(t)+.22*sin(2*t+.32)+.095*cos(t*.5))
         x=sign*(2.904-width*u)+.026*sin(v*5+sign)*(1-v)
         z=.006+3.328*v+.012*(1+cos(t+.34))*(1-v)**9
-        grid(opal if thin else drape,xyz(x,y,z),reverse=sign==1,weight=1.26)
+        grid(opal if thin else drape,xyz(x,y,z),reverse=sign==1,weight=1.6)
+        if thin:
+            for k in (-1,-3):tube(opal,xyz(x[:,k],y[:,k]-.001,z[:,k]),.003,8)
+            for k in (1,42):tube(opal,xyz(x[k],y[k]-.001,z[k]),.002,6)
         if not thin:
-            for k in [-1,-2]:tube(hem,xyz(x[:,k],y[:,k]-.002,z[:,k]),.0045,7)
+            for k in [-1,-2,-6]:tube(hem,xyz(x[:,k],y[:,k]-.002,z[:,k]),.004 if k==-1 else .0025,8)
             for k in (0,1):tube(hem,xyz(x[k],y[k]-.002,z[k]),.003,6)
 # Carved frame and upholstered rolls.
 def foot(x,y,h,dx,dy,scale=1):
@@ -151,34 +160,38 @@ def curved_frame(sign,w,y):
     for j in [-2,-1,0,1,2]:
         tube(edge if abs(j)==2 else gold,curve+np.cross(t,[0,1,0])*.018*j+[0,-.048+.003*j*j,0],.0097 if j else .014,8)
     oval(gold,curve[-1],(.021,.065,.021),n=16,m=8)
-def seam(c,rx,ry,powr,r,mat,axis=1):
-    a=np.linspace(0,2*pi,65)
-    x=rx*signed(cos(a),powr);z=ry*signed(sin(a),powr)
-    p=xyz(x,0,z) if axis==1 else xyz(x,z,0)
-    tube(mat,c+p@matrix(r).T,.006,6,.0,.27)
-def cushion(x,y,z,w,h,mat,roll,tilt,depth=.124):
-    r=(-.173,tilt,roll)
+def welt(c,d,ex,r,vertical=False,puff=0):
+    # Follow the deformed midsection of the cover.
+    a=np.linspace(0,2*pi,97)
+    x=signed(cos(a),ex);v=signed(sin(a),ex)
+    z=v if vertical else np.zeros_like(x)
+    y=np.zeros_like(x) if vertical else v
+    maxZ=np.maximum(z,0)
+    if puff:z=z+.055*sin(3*x+1+c[0]*4)*maxZ**3+.012*sin(17*x)*maxZ**7
+    tube(thread,c+(xyz(x,y,z)*d)@matrix(r).T,.0042,8,.0,.37)
+def cushion(x,y,z,w,h,mat,roll=0,tilt=0,depth=.124):
+    r=(-.155,tilt,roll)
     c=(x,y,z)
-    oval(mat,c,(w,depth,h),.355,r,48,30,1.42,1)
-    seam(c,w*1.003,h*1.006,.355,r,thread)
-    if mat in [cream,linen]:
-        for sign in [-1,1]:
-            t=np.linspace(-.936,.936,48)
-            tube(thread,c+xyz(w*t,-depth*(1-abs(t)**5.63-.42**5.63)**.178-.003,.42*h*sign+.013*cos(t*3))@matrix(r).T,.0045,8)
+    d=(w,depth,h)
+    oval(mat,c,d,.39,r,64,52 if w>.35 else 36,1.65,1)
+    welt(c,d,.39,r,True,1)
 def seat(label,pos,angle,w,count):
     group(label,pos,angle)
-    oval(plush,(0,.01,.292),(w,.516,.131),.29,n=44,m=20,weight=1)
-    oval(plush,(0,.413,.677),(w+.011,.15,.472),.34,(-.095,0,0),36,20,1)
+    oval(plush,(0,-.012,.259),(w,.497,.096),.29,n=44,m=20,weight=1)
+    oval(plush,(0,.464,.751),(w+.011,.123,.403),.34,(-.095,0,0),36,20,1)
     for i in [-1,1]:
         for j in [-1,1]:foot(i*(w-.16),j*.4,.221,.21*i,.12*j,.65)
-        oval(plush,(i*(w-.04),.01,.531),(.153,.522,.298),.39,(-.065,0,0),40,24,1.22)
-        pad=(i*(w-.038),-.048,.807)
-        oval(linen,pad,(.148,.45,.082),.41,(-.062,0,0),48,22,1.62)
-        seam(pad,.149,.45,.41,(-.062,0,0),thread,2)
-        curved_frame(i,w-.04,-.495)
-        path=cubic([(i*(w+.105),-.495,.83),(i*(w+.073),.293,.73),(i*(w+.065),.28,.941),(i*(w+.098),.447,1.093)])
-        tube(gold,path,.047,20,.09)
-        tube(gold,cubic([(i*(w+.10),.447,1.093),(i*(w+.212),.447,1.193),(i*(w+.011),.447,1.216),(i*(w-.24),.447,1.156)]),.044,20,.11)
+        oval(plush,(i*(w-.04),-.077,.565),(.141,.41,.217),.38,(-.012,0,0),52,36,1.45)
+        pad=(i*(w-.04),-.082,.843)
+        oval(linen,pad,(.134,.401,.066),.41,(-.012,0,0),64,28,1.77)
+        welt(pad,(.134,.401,.066),.41,(-.012,0,0))
+        curved_frame(i,w-.04,-.507)
+        shoulder=cubic([(i*(w+.112),-.505,.824),(i*(w+.116),.178,.852),(i*(w+.105),.357,.869),(i*(w+.089),.411,1.049)],24)
+        crown=cubic([(i*(w+.089),.411,1.049),(i*(w+.08),.438,1.175),(i*(w-.071),.438,1.159),(i*(w-.235),.438,1.141)],18)
+        rail=np.vstack([shoulder,crown[1:]])
+        tube(gold,rail,.034,24,.05)
+        tube(edge,rail+[.029*i,0,.015],.006,8)
+        tube(edge,rail+[-.018*i,0,.027],.006,8)
     for z in [.187,.202,.217,.232,.247]:
         tube(edge,[(-w+.275,-.536,z),(w-.275,-.536,z)],.011,8)
     for i in [-1,1]:
@@ -186,16 +199,17 @@ def seat(label,pos,angle,w,count):
             x=(w-.29+j*.011)*i
             tube(gold,[(x,-.547,.17),(x,-.551,.268)],.007)
     for i in range(count):
-        sw=(w-.146)/count
+        sw=(w-.181)/count
         x=(2*i+1-count)*sw
-        c=(x,-.087,.391)
-        oval(linen,c,(sw,.46,.107),.295,n=40,m=18,weight=1.35)
-        seam(c,sw*1.004,.462,.295,(0,0,0),silk,2)
-        cushion(x,.258+.009*cos(i*3),.815+.018*cos(i*4),sw,.373+.013*sin(i*2),cream if i%2 else linen,(i-1)*.036,.081*sin(i*4+.7))
+        c=(x,-.103,.435)
+        d=(sw-.003,.415,.085)
+        oval(linen,c,d,.32,n=64,m=30,weight=1.55)
+        welt(c,d,.32,(0,0,0))
+        cushion(x,.184,.847,sw-.007,.329,cream if i%2 else linen,depth=.125)
     for i in [-1,1]:
         if count==1 and i==1:continue
-        cushion(i*(w-.366),-.123,.761,.237,.268,damask,-i*.32,i*.16)
-        if count>1:cushion(i*(w-.716),-.05,.714+i*.016,.201,.21+i*.02,cream if i>0 else silk,i*.07,-i*.13)
+        cushion(i*(w-.443),-.143,.772,.213,.245,damask,-i*.116,i*.108,.102)
+        if count>1:cushion(i*(w-.875),-.173,.717,.177,.194,cream if i>0 else silk,i*.037,-i*.065,.094)
     if count==1:
         tube(gold,cubic([(-w+.21,.438,1.155),(-.2,.438,1.19),(.2,.438,1.19),(w-.21,.438,1.155)]),.02,12,.073)
     if count>1:
@@ -203,8 +217,8 @@ def seat(label,pos,angle,w,count):
             tube(gold,cubic([(j*.51,.4,1.14),(j*.278,.4,1.173),(j*.194,.4,1.303),(0,.4,1.292)]),.036,20,.124)
             for i in range(7):
                 oval(edge,(j*(.033+.041*i),.37,1.24-.012*i),(.028,.031,.084-.004*i),.85,(0,j*(.18+.116*i),0),12,7)
-seat('Bergère',(-.678,1.769,0),.087,.685,1)
-seat('Fauteuil',(.823,2.287,0),-.19,.637,1)
+seat('Bergère',(-1.034,1.761,0),.087,.685,1)
+seat('Fauteuil',(.856,2.115,0),-.19,.637,1)
 seat('Canapé',(2.454,.679,0),-pi/2,1.57,3)
 def table(name,pos,w,d,h,angle):
     group(name,pos,angle)
@@ -220,7 +234,7 @@ def table(name,pos,w,d,h,angle):
         for k in range(-2,3):
             box(gold,(i*(w-.24+k*.012),-d+.034,h-.065),(.011,.029,.105))
     box(gold,(0,0,h-.012),(w*2,d*2,.031))
-    box(dark,(0,0,h+.007),(w*2-.018,d*2-.018,.017))
+    box(dark,(0,0,h+.0075),(w*2-.018,d*2-.018,.0175))
     patch(stone,(0,0,h+.017),(2*w-.041,0,0),(0,2*d-.041,0),1.28)
     for i in [-1,1]:
         tube(edge,[(-w,i*d,h),(w,i*d,h)],.014,12)
@@ -239,11 +253,11 @@ def lamp(name,x,y):
         circle(silk,(0,0,z+(.012 if z<.6 else -.012)),r,.0025,56)
     oval(bulb,(0,0,.566),(.043,.043,.067))
     for i in range(3):tube(edge,[(0,0,.48),(.296*cos(i*2*pi/3),.296*sin(i*2*pi/3),.528)],.0025,5)
-    light(name+' · retorno',(x+.27,y,1.09),(3.4,y,1.024),17,(1,.703,.427),.36,.21)
+    light(name+' · retorno',(x+.27,y,1.09),(3.4*np.sign(x),y,1.024),17,(1,.703,.427),.36,.21)
     light(name+' · baixo',(x,y,1.036),(x,y,.55),7,(1,.744,.473),.28,.28)
     light(name+' · halo',(x,y,1.57),(x+.54,y,1.63),38,(1,.669,.383),.36,.28)
-lamp('Leste',2.667,-1.337)
-lamp('Norte',2.527,2.719)
+lamp('Leste',2.667,-1.563)
+lamp('Norte',-2.51,1.922)
 group('Applique')
 lathe(bronze,(3,.822,1.968),[(.015,0),(.041,.042),(.042,.061),(.021,.064)],32)
 box(bronze,(3.297,.822,1.97),(.084,.103,.164))
@@ -307,5 +321,5 @@ scene.cycles.sample_clamp_indirect=2.5
 scene.view_settings.exposure=-2.23
 scene.view_settings.look='None'
 assemble()
-camera([-2.4,-2.7,.74,.796,0,1030,768,515])
+camera([-2.4,-2.7,.74,.766,0,1030,768,515])
 b.ops.wm.save_as_mainfile(filepath=str(Path('salon.blend').resolve()),compress=True)

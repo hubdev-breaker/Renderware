@@ -5,6 +5,7 @@ examples/*/out/
 dist/
 !dist/
 examples/atrium/scene.blend
+examples/atrium/transport/light.png
 examples/aurea/salon.blend
 examples/aurea/transport/direct.png
 examples/aurea/transport/indirect.png

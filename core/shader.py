@@ -26,6 +26,16 @@ def compile_shader(mode,dense=False,adaptive=False):
         table('mapData',[[-1 if k=='gamma' and q.get('srgb') else q[k] for k in ('tile','gain','offset','gamma')] for q in m]),
         table('surface',[[q[k] for k in ('rough','F0','height','emit')] for q in m])]
     defs.append(table('detailMaps',[[q.get('rmTile',-1),q.get('normalTile',-1)] for q in m]))
+    projections=json.loads(Path('scene.json').read_text()).get('render',{}).get('triplanar',{})
+    if projections:
+        if any(int(i)>=len(m) or 'rmTile' in m[int(i)] for i in projections):
+            raise ValueError('Projection requires a valid material without tangent maps')
+        defs.extend(['#define TRI_SCALE','const float spatialScale[%d]=float[]('%len(m)+','.join(val(projections.get(str(i),0)) for i in range(len(m)))+');'])
+    if any('surfaceDetail' in r for r in m):
+        from materials import surface_detail
+        if any('surfaceDetail' in r and 'rmTile' in r for r in m):
+            raise ValueError('Surface detail and tangent maps are mutually exclusive')
+        defs.extend(['#define MICRO_SURFACE',table('micro',[surface_detail(r.get('surfaceDetail',[0]*4)) for r in m])])
     rough=sorted({(q['band'],q['rough']) for q in m if not q['emit'] and 'rmTile' not in q})
     if not rough:rough=[(0,.5)]
     terms=['r<'+val((a[1]+b[1])*.5)+'?'+val(a[0])+':' for a,b in zip(rough,rough[1:])]
@@ -70,7 +80,7 @@ def compile_shader(mode,dense=False,adaptive=False):
                  'const vec2 firstProbe='+val([xs[0],ys[0]])+';',
                  'const vec2 pitch='+val([pitch(xs),pitch(ys)])+';',
                  'const int probeID[%d]=int[]('%len(cells)+','.join(map(str,cells))+');'])
-    code=options(Path('surface.frag').read_text())
+    code=options(Path('surface.frag').read_text()).replace('// SURFACE_DETAIL',Path('detail.glsl').read_text())
     functions=stage=''
     if any('principled' in q for q in m):
         surface=[q.get('principled',{}) for q in m]
@@ -83,7 +93,7 @@ def compile_shader(mode,dense=False,adaptive=False):
         stage='''  float curvature=sqrt((dot(dFdx(n),dFdx(n))+dot(dFdy(n),dFdy(n)))/
                        max(1.e-12,dot(dx,dx)+dot(dy,dy)));
   if(pigment[k].w>=0.){
-    pixel=vec4(displayColor(meshSurface(base,n,v,irradiance,dx,dy,du,dv,curvature)),1.);
+    pixel=vec4(displayColor(meshSurface(base,n,v,irradiance,dx,dy,du,dv,curvature,s.x)),1.);
     return;
   }
 '''

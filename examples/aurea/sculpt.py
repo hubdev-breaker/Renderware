@@ -84,11 +84,17 @@ def box(mat,c,d,weight=.8):
         for s in [-1,1]:patch(mat,c+s*a/2,u*s,v,weight)
 def oval(mat,c,d,ex=1,r=(0,0,0),n=20,m=12,weight=.75,puff=0):
     u,v=axes(n,m);a=2*pi*u;t=(v-.5)*pi
+    if puff and d[0]>.35:
+        vline=np.r_[np.linspace(0,.33,9),.38,.407,.427,.442,.457,.477,.51,np.linspace(.55,1.,11)]
+        t=np.arcsin(signed(np.r_[-vline[:0:-1],vline],1/ex))[:,None]+0*u
     cr=signed(cos(t),ex)
     x=cr*signed(cos(a),ex);y=cr*signed(sin(a),ex);z=signed(sin(t),ex)
     if puff:
         y*=1+puff*(.068*sin(25*x+3*z+2*c[0])*abs(z)**6+.055*sin(17*z+5*x)*abs(x)**8-.06*(x*x+z*z))
-        z+=puff*(.055*sin(3*x+1+c[0]*4)*z**3+.012*sin(17*x+2*y)*z**7)
+        z+=puff*(.055*sin(3*x+1+c[0]*4)*np.maximum(z,0)**3+.012*sin(17*x+2*y)*np.maximum(z,0)**7)
+        if d[0]>.35:
+            crease=abs(z)-.442+.009*cos(x*4)
+            y+=np.maximum(-y,0)**5*(.071*np.exp(-(crease/.019)**2)+.043*np.exp(-(crease/.088)**2))
     uv=xyz(x*.48+.5,z*.48+.5) if mat in tiles else None
     grid(mat,c+xyz(x,y,z)*d@matrix(r).T,True,detail=uv,weight=weight)
 def lathe(mat,c,profile,n=30,rib=0,weight=.8):

@@ -1,9 +1,9 @@
 // Optional branch compiled only for constant Principled materials.
 // Local diffuse transport is the same field used by the rest of the scene.
-vec3 meshSurface(vec3 modulation,vec3 n,vec3 v,vec3 irradiance,vec3 dx,vec3 dy,vec2 du,vec2 dv,float curvature){
+vec3 meshSurface(vec3 modulation,vec3 n,vec3 v,vec3 irradiance,vec3 dx,vec3 dy,vec2 du,vec2 dv,float curvature,float r){
     vec4 props=optics[k],top=finish[k],scatter=medium[k],volume=attenuation[k];
     vec3 base=pigment[k].rgb*modulation;
-    float metal=pigment[k].a,r=surface[k].x;
+    float metal=pigment[k].a;
     if(diffuseOnly)return base*irradiance;
     vec3 t=dx*dv.y-dy*du.y;
     t-=dot(n,t)*n;
@@ -35,6 +35,10 @@ vec3 meshSurface(vec3 modulation,vec3 n,vec3 v,vec3 irradiance,vec3 dx,vec3 dy,v
     }
     vec3 rgb=underlying*(1.-metal)*(1.-fr)+reflected*envF+
              sun*df*lobe(n,t,b,v,sunL,r,props.z,sunRadius);
+#ifdef MICRO_SURFACE
+    float fuzz=micro[k].w*pow(1.-nv,3.);
+    rgb=mix(rgb,sqrt(base)*irradiance*1.55,fuzz);
+#endif
     if(top.x>0.){
         vec2 coatWeight=integratedGGX(top.y,nv);
         float f=clamp(f0(top.z)*coatWeight.x+coatWeight.y,0.,1.);

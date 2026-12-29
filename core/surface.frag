@@ -189,25 +189,44 @@ vec2 integratedGGX(float r,float nv){
     vec2 ab=vec2(-1.04,1.04)*a004+fit.zw;
     return ab;
 }
+// SURFACE_DETAIL
 // MATERIAL_FUNCTIONS
 void main(){
   vec3 n=normalize(N+vec3(.000001)),v=normalize(eye-P);
   if(dot(n,v)<0.)n=-n;
   vec4 m=mapData[k],s=surface[k];
+  vec3 dx=dFdx(P),dy=dFdy(P);
   // Keep fine grain through the trilinear transition without a second lookup.
   vec3 tex=texture(grain,vec3(uv.x,1.-uv.y,m.x),-.4).rgb;
+#ifdef TRI_SCALE
+  float scale=spatialScale[k];
+  if(scale>0.)tex=solidTexture(P*scale+vec3(.27,.49,.71),n,m.x,dx*scale,dy*scale);
+#endif
   float h=dot(tex,vec3(.2126,.7152,.0722));
   // A negative transfer code denotes an sRGB colour texture.
   vec3 base=m.w<0.?mix(tex/12.92,pow((tex+.055)/1.055,vec3(2.4)),step(vec3(.04045),tex)):
             m.w>0.?pow(tex,vec3(m.w)):albedo*albedo*max(0.,h*m.y+m.z);
-  vec3 dx=dFdx(P),dy=dFdy(P);
+
 #ifdef GRAIN_GAIN
+#ifdef MICRO_SURFACE
+  if(micro[k].y==0.)
+#endif
   base*=surfaceGrain(P,max(length(dx),length(dy)),s.x);
 #endif
   vec3 rx=cross(dy,n),ry=cross(n,dx);
   float det=dot(dx,rx);
   vec3 slope=(rx*dFdx(h)+ry*dFdy(h))*sign(det)/max(1e-10,abs(det));
   n=normalize(n-s.z*slope);
+#ifdef MICRO_SURFACE
+  vec4 props=micro[k];
+  float footprint=max(length(dx),length(dy));
+  float relief=0.;
+  if(any(notEqual(props,vec4(0.))))relief=microHeight(P,footprint,props.x);
+  vec3 grad=(rx*dFdx(relief)+ry*dFdy(relief))*sign(det)/max(1e-10,abs(det));
+  base*=max(.35,1.+.53*props.y*relief);
+  n=normalize(n-.00085*props.z*grad);
+  s.x=clamp(s.x-.24*props.z*relief,.02,1.);
+#endif
   float band=bands[k];
   vec2 du=dFdx(uv),dv=dFdy(uv);
   vec2 maps=detailMaps[k];

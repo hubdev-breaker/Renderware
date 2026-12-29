@@ -1,0 +1,38 @@
+{
+  "corner": {
+    "meanDelta": 2.428,
+    "darkPixels": [
+      665,
+      213
+    ]
+  },
+  "pigment": {
+    "meanDelta": 3.2945,
+    "darkPixels": [
+      0,
+      0
+    ]
+  },
+  "light": {
+    "meanDelta": 0.1048,
+    "darkPixels": [
+      205,
+      35
+    ]
+  },
+  "leather": {
+    "meanDelta": 3.0919
+  },
+  "sofa": {
+    "meanDelta": 13.8881
+  },
+  "upholstery": {
+    "meanDelta": 21.6092
+  },
+  "curtains": {
+    "meanDelta": 12.6603
+  },
+  "plaster": {
+    "meanDelta": 3.571
+  }
+}

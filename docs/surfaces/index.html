@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-PT">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Renderware 3.15 · Comparar materiais</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#151512;color:#f8f1e6;font:15px/1.5 system-ui,sans-serif}
+main{width:min(92%,1250px);margin:auto;padding:4vh 0}
+header,footer,nav{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header,footer{font-size:13px;color:#d6cfc1}
+header{padding-bottom:20px;border-bottom:1px solid #fff3}
+a{color:inherit;text-underline-offset:4px}
+section{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:4vw;align-items:center;margin:4vh 0}
+article{grid-column:2;grid-row:1}
+h1{font:normal clamp(36px,4.5vw,64px)/1.04 Georgia,serif;letter-spacing:-.04em;margin:.45em 0}
+small{color:#e7c599;text-transform:uppercase;letter-spacing:.14em}
+p{color:#ccc5b8}
+nav{justify-content:start;gap:6px}
+button{border-radius:20px;padding:9px 13px;background:none;color:inherit;border:1px solid #ffffff44;cursor:pointer}
+button[aria-pressed=true]{color:#201912;background:#e7c599}
+figure{margin:0;position:relative;isolation:isolate;aspect-ratio:3/2;overflow:hidden;border-radius:8px;background:#302c28;--cut:50%}
+img,input{width:100%;height:100%;position:absolute;inset:0;margin:0}
+#before{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+figure:after{content:"";position:absolute;top:0;bottom:0;left:var(--cut);border-left:2px solid white;pointer-events:none}
+figure span{position:absolute;top:12px;left:12px;background:#151512bc;padding:4px 10px;color:white;font-size:13px;border-radius:4px}
+figure span+span{left:auto;right:12px}
+input{opacity:0;cursor:ew-resize;touch-action:pan-y}
+figure:focus-within,button:focus-visible{outline:2px solid #e7c599;outline-offset:4px}
+@media(max-width:850px){section{display:flex;flex-direction:column;align-items:stretch;gap:14px;margin:20px 0}h1{margin:.2em 0}article p{margin:10px 0}button{padding:7px 10px}}
+</style>
+<main>
+<header><a href="../../index.html">‹ Cenas</a><span>Renderware 3.15</span></header>
+<section>
+<article><small id="scene"></small><h1 id="title"></h1><p id="comment"></p><nav aria-label="Pormenores"></nav></article>
+<figure><img id="after" alt="Versão atual"><img id="before" alt="Versão anterior"><span>3.14</span><span>3.15</span>
+<input type="range" min="0" max="100" value="50" aria-label="Percentagem da versão anterior"></figure>
+</section>
+<footer><span>Arrasta a divisão ou usa as setas do teclado.</span><span>Mesa GLES 3 · Medium · MSAA 4×</span></footer>
+</main>
+<script>
+const views=[
+ ['corner','Canto','Casa','Observa a junta escura da sanca. Na revisão, os dois perfis encontram-se em meia-esquadria. Compara a cor e a luz em separado.'],
+ ['pigment','Cor','Casa','Cor de base sem luz nem reflexos, com raiz quadrada para facilitar a leitura. A mancha negra da sanca desaparece mesmo na versão anterior.'],
+ ['light','Luz','Casa','Iluminação difusa isolada, com a mesma escala nos dois lados. A revisão prolonga a luz de cada perfil até à junta.'],
+ ['leather','Couro','Casa','A imagem de couro é a mesma. A projeção mistura três direções nos braços para acompanhar a curvatura. As costuras em relevo mantêm-se.'],
+ ['upholstery','Cadeirão','Áurea','Compara o apoio do braço, a terminação do debrum e a união entre encosto e assento.'],
+ ['sofa','Sofá','Áurea','As almofadas grandes têm sulcos modelados. A trama varia com a distância para reduzir o cintilar.'],
+ ['curtains','Cortinados','Áurea','O tecido pesado e o tecido claro têm pregas e densidades de fio distintas. O tecido interior continua opaco.'],
+ ['plaster','Estuque','Áurea','O relevo fino e o grão mineral atravessam os limites do mapa de luz. O friso e a pintura continuam separados.']
+];
+const $=s=>document.querySelector(s),slider=$('input');
+slider.oninput=()=> $('figure').style.setProperty('--cut',slider.value+'%');
+for(const [key,title,scene,comment] of views){
+ const b=document.createElement('button');b.textContent=title;
+ b.onclick=()=>{
+   for(const e of document.querySelectorAll('button'))e.setAttribute('aria-pressed',String(e===b));
+   $('#scene').textContent=scene;$('#title').textContent=title;$('#comment').textContent=comment;
+   for(const id of ['before','after'])$('#'+id).src=key+'-'+id+'.png';
+   slider.value=50;slider.oninput()
+ };
+ $('nav').append(b)
+}
+$('button').click()
+</script></html>

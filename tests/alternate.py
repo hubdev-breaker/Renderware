@@ -25,6 +25,8 @@ for i,fn in enumerate([bpy.ops.mesh.primitive_plane_add,bpy.ops.mesh.primitive_t
     bs=m.node_tree.nodes.get('Principled BSDF')
     bs.inputs['Base Color'].default_value=(.35,.23,.12,1)
     bs.inputs['Roughness'].default_value=.18+.14*i
+    if i==2:m['surfaceDetail']=[275.,.82,.36,.15]
+    if i==0:m['surfaceDetail']=[0.,.74,.44,0.]
     if i==1:
         im=bpy.data.images.new('Bands',width=64,height=64)
         im.pixels[:]=[v for k in range(4096) for v in (.48+.3*math.cos(k*math.pi/8),.3,.8,1.)]
@@ -38,13 +40,19 @@ bpy.ops.wm.save_as_mainfile(filepath=str(Path('test scene.blend').resolve()))
 """)
     spec=dict(source='test scene.blend',title='Orbit',transport={'grid':[1,3],'height':.58},
         views=[dict(label='A',pose=[-12,1.4,4.2,0,-.23]),dict(label='B',pose=[-15,5,3.5,1.57,0])],
-        render={'reflectionPlane':2,'detail':.5})
+        render={'reflectionPlane':2,'detail':.5,'triplanar':{'1':.8}})
     (wd/'manifest.json').write_text(json.dumps(spec))
     def call(*args,**opts):
         subprocess.run(args,cwd=wd,check=True,env=dict(os.environ,PWD=str(wd),LP_NUM_THREADS='2',**opts))
     call('blender','-t','2','-b','--python-exit-code','1','-P',str(wd/'generate.py'))
     call(sys.executable,'compile.py','manifest.json','test.html','--size','512','--spp','3')
     call(sys.executable,'check.py','test.html')
+    html=(wd/'test.html').read_text()
+    assert '#define MICRO_SURFACE' in html and '#define TRI_SCALE' in html
     for k in ['light','medium','maximum']:
         call(sys.executable,'render.py','test.html',k,SIZE='480x320',PROFILE=k,ADAPTIVE='1',COMPACT='1')
+    spec['render']['triplanar']={'232':1.1}
+    (wd/'manifest.json').write_text(json.dumps(spec))
+    bad=subprocess.run([sys.executable,'compile.py','manifest.json','test.html','--cached'],cwd=wd,capture_output=True)
+    assert bad.returncode and b'Projection requires' in bad.stderr and (wd/'test.html').read_text()==html
     print('PASS: generated scene, absolute offset, Unicode-independent names, nonuniform scales, packed texture, directional lighting, 1x3 probe lattice, two views, all three profiles')

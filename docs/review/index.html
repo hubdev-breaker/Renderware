@@ -27,7 +27,7 @@ figure{margin:0}figure img{display:block;width:100%;margin-bottom:12px}
 @media(max-width:620px){#pair{grid-template-columns:1fr}button{font-size:13px;padding:6px 10px}header small{font-size:10px}span{font-size:10px}}
 .sources{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.sources label{cursor:pointer;text-decoration:underline;text-underline-offset:4px;font-size:14px;padding:6px}#source{width:1px;opacity:0;position:absolute}.sources label:focus-within{outline:1px solid var(--accent)}
 </style>
-<header><small><a href="../../index.html">‹ Cenas</a> &nbsp; Renderware 3.14</small><small>Revisão de arte · 04</small></header>
+<header><small><a href="../../index.html">‹ Cenas</a> &nbsp; Renderware 3.15</small><small>Revisão de arte · 05</small></header>
 <h1>Áurea</h1>
 <p>À direita está a sala atual. À esquerda, escolhe a versão anterior ou a mesma sala sem o reflexo planar. Podes ainda carregar uma imagem local. Arrasta o divisor ou escolhe um pormenor para o ampliar.</p>
 <div class="sources">
@@ -74,11 +74,11 @@ const items=[
  ['Pavimento',39,75,2,4,'No mármore e no medalhão, o reflexo da janela, dos pés e dos painéis acompanha a câmara. Seleciona Só sondas para isolar a diferença. A mesa, elevada em relação ao pavimento, continua a usar as sondas.'],
  ['Cortinados',25,25,1.95,6,'Duas camadas de tecido caem livremente da calha e deixam a janela aberta ao centro. A câmara de detalhe mostra a relação das pregas com o caixilho e o chão.'],
  ['Candeeiros',88,45,2.6,5,'A luz quente já se espalha na parede, com menos intensidade do que na fotografia. O abajur debruado e o fuste torneado são mais baixos no enquadramento do salão. As duas mesas laterais repetem a mesma talha.'],
- ['Painéis e pintura',73,23,2.23,7,'A moldura envolve uma aguada equestre original. A parede usa frisos em relevo. As superfícies interiores dos painéis estão mais lisas e uniformes.'],
+ ['Painéis e pintura',73,23,2.23,7,'A moldura envolve uma aguada equestre original. Os painéis combinam estuque de grão mineral e frisos em relevo.'],
  ['Flores e objetos',36,48,4.1,3,'Ramos, pétalas, folhagem, taça e chávena têm geometria individual. O vaso é mais opaco e as pétalas são mais regulares do que na fotografia.'],
  ['Suspensão',37,13,2.7,8,'Dois anéis com peças de opalina e tirantes. A câmara de detalhe mostra o alinhamento corrigido entre os aros luminosos e o metal. A fotografia mostra apenas parte da peça.']
 ];
-const frame=document.querySelector('#frame'),range=document.querySelector('input'),detail=document.querySelector('#detail');
+const frame=document.querySelector('#frame'),range=document.querySelector('input[type=range]'),detail=document.querySelector('#detail');
 range.oninput=()=>frame.style.setProperty('--cut',range.value+'%');
 const nav=document.querySelector('nav');
 items.forEach(([label,x,y,z,key,note],i)=>{
