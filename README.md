@@ -1,10 +1,48 @@
-# Renderware 3.15
+# Renderware 3.16 · Visor
 
 [Abrir a seleção de cenas](index.html) · [Próximos passos](docs/roadmap.md) · [Versão 3.14](https://github.com/hubdev-breaker/Renderware/tree/release/3.14)
 
-[Descarregar a versão 3.15](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/release/3.15.zip)
+[Descarregar a versão 3.16](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/release/3.16.zip)
 
 Extrai o ZIP e abre `index.html`. Os dois visores já compilados nesta distribuição usam scripts locais divididos por tamanho. Mantém as subpastas de `dist/` junto dos HTML. A revisão de arte permite escolher uma fotografia local.
+
+## Visor de iluminação
+
+Entra na Casa ou na Áurea e carrega em **◎ Visor** ou **V**. O mesmo botão de teclado e o botão × fecham o painel. As alterações continuam visíveis ao sair do visor. O ficheiro original permanece intacto.
+
+- **Objetos** permite tocar numa superfície ou escolher uma malha na lista. O cartão mostra os materiais dessa malha e destaca o material atingido. Seleciona outro acabamento para ler os seus parâmetros. Os valores de rugosidade são os de referência antes da modulação por texel.
+- **Luzes** permite escolher um emissor retangular, arrastar os eixos, editar XYZ em metros e ajustar a potência e a cor. O traço aponta na direção de emissão. A nova luz nasce 1,35 m à frente da câmara. O sol, a geometria emissiva e os materiais emissivos continuam no bake.
+- **Sondas** mostra os centros e os limites de projeção. Os círculos indicam o raio de influência. **Influência** apresenta o peso relativo da sonda selecionada nas superfícies do campo editável. O verde mais claro corresponde a maior participação. Esta distribuição ponderada substitui a grelha otimizada ao editar as sondas. O alcance é um limite exterior, não uma garantia de visibilidade.
+- **◎** aponta a câmara ao elemento. Usa os botões + e Remover para alterar a quantidade. Cada cena aceita até 24 sondas principais e 24 luzes de área. É possível apagar a última de cada tipo. A página de reflexos local da Casa é independente.
+- **↶ ↷** percorrem até 40 alterações. **⟲** repõe a iluminação. **⇩** exporta o JSON e **⇧** importa-o na mesma cena. Exporta antes de recarregar a página. Em ecrãs estreitos desliza os canais na horizontal e recolhe o painel com ⌄ para usar o controlo de movimento.
+- A barra mostra cena, albedo, normais em coordenadas do mundo, rugosidade, luz direta, indireta e sondas. A leitura de luz usa a transformação de visualização da cena. O albedo inclui a modulação de microcavidades. As camadas de diagnóstico da Casa conservam a resolução do cache anterior de 1024².
+
+### O que se recalcula
+
+Na edição interativa, o renderer calcula a diferença entre a contribuição estimada original e a nova para os emissores alterados. Usa a área, distância, orientação e uma estimativa de visibilidade no volume da cena principal. Há um corte suave aos 14 m. A página auxiliar não usa o volume nesta estimativa. Mover uma luz não move a malha do candeeiro. Remover todas as luzes não elimina energia indireta previamente gravada.
+
+Ao largar uma sonda, o visor recaptura as seis direções dessa sonda. Ao alterar uma luz, agenda as sondas cujos centros ficam a menos do respetivo raio mais 2 m da posição anterior ou nova. A fila avança uma face de 64² por fotograma na vista de transporte total. A captura usa luz difusa e emissão e filtra por mipmaps. O pré-filtro GGX de produção é calculado pelo compilador. O raio apenas muda os pesos. A edição mantém a luz indireta original até ao bake final.
+
+Para compilar a iluminação exportada, usa o JSON com a cena correspondente. O compilador aplica as luzes em memória, recalcula os passes e usa as posições das sondas. O comando não substitui o cache original nem grava alterações no Blender.
+
+```sh
+python3 restore.py
+python3 compile.py examples/atrium/scene.json dist/Casa-editada.html --rig Casa-luz.json --size 4096 --spp 32
+```
+
+### Superfícies e validação
+
+Os bakes novos mantêm os passes em float32 durante o tratamento, filtram segundo a variância e codificam HDR em RGB8 com uma curva logarítmica mais precisa nas sombras. A distribuição incluída reutiliza o transporte 3.15, aplica reconstrução em luz linear e reconcilia 24 pares de arestas côncavas da Casa. Preserva o contraste de fronteiras de iluminação fortes. Não foram calculados novos percursos de luz para os dois exemplos completos.
+
+Os acabamentos usam quatro mapas periódicos procedurais de 256², independentes da cor. Os canais guardam as duas componentes da inclinação, a variação da rugosidade e a micro-oclusão. A madeira usa as UV originais. O couro, o revestimento mineral e os tecidos usam projeção espacial. Os parâmetros continuam a ser aproximações artísticas. Os mapas de normais e metal/rugosidade já fornecidos pelo autor têm um caminho separado.
+
+[Comparação do canto da Casa](docs/visor/canto.jpg) · [Código da medição](tests/corner.py)
+
+No enquadramento aproximado da captura em Light, 691 × 1374, a diferença entre as médias RGB de duas faixas a 3–8 píxeis da junta desceu de 12,48 para 5,91 em 255. A medida descreve apenas esta junta. A comparação usa Mesa GLES e não mede a qualidade num dispositivo Android.
+
+O teste `node tests/visor.cjs` usa controlos e GPU simulados para verificar o estado do visor, os sete canais, materiais, arrasto, remoção até zero, histórico e reposição. Executa-o na distribuição dividida antes de `make`. Os testes `tests/isolation.py` e `tests/alternate.py` exercitam o compilador e GLES com cenas independentes. Para a medição de canto usa `python3 tests/corner.py dist/Casa.html resultado` depois de `make`.
+
+## Compilação
 
 Para recompilar, executa primeiro `python3 restore.py` na raiz. Este comando junta os ficheiros grandes dos exemplos e verifica a sua integridade. O comando `make` cria os dois HTML autónomos usados por `make check`. A compilação parte de um manifesto e de uma cena Blender. O resultado é um único HTML com malhas, dados de iluminação, shaders e controlos. Abre o HTML diretamente num navegador com WebGL 2.
 

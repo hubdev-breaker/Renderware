@@ -25,6 +25,7 @@ vec3 exitNormal(vec2 ab){
     n.xy-=sign(n.xy)*max(-n.z,0.);
     return normalize(n);
 }
+// VISOR
 void main(){
     vec3 v=normalize(eye-P),n=normalize(N);
     if(dot(n,v)<0.)n=-n;
@@ -45,6 +46,8 @@ void main(){
         f=data.w+(1.-data.w)*pow(1.-nv,5.);
     }
     // Blender's diffuse transport already includes its subsurface paths.
+    if(editCount>0 && component!=2)lightIn=max(vec3(0.),lightIn+changes(n));
+    if(inspect(base,n,top.x,lightIn))return;
     vec3 diffuse=lightIn*base;
     if(diffuseOnly){pixel=vec4(displayColor(diffuse),1);return;}
     vec3 reflection=sky(ray,top.x);

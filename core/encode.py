@@ -7,7 +7,7 @@ prepare()
 out=Path('out')
 size=int(os.environ['RW_SIZE'])
 def encode(name,a):
-    Image.fromarray(np.clip(np.rint(np.log2(1+np.maximum(a,0))*51),0,255).astype('u1')).save(out/(name+'.png'),compress_level=3)
+    Image.fromarray(np.clip(np.rint(np.log2(1+32*np.maximum(a,0))*25.5),0,255).astype('u1')).save(out/(name+'.png'),compress_level=3)
 from seams import links,equalize
 seam_pairs=links(out,size)
 print("Smooth seam pairs",len(seam_pairs),flush=True)
@@ -16,6 +16,11 @@ for key,sigma in [('direct',.92),('indirect',1.86)]:
     a=np.nan_to_num(np.load(out/(key+'.npy')).astype('f'),posinf=31.)
     bounded=np.minimum(a,gaussian_filter(a,(1,1,0))*3+.04)
     clean=gaussian_filter(bounded,(sigma,sigma,0))
+    # Restore high-contrast boundaries while filtering low-variance transport.
+    y=bounded@np.array([.213,.715,.072],dtype='f')
+    mu=clean@np.array([.213,.715,.072],dtype='f')
+    var=np.maximum(0,gaussian_filter(y*y,sigma)-mu*mu)
+    clean+=(bounded-clean)*(var/(var+(.015+.12*mu)**2))[:,:,None]
     equalize(clean,seam_pairs)
     total+=clean
     encode(key,clean)

@@ -22,11 +22,13 @@ src=np.asarray(Image.open(out/'light.png'))
 n=len(src)
 if src.shape!=(n,n,3) or n%2 or n>4096:raise ValueError('Invalid transport size')
 half=n//2
-linear=np.exp2(np.arange(256,dtype='f')/51.)
+lighting=json.loads((out/'lighting.json').read_text())
+divider=25.5 if lighting.get('curve')==32 else 51.
+linear=np.exp2(np.arange(256,dtype='f')/divider)
 dst=np.zeros((half,half,3),'u1')
 for i in range(3):
     samples=linear[src[:,:,i]].reshape(half,2,half,2)
-    dst[:,:,i]=np.rint(np.log2(samples.mean((1,3)))*51).astype('u1')
+    dst[:,:,i]=np.rint(np.log2(samples.mean((1,3)))*divider).astype('u1')
 Image.fromarray(dst).save(out/'light-small.png')
 Image.open(out/'sun.png').resize((half,half),Image.Resampling.BOX).save(out/'sun-small.png')
 for profile in profiles.values():profile['atlas']=n if not profile['small'] else half
@@ -43,9 +45,14 @@ assets=dict(draws=buffers['draws'],indexSize=buffers['indexSize'],pack=volume['p
 for key,name in dict(lut='view',distance='distance',field='field',sun='sun',sunSmall='sun-small',
     compactSun='visibility',compactSmall='visibility-small',mapSmall='light-small',map='light',
     direct='direct',indirect='indirect',radiance='radiance').items():assets[key]=image(name+'.png')
+from inspection import player,describe,surfaces,seam_patches
+assets.update(describe(assets,lighting,json.loads((out/'local.json').read_text()) if local else [],
+    json.loads((out/'labels.json').read_text()),spec.get('render',{}).get('finishes',{})))
+surfaces(assets)
+seam_patches(assets)
 for key,dense,adaptive in [('fs',True,False),('compactFS',False,False),('adaptiveFS',True,True),('combinedFS',False,True)]:
-    assets[key]={k:compile_shader(k,dense=dense,adaptive=adaptive) for k in profiles}
-html=Path('player.html').read_text()
-for tag,file in [('MOTION','motion.js'),('RUNTIME','runtime.js')]:html=html.replace('__'+tag+'__',Path(file).read_text())
+    assets[key]={k:compile_shader(k,lighting,dense=dense,adaptive=adaptive) for k in profiles}
+
+html=player()
 payload=json.dumps(assets,separators=(',',':'),allow_nan=False).replace('<',r'\u003c')
 (out/'player.html').write_text(html.replace('__ASSETS__',payload))

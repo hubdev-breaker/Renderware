@@ -71,6 +71,15 @@ for i,(target,name) in enumerate([(3553,'light'),(35866,'grain')]):
         image=img(buffers['mapSmall' if light else 'map'])
         gl.glTexImage2D(target,0,32849,*image.size,0,6407,5121,image.tobytes())
     gl.glTexParameteri(target,10241,9987 if i else 9729)
+if 'surfaceData' in buffers:
+    for x,y,w,h,pixels in buffers['patches']['mapSmall' if light else 'map']:
+        gl.glActiveTexture(33984)
+        gl.glTexSubImage2D(3553,0,x,y,w,h,6407,5121,base64.b64decode(pixels))
+    gl.glActiveTexture(33992);t=c_uint();gl.glGenTextures(1,byref(t));gl.glBindTexture(35866,t)
+    gl.glTexImage3D(35866,0,32856,256,256,4,0,6408,5121,base64.b64decode(buffers['surfaceData']))
+    gl.glGenerateMipmap(35866)
+    gl.glUniform1i(uniform('finishMap'),8);gl.glUniform1i(uniform('captures'),8)
+    gl.glUniform1f(uniform('curve'),c_float(buffers['lighting'].get('curve',1)))
 gl.glActiveTexture(33986);t=c_uint();gl.glGenTextures(1,byref(t));gl.glBindTexture(3553,t)
 gl.glUniform1i(uniform('viewLut'),2)
 gl.glTexImage2D(3553,0,32849,2304,48,0,6407,5121,img(buffers['lut']).convert('RGB').tobytes())

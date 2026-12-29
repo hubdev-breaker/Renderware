@@ -1,0 +1,95 @@
+<style>
+#scanOpen{color:#b4ffe1;border-color:#9fffd67a;background:#092923e8;font-weight:650}
+body.scanning :is(#quality,nav,#passes,#tools,#hint,#meter,aside){display:none}
+#vision{--mint:#90ffda;--film:#071c1cea;position:fixed;inset:0;z-index:5;color:#f0fff7;pointer-events:none;font:14px system-ui}
+#vision :is(button,input,select,article,.vBar,.vTools){pointer-events:auto}
+#vision :is(button,select){border-radius:8px;min-height:37px;min-width:32px;border:1px solid transparent;background:#c5fff00d;color:#e1f5ed;padding:7px 10px;font-size:13px;backdrop-filter:none;cursor:pointer}
+#vision button:hover,#vision [aria-pressed=true]{background:#99fede20;border-color:#92ffd653;color:var(--mint)}
+#vision button:disabled{opacity:.34;cursor:default}
+#vision :is(#add,#focus){color:#05271f;background:var(--mint);font-weight:650}
+#wire{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+#wire [data-id],#wire [data-axis]{pointer-events:all;cursor:pointer}
+#wire [data-axis]{cursor:move}
+#vision .vBar,#vision .vTools,#vision article{border:1px solid #93ebcd52;background:var(--film);box-shadow:0 12px 38px #00161042;border-radius:14px;backdrop-filter:blur(14px)}
+.vBar,.vTools{display:flex;align-items:center;gap:4px;position:absolute;top:max(17px,env(safe-area-inset-top));padding:5px}
+.vBar{left:20px;max-width:calc(100% - 405px);flex-wrap:wrap}
+#vision .vBar b{font:600 11px monospace;color:var(--mint);letter-spacing:2px;padding:0 11px}
+.vTools{right:20px}
+#vision .vTools button{font-size:17px}
+#vision .vTools select{max-width:121px}
+#vision option{background:#102824;color:white}
+#vision article{position:absolute;right:20px;top:80px;padding:14px;width:306px;max-height:calc(100dvh - 100px);overflow:auto;scrollbar-width:thin;touch-action:pan-y}
+#vision article :is(div,p,label,small,span,button){touch-action:pan-y}
+.vRow{display:flex;gap:5px;align-items:center}
+#vTabs button{flex:1;padding:6px}
+#vTabs{padding-bottom:12px;border-bottom:1px solid #97dfd22b}
+#vision h2{font-size:21px;font-weight:540;margin:3px 0 8px;overflow-wrap:anywhere;letter-spacing:-.4px}
+#vision p{line-height:1.42;font-size:13px;color:#c6d8d3;margin:9px 0}
+#vision small,#signal{font:11px/1.5 ui-monospace,monospace;color:var(--mint);letter-spacing:.7px}
+#vLabel{margin-top:11px;display:block}
+#vision #vList{width:100%;max-width:none;background:#0003}
+#vision input{accent-color:var(--mint);min-width:0}
+#vision input[type=number]{color:inherit;background:#fff1;border:1px solid #ffffff28;border-radius:5px;font:13px monospace;padding:7px 3px 7px 6px;width:100%;user-select:text;touch-action:auto}
+#vision label{flex:1;font-size:12px}
+#coords{margin:9px 0 12px}
+#coords label{font:12px monospace;line-height:1.9}
+#vRange{width:100%;height:23px;margin:6px 0}
+#signal{border-top:1px solid #97dfd22b;padding-top:10px;margin-top:12px;letter-spacing:.15px}
+#slots{display:flex;gap:4px;flex-wrap:wrap;margin-top:12px}
+#slots button{font-size:12px;min-height:32px}
+#details{display:grid;grid-template-columns:1fr 1.25fr;gap:7px;margin-top:12px;color:#aac6be;font-size:12px}
+#details b{text-align:right;color:#fff;font-weight:500}
+#details i{height:4px;border-radius:5px;display:block;background:linear-gradient(90deg,var(--mint) var(--value),#60827d44 0);grid-column:span 2}
+#cross{position:absolute;left:50%;top:50%;width:42px;height:42px;transform:translate(-50%,-50%);color:#aeffdf;filter:drop-shadow(0 1px 3px #072b20)}
+#vision .lens{position:absolute;inset:88px 350px 34px 22px;border-left:1px solid #98ffdf55;border-radius:36px;background:linear-gradient(90deg,#61ffc510,transparent 7%)}
+#vision .lens:after{content:'';position:absolute;left:-1px;top:35%;width:8px;height:30%;background:repeating-linear-gradient(#bfffe3ad 0 1px,transparent 1px 12px)}
+#vision #fold{display:none}
+@media(max-width:1120px){
+ .vBar{left:8px;right:8px;max-width:none;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;touch-action:pan-x;top:8px}
+ #vision .vBar button{white-space:nowrap;touch-action:pan-x;padding:6px 9px}
+ .vTools{right:8px;top:62px}
+ #vision article{right:8px;top:118px;max-height:calc(100dvh - 128px)}
+ #vision .lens{inset:68px 10px 10px 10px}
+}
+@media(max-width:760px),(max-height:550px){
+ #vision .vBar b{display:none}
+ #vision article{top:auto;bottom:8px;max-height:41dvh;width:min(355px,calc(100vw - 16px));padding:9px 12px}
+ #vision #fold{display:block;flex:0 0 36px}
+ #vTabs{padding-bottom:5px;position:sticky;top:-9px;background:#0b201e;z-index:2}
+ body.scanning #pad{display:none}
+ body.scanning.vFold #pad{display:block;bottom:86px}
+ #vision .vTools{max-width:calc(100vw - 16px)}
+ #vision .vTools button{padding:5px 7px}
+ #vision h2{font-size:17px}
+ #vision article.collapsed>*:not(#vTabs){display:none}
+ #vision article.collapsed #vTabs{padding-bottom:0;border:none}
+ #vision .lens{inset:117px 6px 44% 6px}
+ #vLabel{margin-top:6px}
+ #vision .vTools select{max-width:104px}
+}
+@media(max-height:550px) and (min-width:601px){#vision article{max-height:calc(100dvh - 124px);width:265px}}
+</style>
+<section id="vision" hidden aria-label="Inspetor de iluminação">
+<div class="lens"></div><svg id="wire"></svg>
+<svg id="cross" viewBox="0 0 42 42" fill="none" stroke="currentColor"><path d="M4 15V8Q4 4 8 4H15M27 4H34Q38 4 38 8V15M38 27V34Q38 38 34 38H27M15 38H8Q4 38 4 34V27"/><circle cx="21" cy="21" r="2"/></svg>
+<div class="vBar" id="channels"><b>◉ VISOR</b></div>
+<div class="vTools"><select id="vCamera" aria-label="Câmara do visor"></select>
+<button id="undoRig" title="Desfazer">↶</button><button id="redoRig" title="Refazer">↷</button>
+<input type="file" id="loadRig" accept=".json,application/json" hidden>
+<button id="openRig" title="Importar iluminação JSON">⇧</button><button id="saveRig" title="Exportar iluminação JSON">⇩</button><button id="resetRig" title="Repor iluminação original">⟲</button>
+<button id="vExit" aria-label="Fechar visor">×</button></div>
+<article id="vCard">
+<div id="vTabs" class="vRow"><button id="assetsTab">Objetos</button><button id="lightsTab">Luzes</button><button id="probesTab">Sondas</button><button id="fold" aria-label="Recolher painel">⌄</button></div>
+<small id="vLabel"></small><h2 id="vTitle"></h2>
+<div class="vRow"><select id="vList" aria-label="Selecionar elemento"></select><button id="focus" title="Apontar a câmara">◎</button></div>
+<div id="materialPanel"><p id="vHint">Toca numa superfície para ler o material. Arrasta para olhar.</p><div id="slots"></div><div id="details"></div></div>
+<div id="rigPanel"><div id="editFields">
+<div id="coords" class="vRow"></div>
+<div class="vRow"><label id="vParam" for="vRange"></label><small id="vValue"></small></div>
+<input type="range" id="vRange" min="0" max="25" step=".05">
+<div class="vRow"><button id="zone">Influência</button><button id="capture">Recapturar</button><input type="color" id="lightColor" aria-label="Cor da luz"></div>
+</div>
+<div class="vRow" style="margin-top:9px"><button id="add"></button><button id="deleteRig">Remover</button></div>
+<p>Arrasta os eixos ou introduz as coordenadas em metros. Usa ◎ para localizar a seleção.</p>
+</div><div id="signal" role="status"></div>
+</article></section>

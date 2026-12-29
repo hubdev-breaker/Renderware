@@ -4,6 +4,12 @@ from pathlib import Path
 from math import pi
 root=Path('out').resolve()
 s=B.context.scene
+spec=json.loads(Path('scene.json').read_text())
+if 'visorRig' in spec:
+    import sys
+    sys.path.insert(0,str(Path.cwd()))
+    import rig
+    rig.apply(s,spec['visorRig'])
 s.cycles.use_adaptive_sampling=False
 s.cycles.use_denoising=False
 s.cycles.samples=int(os.environ['RW_SPP'])
@@ -41,4 +47,3 @@ else:
         x=np.empty((N,N,4),'f');image.pixels.foreach_get(x.ravel())
         np.save(root/('local-'+p+'.npy'),x[:,:,:3])
         print(p,x.max(),flush=True)
-

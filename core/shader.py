@@ -10,9 +10,9 @@ def options(code):
     if render.get('detail'):defines.append('#define GRAIN_GAIN '+str(float(render['detail'])))
     return code.replace('// OPTIONS','\n'.join(defines))
 
-def compile_shader(mode,dense=False,adaptive=False):
+def compile_shader(mode,lighting=None,dense=False,adaptive=False):
     quality=profiles[mode]
-    f=json.loads(Path('out/lighting.json').read_text())
+    f=lighting or json.loads(Path('out/lighting.json').read_text())
     volume=json.loads(Path('out/volume.json').read_text())
     def val(x):
         if isinstance(x,list):return 'vec%d('%len(x)+','.join(map(val,x))+')'
@@ -26,6 +26,8 @@ def compile_shader(mode,dense=False,adaptive=False):
         table('mapData',[[-1 if k=='gamma' and q.get('srgb') else q[k] for k in ('tile','gain','offset','gamma')] for q in m]),
         table('surface',[[q[k] for k in ('rough','F0','height','emit')] for q in m])]
     defs.append(table('detailMaps',[[q.get('rmTile',-1),q.get('normalTile',-1)] for q in m]))
+    from inspection import detail_table
+    defs.append(table('detailLayer',detail_table(m)))
     projections=json.loads(Path('scene.json').read_text()).get('render',{}).get('triplanar',{})
     if projections:
         if any(int(i)>=len(m) or 'rmTile' in m[int(i)] for i in projections):
@@ -56,6 +58,9 @@ def compile_shader(mode,dense=False,adaptive=False):
     # Derive the sparse XY lattice from the exported probe positions. Fill a
     # missing column with that row's closest available probe.
     xs,ys=[sorted({q['p'][j] for q in p}) for j in (0,1)]
+    # Free positions use the weighted volume lookup. Keep the unused regular
+    # grid variant well-formed without assuming an ordering of custom positions.
+    if 'customCount' in f:xs,ys=[p[0]['p'][0]],[p[0]['p'][1]]
     cells=[]
     for y in ys:
         row=[i for i,q in enumerate(p) if q['p'][1]==y]
@@ -81,6 +86,8 @@ def compile_shader(mode,dense=False,adaptive=False):
                  'const vec2 pitch='+val([pitch(xs),pitch(ys)])+';',
                  'const int probeID[%d]=int[]('%len(cells)+','.join(map(str,cells))+');'])
     code=options(Path('surface.frag').read_text()).replace('// SURFACE_DETAIL',Path('detail.glsl').read_text())
+    code=code.replace('// VISOR',Path('scan.glsl').read_text()+Path('live.glsl').read_text())
+    code=code.replace('// FINISH_MAP',Path('finish.glsl').read_text())
     functions=stage=''
     if any('principled' in q for q in m):
         surface=[q.get('principled',{}) for q in m]
@@ -93,6 +100,7 @@ def compile_shader(mode,dense=False,adaptive=False):
         stage='''  float curvature=sqrt((dot(dFdx(n),dFdx(n))+dot(dFdy(n),dFdy(n)))/
                        max(1.e-12,dot(dx,dx)+dot(dy,dy)));
   if(pigment[k].w>=0.){
+    if(inspect(pigment[k].rgb*base,n,s.x,irradiance))return;
     pixel=vec4(displayColor(meshSurface(base,n,v,irradiance,dx,dy,du,dv,curvature,s.x)),1.);
     return;
   }
@@ -115,4 +123,4 @@ def local_shader():
           array('textureInfo',[[r.get(k,-1) for k in ('tile','gain','offset','F0')] for r in rows]),
           array('axis',[[a.get('anisotropy',0),a.get('rotation',0)] for a in q])]
     header=options(Path('surface.frag').read_text()).split('uniform highp sampler2D environmentMap')[0]
-    return '\n'.join([header,'const float PI=3.14159265359;',*defs,Path('surface.glsl').read_text(),Path('local.frag').read_text()])
+    return '\n'.join([header,'const float PI=3.14159265359;',*defs,Path('surface.glsl').read_text(),Path('local.frag').read_text().replace('// VISOR',Path('scan.glsl').read_text())])

@@ -1,4 +1,4 @@
-"""Renderware 3.15. One fresh workspace per invocation. Publish only a successful build."""
+"""Renderware 3.16. One fresh workspace per invocation. Publish only a successful build."""
 from pathlib import Path
 import argparse, subprocess, tempfile, json, shutil, sys, os, hashlib
 
@@ -15,12 +15,15 @@ def validate(spec):
         if not label(v.get('label')) or not (numeric(pose,5) or (numeric(pose,8) and pose[5]>0)):
             raise ValueError('Invalid camera')
     render=spec.get('render',{})
-    if not isinstance(render,dict) or set(render)-{'reflectionPlane','detail','triplanar'}:raise ValueError('Unknown render option')
+    if not isinstance(render,dict) or set(render)-{'reflectionPlane','detail','triplanar','finishes'}:raise ValueError('Unknown render option')
     if not numeric([render.get('reflectionPlane',0),render.get('detail',0)],2) or not 0<=render.get('detail',0)<=2:
         raise ValueError('Invalid surface parameters')
     projection=render.get('triplanar',{})
     if not isinstance(projection,dict) or any(not isinstance(k,str) or not k.isascii() or not k.isdecimal() or len(k)>3 or str(int(k))!=k or int(k)>255 or not numeric([v],1) or not 0<v<=100 for k,v in projection.items()):
         raise ValueError('Invalid triplanar scale')
+    recipes=render.get('finishes',{})
+    if not isinstance(recipes,dict) or any(not isinstance(k,str) or not k.isdecimal() or len(k)>3 or str(int(k))!=k or int(k)>255 or v not in ('grain','woven','mineral','pebble') for k,v in recipes.items()):
+        raise ValueError('Invalid finish recipe')
     nav=spec.get('navigation',{})
     if not isinstance(nav,dict):raise ValueError('Invalid navigation')
     if 'bounds' in nav:
@@ -54,9 +57,14 @@ def fingerprint(src, config, folder=None):
         digest.update(((folder or src.parent)/config['resources']['local.json']).read_bytes())
     return digest.hexdigest()
 
-def compile_scene(manifest,dest,reuse=False,spp=24,size=2048):
+def compile_scene(manifest,dest,reuse=False,spp=24,size=2048,rig=None):
     spec=json.loads(manifest.read_text())
     validate(spec)
+    if rig is not None:
+        if reuse:raise ValueError('A final lighting bake cannot reuse stale diffuse passes')
+        sys.path.insert(0,str(root/'core'))
+        from rig import read
+        spec['visorRig']=read(rig,spec['title'])
     source=manifest.parent/spec['source']
     if dest.resolve() in (source.resolve(),manifest.resolve()):raise ValueError('Output would overwrite input')
     signature=fingerprint(source,spec,manifest.parent)
@@ -106,7 +114,7 @@ def compile_scene(manifest,dest,reuse=False,spp=24,size=2048):
                 run(*blender,'-P',path/'emitters.py','-P',path/'thickness.py')
                 for stage in ['local_ggx','local_maps']:run(sys.executable,stage+'.py')
         run(sys.executable,'build.py')
-        if not reuse:
+        if not reuse and rig is None:
             data=dict(input=signature,spp=spp,size=size,files={name:hashlib.sha256((out/name).read_bytes()).hexdigest() for name in names})
             cache.mkdir(exist_ok=True)
             for name in names:shutil.copyfile(out/name,cache/name)
@@ -117,9 +125,10 @@ if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('manifest',type=Path)
     p.add_argument('output',type=Path)
+    p.add_argument('--rig',type=Path,help='Bake exported lights and probe positions without replacing the original cache')
     p.add_argument('--cached',action='store_true')
     p.add_argument('--spp',type=int,default=24)
     p.add_argument('--size',type=int,choices=[256,512,1024,2048,4096],default=2048)
     a=p.parse_args()
     if a.output.suffix!='.html' or a.spp<1:p.error('Expected HTML output and positive sample count')
-    compile_scene(a.manifest.resolve(),a.output.resolve(),a.cached,a.spp,a.size)
+    compile_scene(a.manifest.resolve(),a.output.resolve(),a.cached,a.spp,a.size,a.rig)

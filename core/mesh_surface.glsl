@@ -19,7 +19,7 @@ vec3 meshSurface(vec3 modulation,vec3 n,vec3 v,vec3 irradiance,vec3 dx,vec3 dy,v
     float fr=clamp(f0(props.x)*weight.x+weight.y,0.,1.);
     vec3 envF=mix(vec3(fr),clamp(base*weight.x+weight.y,0.,1.),metal);
     vec3 df=mix(vec3(dielectric(vh,props.x)),mix(base,vec3(1),pow(1.-vh,5.)),metal);
-    vec3 reflected=noField?vec3(0.):mix(irradiance*.2,radiance(ray,bands[k]),openCone(ray,n,r));
+    vec3 reflected=noField?vec3(0.):mix(irradiance*.2,fieldSample(ray,roughBand(r),r),openCone(ray,n,r));
     if(!noField)reflected=planarRadiance(reflected,n,r);
     vec3 diffuse=irradiance;
     if(scatter.w>0.){
@@ -42,7 +42,7 @@ vec3 meshSurface(vec3 modulation,vec3 n,vec3 v,vec3 irradiance,vec3 dx,vec3 dy,v
     if(top.x>0.){
         vec2 coatWeight=integratedGGX(top.y,nv);
         float f=clamp(f0(top.z)*coatWeight.x+coatWeight.y,0.,1.);
-        vec3 coat=(noField?vec3(0.):f*planarRadiance(radiance(ray,roughBand(top.y)),n,top.y))+sun*dielectric(vh,top.z)*lobe(n,t,b,v,sunL,top.y,0.,sunRadius);
+        vec3 coat=(noField?vec3(0.):f*planarRadiance(fieldSample(ray,roughBand(top.y),top.y),n,top.y))+sun*dielectric(vh,top.z)*lobe(n,t,b,v,sunL,top.y,0.,sunRadius);
         rgb=rgb*(1.-top.x*f)+top.x*coat;
     }
     return rgb;

@@ -8,7 +8,8 @@ centroid in vec2 lm;
 flat in int k;
 uniform vec3 eye;
 uniform bool diffuseOnly;
-uniform sampler2D light,viewLut;
+uniform highp sampler2D light,viewLut;
+uniform int captureMode;
 uniform sampler2DArray grain;
 out vec4 pixel;
 
@@ -55,6 +56,7 @@ float surfaceGrain(vec3 p,float width,float rough){
 #endif
 // Interpolate the view transform exported by the original Blender scene.
 vec3 displayColor(vec3 linearRGB){
+  if(captureMode==1)return sqrt(clamp(linearRGB/16.,0.,1.));
 #ifdef PLANE_Z
   if(reflectionPass==1){
     if(P.z<=PLANE_Z+.004)discard;
@@ -182,6 +184,8 @@ vec3 solar(vec3 N,vec3 V,float NoV,float r,float f0){
   float G=.5/max(.0001,nl*sqrt(NoV*NoV*(1.-a2)+a2)+NoV*sqrt(nl*nl*(1.-a2)+a2));
   return sunEnergy*(D*G*schlick(f0,dot(V,H))*nl*visible);
 }
+#define VOLUME_TRACE
+// VISOR
 vec2 integratedGGX(float r,float nv){
     // Analytic split-sum approximation for GGX (Lazarov).
     vec4 fit=r*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);
@@ -244,10 +248,12 @@ void main(){
     base*=1.-rm.y;
     band=roughBand(s.x);
   }
-  vec3 lightmap=texture(light,lm).rgb;
-  if(s.w>0.){pixel=vec4(displayColor(base*emissionTint[k]*s.w),1.);return;}
-  vec3 irradiance=exp2(lightmap*5.)-1.;
+  // FINISH_MAP
+  if(s.w>0. && scan<=0){pixel=vec4(displayColor(base*emissionTint[k]*s.w),1.);return;}
+  vec3 irradiance=illumination(lm);
+  if(editCount>0 && scan!=5)irradiance=max(vec3(0.),irradiance+changes(n));
 // MATERIAL_PASS
+  if(inspect(base,n,s.x,irradiance))return;
   vec3 rgb=base*irradiance;
   if(!diffuseOnly){
     float nv=clamp(dot(n,v),.001,1.);
@@ -262,9 +268,9 @@ void main(){
 #ifdef ADAPTIVE
         float openRay=openCone(ray,n,r);
         env=irradiance*.2;
-        if(openRay>0.)env=mix(env,radiance(ray,band),openRay);
+        if(openRay>0.)env=mix(env,fieldSample(ray,band,r),openRay);
 #else
-        env=mix(irradiance*.2,radiance(ray,band),openCone(ray,n,r));
+        env=mix(irradiance*.2,fieldSample(ray,band,r),openCone(ray,n,r));
 #endif
       }
     }

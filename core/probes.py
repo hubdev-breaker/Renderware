@@ -57,6 +57,8 @@ def trace(scene,out,materials,settings):
             low=[p[j]-limits[3+j] if limits[3+j] else lo[j]-.01 for j in range(3)]
             high=[p[j]+limits[j] if limits[j] else hi[j]+.01 for j in range(3)]
             centres.append(dict(p=p.tolist(),lo=low,hi=high))
+    if 'positions' in settings:
+        centres=settings['positions'] or centres[:1]
     W,H=192,96
     theta=(np.arange(W)+.5)*2*np.pi/W-np.pi
     phi=(np.arange(H)+.5)*np.pi/H-np.pi/2
@@ -71,5 +73,6 @@ def trace(scene,out,materials,settings):
         dist.append([h[3] if h[3] is not None else 1e4 for h in hits])
     np.savez(out/'hits.npz',directions=dirs.astype('f'),ids=np.array(ids,'i'),distance=np.array(dist,'f'))
     config=dict(ambient=settings.get("ambient",[0,0,0]),materials=materials,area=area,sun=sun[0],probes=centres,width=W,height=H)
+    if 'positions' in settings:config['customCount']=len(settings['positions'])
     (out/'scene.json').write_text(json.dumps(config,indent=2))
     print('Probes',len(centres),'hits',np.sum(np.array(ids)>=0),'lights',len(area),flush=True)

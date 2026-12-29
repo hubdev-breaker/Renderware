@@ -40,7 +40,7 @@ async function main(){
       gl.linkProgram(prog);
       if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
       const locations={};
-      for(const key of ['eye','R','U','F','scale','shift','diffuseOnly','light','grain','viewLut','environmentMap','sunVisibility','distances','component','localMap','reflectionPass','viewport','planarMap'])
+      for(const key of ['eye','R','U','F','scale','shift','diffuseOnly','light','grain','viewLut','environmentMap','sunVisibility','distances','component','localMap','reflectionPass','viewport','planarMap','scan','drawID','liveCount','editCount','rig','captures','finishMap','customField','focusID','captureMode','curve'])
         locations[key]=gl.getUniformLocation(prog,key);
       const item={prog,locations};programs.set(id,item);return item
     }catch(e){gl.deleteProgram(prog);throw e}
@@ -84,6 +84,10 @@ async function main(){
     try{
       for(const [i,[unit]] of changes.entries()){
         const handle=upload(unit,pictures[i],unit===4);
+        if(unit===0){
+          const key=['map','mapSmall','indirect'].find(k=>assets[k]===changes[i][1]);
+          for(const [x,y,w,h,pixels] of assets.patches[key]||[])gl.texSubImage2D(tex,0,x,y,w,h,gl.RGB,gl.UNSIGNED_BYTE,binary(pixels))
+        }
         pending.push([unit,handle]);
         if(!handle||gl.getError()!==gl.NO_ERROR)throw Error('Memória insuficiente para mudar a qualidade.')
       }
@@ -233,7 +237,7 @@ async function main(){
     el("views").value=key;p={x,y,z,a,b};lens=optics;walk=0;free=false;auto(null);projection()
   }
   function reset(){place(0)}
-  document.title=assets.title+' · Renderware 3.15';
+  document.title=assets.title+' · Renderware 3.16';
   assets.views.forEach((v,i)=>el('views').add(new Option(v.label,i)));
   el('views').onchange=e=>{place(+e.target.value);e.target.blur()};
   el('views').hidden=assets.views.length<2;
@@ -288,6 +292,8 @@ async function main(){
   if(!document.fullscreenEnabled)el('full').hidden=true;
   onkeydown=e=>{
     if(el('dialog').open)return;
+    if(!study && el("scanOpen").disabled)return;
+    if(!study && visor.hotkey(e))return;
     if(e.ctrlKey||e.altKey||e.metaKey)return;
     if(e.code==='KeyH'&&!e.repeat&&!study)return el('tools').onclick();
     if(e.target===el('views')&&e.code.startsWith('Arrow'))return;
@@ -384,7 +390,8 @@ async function main(){
       move(p,(x*Math.cos(p.a)+y*Math.sin(p.a))*step,(y*Math.cos(p.a)-x*Math.sin(p.a))*step,dt*(has('KeyE')-has('KeyQ')))
     }
     requestAnimationFrame(frame);
-    if(!dirty){
+    if(!busy&&!study&&component==='total'&&!readPoint)face=visor.next();
+    if(!dirty&&!face){
       if(lastDraw!==null&&now-lastDraw>=900)restartMeter();
       return
     }
@@ -400,40 +407,71 @@ async function main(){
         since=now;frames=0
       }
     }
-    dirty=false;
+    const wasDirty=dirty;dirty=false;
     const c=Math.cos(p.a),s=Math.sin(p.a),h=Math.cos(p.b),v=Math.sin(p.b);
     function draw(pass){
       const flip=pass===1?-1:1,zEye=pass===1?2*plane-p.z:p.z;
       function camera(u){
+        visor.bind(u,face,readPoint);
+        if(face){
+          for(const key of ['eye','R','U','F'])gl.uniform3fv(u[key],face[key]);
+          gl.uniform2f(u.scale,1,1);gl.uniform2f(u.shift,0,0);
+          gl.uniform1i(u.reflectionPass,0);gl.uniform1i(u.planarMap,2);
+          return
+        }
+        gl.uniform2fv(u.scale,gateScale);gl.uniform2fv(u.shift,gateShift);
         gl.uniform3f(u.eye,p.x,p.y,zEye);gl.uniform3f(u.R,c,-s,0);gl.uniform3f(u.U,-s*v,-c*v,h*flip);gl.uniform3f(u.F,s*h,c*h,v*flip);
         if(plane!==undefined){
           gl.uniform1i(u.reflectionPass,pass);gl.uniform1i(u.planarMap,pass===2?7:2);gl.uniform4f(u.viewport,...viewRect)
         }
       }
       camera(uniforms);
-      let switched=false;
+      let switched=false,drawIndex=0,loc=uniforms;
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       for(const [offset,count,x,y,z,r,gate,base] of assets.draws){
-        if(pass!==1&&Array.isArray(gate)&&p.y<gate[1]&&(p.x-gate[0])*gate[2]<gate[3]*(gate[1]-p.y))continue;
+        drawIndex++;
+        if(!face&&pass!==1&&Array.isArray(gate)&&p.y<gate[1]&&(p.x-gate[0])*gate[2]<gate[3]*(gate[1]-p.y))continue;
         const dx=x-p.x,dy=y-p.y,dz=flip*(z-zEye),along=s*dx+c*dy;
         const depth=h*along+v*dz;
+        if(!face){
         if(depth+r<.03)continue;
         if(Math.abs(c*dx-s*dy)>Math.max(0,depth)*tanX+r*Math.hypot(1,tanX))continue;
         if(Math.abs(h*dz-v*along)>Math.max(0,depth)*tanY+r*Math.hypot(1,tanY))continue;
+        }else{
+          const rel=[x-face.eye[0],y-face.eye[1],z-face.eye[2]];
+          const dot=b=>rel.reduce((sum,n,i)=>sum+n*b[i],0);
+          if(dot(face.F)+r<.03||Math.max(Math.abs(dot(face.R)),Math.abs(dot(face.U)))>dot(face.F)+r*1.415)continue
+        }
         // Local draws are contiguous and last. Skip the extra program outside the frustum.
         if(gate==='local'&&!switched){
           const local=programFor('local',false,false),u=local.locations;
           gl.useProgram(local.prog);switched=true;
-          camera(u);gl.uniform2f(u.scale,...gateScale);gl.uniform2f(u.shift,...gateShift);
+          loc=u;camera(u);
           gl.uniform1i(u.localMap,6);gl.uniform1i(u.grain,1);gl.uniform1i(u.viewLut,2);
-          gl.uniform1i(u.diffuseOnly,Number(only&&!study));
+          gl.uniform1i(u.diffuseOnly,Number(only&&!study||!!face));
           gl.uniform1i(u.component,component==='direct'?1:component==='indirect'?2:0)
         }
+        if(readPoint)gl.uniform1i(loc.drawID,drawIndex);
         gl.bindVertexArray(pages.get(base));gl.drawElements(gl.TRIANGLES,count,indexType,offset)
       }
       if(switched)gl.useProgram(programFor(mode,compact,adaptive).prog)
     }
-    const reflect=plane!==undefined&&p.z>plane+.004&&mode!=='light'&&(!only||study);
+    if(face){
+      visor.begin();gl.uniform1i(uniforms.diffuseOnly,1);
+      draw(0);visor.end(face);
+      gl.uniform1i(uniforms.diffuseOnly,Number(only&&!study));
+      gl.viewport(...viewRect);face=null;
+      if(!wasDirty&&!dirty)return
+    }
+    if(readPoint){
+      const x=clamp(Math.floor(readPoint[0]*canvas.width/innerWidth),0,canvas.width-1);
+      const y=clamp(canvas.height-1-Math.floor(readPoint[1]*canvas.height/innerHeight),0,canvas.height-1);
+      gl.enable(gl.SCISSOR_TEST);gl.scissor(x,y,1,1);draw(0);
+      const id=new Uint8Array(4);gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,id);
+      gl.disable(gl.SCISSOR_TEST);readPoint=null;visor.hit(id[0]+256*id[1]-1,id[2])
+    }
+    visor.draw();
+    const reflect=visor.beauty()&&plane!==undefined&&p.z>plane+.004&&mode!=='light'&&(!only||study);
     if(mode==='light')releaseMirror();
     if(reflect){
       let target;
@@ -451,6 +489,27 @@ async function main(){
     }
     draw(reflect?2:0)
   }
+  let readPoint=null,face=null;
+  const visor=createVisor({
+    gl,canvas,place,
+    invalidate(){dirty=true},
+    camera(){return {p,scale:gateScale,shift:gateShift}},
+    async layer(key){
+      if(busy)return false;
+      await select(mode,compact,adaptive,key);
+      return component===key
+    },
+    ready(){return !busy&&!study},
+    stop(){auto(null);keys.clear();drag=null;lateral=longitudinal=0;only=false;
+      gl.uniform1i(uniforms.diffuseOnly,0);el('passes').hidden=true;el('bake').classList.remove('active');
+      el('bake').setAttribute('aria-pressed','false')},
+    aim(point){
+      const dx=point[0]-p.x,dy=point[1]-p.y;
+      p.a=Math.atan2(dx,dy);p.b=Math.atan2(point[2]-p.z,Math.hypot(dx,dy));
+      lens=[];walk=1;free=true;projection()
+    },
+    pick(x,y){readPoint=[x,y];dirty=true}
+  });
   el('status').hidden=true;
   frame(last);
   const hint=el('hint');

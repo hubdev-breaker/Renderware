@@ -73,6 +73,7 @@ if 'materials' in settings:
     for key in settings['textures']:register(B.data.images[key])
 dg=B.context.evaluated_depsgraph_get()
 casters=[]
+labels=[]
 local=[];vs=[];fs=[];counts={};base=0
 for o in meshes:
     ev=o.evaluated_get(dg)
@@ -102,6 +103,7 @@ for o in meshes:
     if o.get('localAtlas'):
         local.append(o.name)
         if o.get('receiver'):ids[:]=0
+    labels.append(dict(name=o.name,slots={int(i):s.material.name for i,s in reversed(list(zip(ids,o.material_slots)))}))
     k[indices,0]=ids[attr(m.loop_triangles,'material_index',1,'i')]
     capacity=len(json.loads((out/'local.json').read_text())) if o.get('localAtlas') else len(materials)
     if k.min()<0 or k.max()>=capacity:raise ValueError('Invalid slot on '+o.name)
@@ -117,6 +119,7 @@ for o in meshes:
     ev.to_mesh_clear()
 np.vstack(vs).tofile(out/'mesh')
 np.vstack(fs).astype('<u4').tofile(out/'index')
+(out/'labels.json').write_text(json.dumps(labels))
 (out/'geometry.json').write_text(json.dumps(counts,indent=2))
 (out/'local-draws.json').write_text(json.dumps(local))
 
@@ -141,6 +144,10 @@ lut.save_render(str(out/'view.png'),scene=s)
 print(base,counts)
 if not cached:
     from probes import trace
+    if 'visorRig' in spec:
+        import rig
+        rig.apply(scene,spec['visorRig'])
+        settings={**settings,'positions':spec['visorRig']['probes']}
     trace(scene,out,materials,settings)
     receivers=[o for o in meshes if not o.get('localAtlas') and o.visible_diffuse]
     if not receivers:raise ValueError('No receivers in the main atlas')
@@ -168,5 +175,5 @@ if not cached:
         B.ops.object.bake(type='DIFFUSE',pass_filter={component},margin=3,margin_type='EXTEND',use_clear=True,uv_layer='Atlas')
         pixels=np.empty((size,size,4),'f')
         image.pixels.foreach_get(pixels.ravel())
-        np.save(out/(component.lower()+'.npy'),pixels[:,:,:3].astype('f2'))
+        np.save(out/(component.lower()+'.npy'),pixels[:,:,:3])
         print('Bake',component,pixels.max(),flush=True)

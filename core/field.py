@@ -25,7 +25,8 @@ def sample(img,uv):
 from functools import lru_cache
 @lru_cache(maxsize=2)
 def img(s):return np.asarray(Image.open(root/s).convert('RGB'))
-E=2**(5*sample(img('light.png'),attr[:,:,6:8]))-1.
+scene['curve']=32
+E=(2**(10*sample(img('light.png'),attr[:,:,6:8]))-1.)/32.
 radiance=np.zeros_like(E)
 radiance[ids<0]=scene['ambient']
 for i,m in enumerate(M):
