@@ -124,20 +124,37 @@ basis=np.array([[cos(angle),sin(angle),0],[-sin(angle),cos(angle),0],[0,0,1]])
 lighting=buffers.get('lighting',{})
 probes=lighting.get('probes',[])
 probes=probes[:lighting.get('customCount',len(probes))]
-rig=np.zeros((72,5,4),'<f4')
+rig=np.zeros((96,5,4),'<f4')
 for i,q in enumerate(probes):
     radius=q.get('radius',max(1,np.linalg.norm(np.subtract(q['hi'],q['lo']))*.68))
     rig[i,:3]=[[*q['p'],radius],[*q['lo'],i],[*q['hi'],-1]]
 num_edits=0
 hybrid=os.getenv('HYBRID')
+jobfile=hybrid or os.getenv('PREVIEW')
+job={}
+if jobfile:
+    job=json.loads(Path(jobfile).read_text())
+    target=job['idx'];offset3=np.broadcast_to(np.asarray(job['offset']), (3,)) if isinstance(job['offset'],list) else np.array([job['offset'],0,0])
+    changes=job['lights'] if 'lights' in job else [{'q':job['q'],'sign':1}]
+    for item in changes:
+        if os.getenv('ONLY_GEOMETRY'):break
+        q=item['q'];u,v,n=q['u'],q['v'],q['normal']
+        power=[a*q.get('gain',1)*item['sign'] for a in q['radiance']]
+        rig[24+num_edits]=[[*q['p'],4*np.linalg.norm(u)*np.linalg.norm(v)],[*n,max(np.linalg.norm(u),np.linalg.norm(v))],[*power,14],[*u,0],[*v,0]]
+        num_edits+=1
+sources=list(lighting.get('area',[]))
+for change in job.get('lights',[]):
+    q=change['q']
+    if q['source']>=0:sources[q['source']]=q if change['sign']>0 else None
+    elif change['sign']>0:sources.append(q)
+sources=[q for q in sources if q]
+for i,q in enumerate(sources):
+    rig[72+i]=[[*q['p'],0],[*q['normal'],0],[*(v*q.get('gain',1) for v in q['radiance']),0],[*q['u'],0],[*q['v'],0]]
 if hybrid:
-    job=json.loads(Path(hybrid).read_text())
-    target=job['idx'];offset3=np.array([job['offset'],0,0])
-    if not os.getenv('ONLY_GEOMETRY'):
-        q=job['q'];u,v,n=q['u'],q['v'],q['normal']
-        rig[24]=[[*q['p'],4*np.linalg.norm(u)*np.linalg.norm(v)],[*n,max(np.linalg.norm(u),np.linalg.norm(v))],[*q['radiance'],14],[*u,0],[*v,0]]
-        num_edits=1
-    for unit,key,shape,fmt,channels in [(12,'patch','size',33323,33319),(13,'rgb','shape',32849,6407)]:
+    legacy=bool(os.getenv('LEGACY'))
+    if not legacy:num_edits=0
+    for unit,key,shape,fmt,channels in [(12,'patch','size',33323,33319),(13,'rgb','shape',32849 if legacy else 32856,6407 if legacy else 6408)]:
+        if key not in job:continue
         gl.glActiveTexture(33984+unit);t=c_uint();gl.glGenTextures(1,byref(t));gl.glBindTexture(32879,t)
         gl.glTexImage3D(32879,0,fmt,*job[shape],0,channels,5121,base64.b64decode(job[key]))
         for prop,value in [(10241,9729),(10242,33071),(10243,33071),(32882,33071)]:gl.glTexParameteri(32879,prop,value)
@@ -147,20 +164,20 @@ if 'EMITTER' in os.environ:
              [*n,max(np.linalg.norm(u),np.linalg.norm(v))],[24,17,10,14],[*u,0],[*v,0]]
     num_edits=1
 gl.glActiveTexture(33993);rig_tex=c_uint();gl.glGenTextures(1,byref(rig_tex));gl.glBindTexture(3553,rig_tex)
-gl.glTexImage2D(3553,0,34836,5,72,0,6408,5126,rig.tobytes())
+gl.glTexImage2D(3553,0,34836,5,96,0,6408,5126,rig.tobytes())
 for prop in [10241,10240]:gl.glTexParameteri(3553,prop,9728)
 for program in [special,prog]:
     if not program:continue
     gl.glUseProgram(program)
-    for key,value in [('rig',9),('patchField',5),('bounceField',5),('liveCount',len(probes)),('focusID',int(os.getenv('FOCUS','0'))),
+    for key,value in [('rig',9),('sourceCount',len(sources)),('patchField',5),('bounceField',5),('liveCount',len(probes)),('focusID',int(os.getenv('FOCUS','0'))),
                       ('customField',int(os.getenv('CUSTOM',int('customCount' in lighting)))),
                       ('hasPlane',int('reflectionPlane' in buffers.get('render',{}) and profile!='light')),('editCount',num_edits),('scan',scan)]:
         gl.glUniform1i(gl.glGetUniformLocation(program,key.encode()),value)
     if hybrid:
         def location(k):return gl.glGetUniformLocation(program,k.encode())
-        for key,value in [('patchField',12),('bounceField',13),('hasPatch',1),('hasBounce',num_edits)]:
+        for key,value in [('patchField',12 if 'patch' in job else 5),('bounceField',13 if 'rgb' in job else 5),('hasPatch',int('patch' in job)),('hasBounce',int('rgb' in job))]:
             gl.glUniform1i(location(key),value)
-        for key,data in [('patchLo',job['lo']),('patchSize',job['size'])]:
+        for key,data in [('patchLo',job.get('lo',[0]*3)),('patchSize',job.get('size',[0]*3))]:
             gl.glUniform3fv(location(key),1,(c_float*3)(*data))
         meta=buffers['occluders']
         gl.glUniform4fv(location('volumeInfo'),1,(c_float*4)(*meta['origin'],meta['cell']))
@@ -240,13 +257,13 @@ def outline(index):
     gl.glDeleteProgram(edge);gl.glDeleteProgram(screen)
     if enabled:gl.glActiveTexture(33991)
 
-def view(name,x,y,z,a,b,*optics):
+def view(name,x,y,z,a,b,*optics,face=None):
     F,cx,cy=optics or (916.48,768,512)
     zoom=min(H/1024,max(W/1536,H*.63/1024))
     gl.glUniform2f(uniform('scale'),c_float(2*F*zoom/W),c_float(2*F*zoom/H))
     gl.glUniform2f(uniform('shift'),c_float(2*(cx-768)*zoom/W),c_float(2*(512-cy)*zoom/H))
     gl.glClearColor(c_float(0),c_float(0),c_float(0),c_float(1))
-    use=not scan and enabled and z>plane+.004
+    use=not face and not scan and enabled and z>plane+.004
     for stage in ((1,2) if use else (0,)):
         flip=-1 if stage==1 else 1
         z_eye=2*plane-z if stage==1 else z
@@ -264,15 +281,24 @@ def view(name,x,y,z,a,b,*optics):
         gl.glClear(16640)
         for key,vec in [('eye',(x,y,z_eye)),('R',(cos(a),-sin(a),0)),('U',(-sin(a)*sin(b),-cos(a)*sin(b),flip*cos(b))),('F',(sin(a)*cos(b),cos(a)*cos(b),flip*sin(b)))]:
             gl.glUniform3fv(uniform(key),1,(c_float*3)(*vec))
+        if face:
+            for k,vv in zip(['F','R','U'],face):gl.glUniform3fv(uniform(k),1,(c_float*3)(*vv))
+            gl.glUniform2f(uniform('scale'),c_float(1),c_float(1))
+            gl.glUniform2f(uniform('shift'),c_float(0),c_float(0))
         tx=(max(768,512*W/H)+abs(cx-768))/F
         ty=(512+abs(cy-512))/F
         switched=False
         for idx,(offset,count,X,Y,Z,r,gate,base) in enumerate(draws):
+            if idx==target and job.get("remove"):continue
             pivot=(X,Y,Z)
             if idx==target:
                 X,Y,Z=offset3+np.array(pivot)
                 r*=max(sizes)
-            if not os.getenv('NO_CULL'):
+            if face:
+                rel=(X-x,Y-y,Z-z)
+                proj=lambda axis:sum(axis[j]*rel[j] for j in range(3))
+                if proj(face[0])+r<.03 or max(abs(proj(face[1])),abs(proj(face[2])))>proj(face[0])+1.415*r:continue
+            if not face and not os.getenv('NO_CULL'):
                 if target<0 and stage!=1 and isinstance(gate,list) and y<gate[1] and (x-gate[0])*gate[2]<gate[3]*(gate[1]-y):continue
                 dx,dy,dz=X-x,Y-y,flip*(Z-z_eye)
                 along=sin(a)*dx+cos(a)*dy
@@ -307,6 +333,7 @@ def view(name,x,y,z,a,b,*optics):
             gl.glBindVertexArray(pages[base])
             gl.glDrawElements(4,count,5123 if buffers['indexSize']==2 else 5125,ptr(offset))
         if switched:gl.glUseProgram(prog)
+    if face:return
     if 'OUTLINE' in os.environ:
         outline(int(os.environ['OUTLINE']))
     if os.getenv('BENCH'):
@@ -325,6 +352,44 @@ def view(name,x,y,z,a,b,*optics):
     assert scan>=7 or np.asarray(img).std()>1, 'Empty output'
     img.save(sys.argv[2]+str(name)+'.png')
     print(profile,name,img.size,round(np.asarray(img).mean(),2),flush=True)
+def recapture():
+    # Same orientations, capture radius and diffuse encoding as the player.
+    frames=[((1,0,0),(0,-1,0),(0,0,1)),((-1,0,0),(0,1,0),(0,0,1)),
+            ((0,1,0),(1,0,0),(0,0,1)),((0,-1,0),(-1,0,0),(0,0,1)),
+            ((0,0,1),(1,0,0),(0,-1,0)),((0,0,-1),(1,0,0),(0,1,0))]
+    points=[np.asarray(t['q']['p']) for t in job['lights']]
+    extra=0
+    if target>=0:
+        p=np.asarray(draws[target][2:5]);extra=draws[target][5]
+        points.extend([p,p+offset3])
+    indices=[i for i,r in enumerate(probes) if any(np.linalg.norm(p-np.array(r['p']))<=rig[i,0,3]+2+extra for p in points)]
+    fb=c_uint();gl.glGenFramebuffers(1,byref(fb));gl.glBindFramebuffer(36160,fb)
+    for key,fmt in [(36064,32856),(36096,33190)]:
+        rb=c_uint();gl.glGenRenderbuffers(1,byref(rb));gl.glBindRenderbuffer(36161,rb)
+        gl.glRenderbufferStorage(36161,fmt,64,64);gl.glFramebufferRenderbuffer(36160,key,36161,rb)
+    assert gl.glCheckFramebufferStatus(36160)==36053
+    gl.glViewport(0,0,64,64)
+    gl.glActiveTexture(33994);captures=c_uint();gl.glGenTextures(1,byref(captures));gl.glBindTexture(35866,captures)
+    gl.glTexStorage3D(35866,7,32856,64,64,144)
+    for prop,value in [(10241,9987),(10242,33071),(10243,33071)]:gl.glTexParameteri(35866,prop,value)
+    def mode(on):
+        for shader in (special,prog):
+            if not shader:continue
+            gl.glUseProgram(shader)
+            for key,value in [(b'captureMode',int(on)),(b'diffuseOnly',int(on)),(b'scan',-1 if on else scan),(b'captures',10),(b'useCaptures',int(not on))]:
+                gl.glUniform1i(gl.glGetUniformLocation(shader,key),value)
+    mode(True)
+    for i in indices:
+        for n,face in enumerate(frames):
+            view(None,*probes[i]['p'],0,0,face=face)
+            gl.glCopyTexSubImage3D(35866,0,0,0,i*6+n,0,0,64,64)
+        rig[i,2,3]=i
+    gl.glGenerateMipmap(35866);mode(False)
+    gl.glActiveTexture(33993);gl.glTexSubImage2D(3553,0,0,0,5,96,6408,5126,rig.tobytes())
+    gl.glBindFramebuffer(36160,multi if samples else 0)
+    gl.glActiveTexture(33991);gl.glViewport(0,0,W,H)
+    assert not gl.glGetError()
+if job and os.getenv('RECAPTURE'):recapture()
 for i,v in enumerate(buffers['views']):
     if len(sys.argv)>3 and str(i) not in sys.argv[3:]:continue
     if os.getenv('BENCH'):

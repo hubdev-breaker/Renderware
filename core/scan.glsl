@@ -4,6 +4,25 @@ uniform highp sampler2DArray captures,finishMap;
 uniform int scan,editCount,liveCount,focusID;
 uniform bool customField,hasPlane;
 vec4 entry(int j,int c){return texelFetch(rig,ivec2(c,j),0);}
+#ifdef RW_HYBRID
+// Rectangles are invisible from the camera, but visible in glossy reflections.
+// Clip at the first opaque probe hit, as in the offline radiance compiler.
+uniform int sourceCount;
+vec3 visibleEmitters(){
+  vec3 ray=P-eye,result=vec3(0.);
+  for(int i=0;i<sourceCount;i++){
+    int j=72+i;
+    vec3 d=entry(j,0).xyz-eye,n=entry(j,1).xyz;
+    float f=dot(ray,n);
+    if(f>=-1.e-6)continue;
+    float t=dot(d,n)/f;
+    if(t<=0.||t>=1.)continue;
+    vec3 offset=t*ray-d,u=entry(j,3).xyz,v=entry(j,4).xyz;
+    if(abs(dot(offset,u))<=dot(u,u)&&abs(dot(offset,v))<=dot(v,v))result+=entry(j,2).rgb;
+  }
+  return result;
+}
+#endif
 float weightAt(int j){
   vec4 loc=entry(j,0);
   vec3 d=P-loc.xyz;

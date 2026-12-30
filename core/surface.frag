@@ -63,7 +63,13 @@ float surfaceGrain(vec3 p,float width,float rough){
 }
 #endif
 // Interpolate the view transform exported by the original Blender scene.
+#ifdef RW_HYBRID
+vec3 visibleEmitters();
+#endif
 vec3 displayColor(vec3 linearRGB){
+#ifdef RW_HYBRID
+  if(captureMode==1)linearRGB+=visibleEmitters();
+#endif
   if(captureMode==1)return sqrt(clamp(linearRGB/16.,0.,1.));
 #ifdef PLANE_Z
   if(reflectionPass==1){
@@ -91,36 +97,29 @@ float updatedRange(vec3 q,float d){
   vec2 pair=rangePair(q);
   return pair.x==pair.y?d:pair.y;
 }
+// Receiver correction atlas. Keep direct and indirect independent for inspection.
+vec4 correction(float layer){
+#ifdef LOCAL_PAGE
+  vec2 coord=clamp(lm,.5/vec2(textureSize(bounceField,0).xy/2),1.-.5/vec2(textureSize(bounceField,0).xy/2))*.5;
+  layer+=2.;
+#else
+  vec2 coord=lm;
+#endif
+  return textureLod(bounceField,vec3(coord,(layer+.5)*.25),0.);
+}
+vec3 differential(vec3 data){
+  vec3 v=(data*255.-128.)/32.;
+  return v*abs(v);
+}
 vec3 relight(vec3 original,vec3 n,int layer){
-  if(!hasPatch&&!hasBounce)return original;
-  vec3 grid=(P-volumeInfo.xyz)/volumeInfo.w;
-  vec3 result=original;
-  if(hasPatch&&!transformed){
-    // Difference of local clearance in the original and edited volumes.
-    // The short cones preserve the baked solution where visibility did not change.
-    vec3 d=grid-patchLo;
-    if(all(greaterThan(d,vec3(0.)))&&all(lessThan(d,patchSize))){
-      vec3 a=normalize(cross(n,abs(n.z)>.92?vec3(0,1,0):vec3(0,0,1))),b=cross(n,a);
-      vec2 visibility=vec2(0.);
-      for(int i=0;i<4;i++){
-        vec3 axis=i<2?a:b;
-        axis*=i%2==0?1.:-1.;
-        vec2 nearV=rangePair(grid+n*1.75+axis*1.3);
-        vec2 farV=rangePair(grid+n*4.2+axis*3.);
-        visibility+=.25*(.6*clamp(nearV/1.25,0.,1.)+.4*clamp(farV/3.4,0.,1.));
-      }
-      float gain=(layer==1?.86:1.25)*(visibility.y-visibility.x);
-      result=original*exp2(gain)+vec3(.018*max(0.,gain));
-    }
+  if(!hasBounce)return original;
+  vec4 indirect=correction(1.);
+  if(layer!=2){
+    float loss=clamp((indirect.a*255.-128.)/127.,0.,1.);
+    original=original*(1.-loss)+differential(correction(0.).rgb);
   }
-  if(hasBounce&&layer!=1){
-    vec3 uvw=(grid+1.5*n)/(vec3(textureSize(bounceField,0))*6.);
-    if(all(greaterThanEqual(uvw,vec3(0.)))&&all(lessThanEqual(uvw,vec3(1.)))){
-      vec3 b=(textureLod(bounceField,uvw,0.).rgb*255.-128.)/90.;
-      result+=b*abs(b);
-    }
-  }
-  return max(result,vec3(0.));
+  if(layer!=1)original+=differential(indirect.rgb);
+  return max(original,vec3(0.));
 }
 #else
 float updatedRange(vec3 q,float d){return d;}
@@ -220,7 +219,7 @@ float openCone(vec3 ray,vec3 normal,float r){
 }
 float schlick(float f,float c){return f+(1.-f)*pow(1.-clamp(c,0.,1.),5.);}
 // R8 header stores (column,row) bytes. Gutters keep bilinear taps in one page.
-float diskVisibility(vec2 coord){
+float bakedDisk(vec2 coord){
 #if CELL == 0
   return textureLod(sunVisibility,coord,0.).r;
 #else
@@ -235,6 +234,13 @@ float diskVisibility(vec2 coord){
   vec2 address=tile*float(CELL+2)+vec2(1.)+local;
   return textureLod(sunVisibility,address/vec2(textureSize(sunVisibility,0)),0.).r;
 #endif
+}
+float diskVisibility(vec2 coord){
+  float v=bakedDisk(coord);
+#ifdef RW_HYBRID
+  if(hasPatch&&hasBounce)v=clamp(v+(correction(0.).a*255.-128.)/127.,0.,1.);
+#endif
+  return v;
 }
 vec3 solar(vec3 N,vec3 V,float NoV,float r,float f0){
   float nl=dot(N,sunL);

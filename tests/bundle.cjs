@@ -3,12 +3,12 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 async function run(name){
  const html=fs.readFileSync('dist/'+name+'.html','utf8'),els={},noop=()=>{};
- let hybrid=0,frames=[],pick=0,draws=0,transformed=0,method=0;
+ let hybrid=0,correction=0,frames=[],pick=0,draws=0,transformed=0,method=0;
  const gl=new Proxy({getError:()=>0,NO_ERROR:0,checkFramebufferStatus:()=>1,FRAMEBUFFER_COMPLETE:1,
    shaderSource:(_,source)=>{if(source.includes('#define RW_HYBRID'))hybrid++},
    createTexture:()=>({}),createProgram:()=>({}),getParameter:()=>8192,getShaderParameter:()=>true,
    getProgramParameter:()=>true,getUniformLocation:(_,key)=>key,createVertexArray:()=>({}),
-   uniform1i:(k,v)=>{if(k==='scan')method=v;if(k==='transformed'&&v)transformed++},
+   uniform1i:(k,v)=>{if(k==='scan')method=v;if(k==='hasBounce')correction=v;if(k==='transformed'&&v)transformed++},
    drawElements:()=>draws++,readPixels:(x,y,w,h,t,f,id)=>{pick++;assert(x===0&&y===0&&w===1&&h===1);id.set(method===8?[0,128,3,255]:[1,0,name==='Casa'?3:2,255])}},
  {get:(t,k)=>t[k]??(k.toUpperCase&&k.toUpperCase()===k?1:noop)});
  const make=()=>({hidden:false,lastChild:{},style:{setProperty:noop},classList:{remove:noop,toggle:noop,contains:()=>false},children:[],
@@ -46,7 +46,10 @@ async function run(name){
  await el('ch7').onclick();next();assert.equal(method,7);
  await el('ch0').onclick();next();
  const idle=draws;next();next();assert.equal(draws,idle);assert.equal(pick,0);assert.equal(hybrid,0);
- el('axis0').value='2';el('axis0').onchange();next();assert(transformed>0);assert(hybrid>0);
+ el('axis0').value='2';el('axis0').onchange();next();assert(transformed>0);assert(hybrid>0);assert(correction);
+ el('giPre').onclick();next();assert.equal(el('giPre')['aria-pressed'],'true');
+ const baseline=transformed;el('giNew').onclick();next();
+ assert.equal(el('giNew')['aria-pressed'],'true');assert(transformed>baseline);
  await el('probesTab').onclick();choose(1);for(let i=0;i<145;i++)next();
  assert(pick<3);assert(el('share').textContent.includes('50,0'),el('share').textContent);
  await el('lightsTab').onclick();choose(0);next();assert.equal(el('vList').value,0);

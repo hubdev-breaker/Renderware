@@ -41,7 +41,7 @@ async function main(){
       gl.linkProgram(prog);
       if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
       const locations={};
-      for(const key of ['eye','R','U','F','scale','shift','diffuseOnly','light','grain','viewLut','environmentMap','sunVisibility','distances','component','localMap','reflectionPass','viewport','planarMap','scan','liveCount','editCount','rig','captures','finishMap','customField','useCaptures','hasPlane','focusID','captureMode','curve','patchField','bounceField','hasPatch','hasBounce','patchLo','patchSize','volumeInfo','transformed','pivot','center','model','normalMatrix'])
+      for(const key of ['eye','R','U','F','scale','shift','diffuseOnly','light','grain','viewLut','environmentMap','sunVisibility','distances','component','localMap','reflectionPass','viewport','planarMap','scan','sourceCount','liveCount','editCount','rig','captures','finishMap','customField','useCaptures','hasPlane','focusID','captureMode','curve','patchField','bounceField','hasPatch','hasBounce','patchLo','patchSize','volumeInfo','transformed','pivot','center','model','normalMatrix'])
         locations[key]=gl.getUniformLocation(prog,key);
       const item={prog,locations};programs.set(id,item);return item
     }catch(e){gl.deleteProgram(prog);throw e}
@@ -241,7 +241,7 @@ async function main(){
     el("views").value=key;p={x,y,z,a,b};lens=optics;walk=0;free=false;auto(null);projection()
   }
   function reset(){place(0)}
-  document.title=assets.title+' · Renderware 3.18';
+  document.title=assets.title+' · Renderware 3.19';
   assets.views.forEach((v,i)=>el('views').add(new Option(v.label,i)));
   el('views').onchange=e=>{place(+e.target.value);e.target.blur()};
   el('views').hidden=assets.views.length<2;
@@ -442,6 +442,7 @@ async function main(){
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       for(const [offset,count,bx,by,bz,radius,gate,base] of assets.draws){
         const edit=visor.transforms.get(drawIndex++);
+        if(edit?.hidden)continue;
         const x=edit?edit.p[0]:bx,y=edit?edit.p[1]:by,z=edit?edit.p[2]:bz,r=edit?edit.radius:radius;
         if(!visor.transforms.size&&!face&&pass!==1&&Array.isArray(gate)&&p.y<gate[1]&&(p.x-gate[0])*gate[2]<gate[3]*(gate[1]-p.y))continue;
         const dx=x-p.x,dy=y-p.y,dz=flip*(z-zEye),along=s*dx+c*dy;
@@ -535,6 +536,7 @@ async function main(){
     measure(){readPoint=true},
     profile(){return mode}
   });
+  visor.example(location.search);
   el('status').hidden=true;
   frame(last);
   const hint=el('hint');

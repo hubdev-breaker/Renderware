@@ -36,6 +36,10 @@ with tempfile.TemporaryDirectory() as work:
         return build('partial.html','--rig',str(wd/'rig.json'),'--selective')
     c=selective()
     assert c['mesh']==b['mesh'] and c['map']!=a['map']
+    rig['objects']=[dict(edit,hidden=True)]
+    hidden=selective()
+    assert len(hidden['catalog'])==len(a['catalog'])-1
+    assert all(o['label']!=obj['label'] for o in hidden['catalog'])
     rig['objects']=[]
     import math,base64,io
     from PIL import Image

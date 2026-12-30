@@ -57,6 +57,7 @@ function transportSolver(config){
     for(const [id,ids] of points.entries()){
       const e=moved.get(id);
       if(!e){for(const i of ids)grid[i]=1;continue}
+      if(e.hidden)continue;
       const {matrix:m,p,pivot}=e;
       const sx=Math.min(3,Math.ceil(Math.max(1,...[0,3,6].map(j=>Math.hypot(m[j],m[j+1],m[j+2])))-1e-6));
       for(const i of ids){
@@ -85,58 +86,320 @@ function transportSolver(config){
     for(let i=0;i<next.length;i++){patch[2*i]=prev[i];patch[2*i+1]=next[i]}
     return {grid,patch,lo,size:hi.map((v,i)=>v-lo[i])}
   }
-  // Deterministic cosine-weighted first hits. Deposit a signed diffuse bounce
-  // on the illuminated side of each receiver. Short visibility rays stop leaks.
-  function bounce(grid,lights){
-    const stride=6,size=dim.map(d=>Math.ceil(d/stride)),[w,h,d]=size,buffer=new Float32Array(w*h*d*3);
-    const inside=(x,y,z)=>x>=0&&x<X&&y>=0&&y<Y&&z>=0&&z<Z;
-    const solid=(x,y,z,g)=>g[(Math.floor(z)*Y+Math.floor(y))*X+Math.floor(x)];
-    const count=48;
-    for(const {q,sign} of lights){
-      const g=sign<0?base:grid;
-      const u=Math.hypot(...q.u),v=Math.hypot(...q.v);
-      const p=q.p.map((x,j)=>(x-origin[j])/cell);
-      const gain=sign*4*u*v*q.gain*.40/count;
-      for(let k=0;k<count;k++){
-        const t=(k+.5)/count,b=k*2.39996323;
-        const [dx,dy,dz]=q.normal.map((a,j)=>a*Math.sqrt(1-t)+Math.sqrt(t)*(q.u[j]*Math.cos(b)/u+q.v[j]*Math.sin(b)/v));
-        for(let s=1.5;s<14/cell;s+=.75){
-          const x=p[0]+dx*s,y=p[1]+dy*s,z=p[2]+dz*s;
-          if(!inside(x,y,z))break;
-          if(!solid(x,y,z,g))continue;
-          const a=x-dx*1.6,l=y-dy*1.6,c=z-dz*1.6;
-          for(let iz=Math.max(0,Math.floor(c/stride)-5);iz<Math.min(d,c/stride+5);iz++)
-          for(let iy=Math.max(0,Math.floor(l/stride)-5);iy<Math.min(h,l/stride+5);iy++)
-          for(let ix=Math.max(0,Math.floor(a/stride)-5);ix<Math.min(w,a/stride+5);ix++){
-            const A=(ix+.5)*stride-a,B=(iy+.5)*stride-l,C=(iz+.5)*stride-c;
-            const len=Math.hypot(A,B,C),cos=-(dx*A+dy*B+dz*C)/Math.max(1,len);
-            if(cos<=0||len>=5*stride)continue;
-            let blocked=false;
-            for(let r=1;r<len-1;r++){
-              if(solid(a+r*A/len,l+r*B/len,c+r*C/len,g)){blocked=true;break}
-            }
-            if(blocked)continue;
-            const weight=gain*cos*(1-len/(5*stride))**2/(Math.PI*(.12+(len*cell)**2));
-            const j=((iz*h+iy)*w+ix)*3;
-            for(let m=0;m<3;m++)buffer[j+m]+=weight*q.radiance[m]
-          }
-          break
+  // Receiver charts use the same UVs as the full-resolution Cycles bake.
+  // The worker retains one static visibility graph across emitter edits.
+  const {surfaces,area=[],sun}=config,side=surfaces.side;
+  const page=side*side,total=page+(surfaces.aux?page/4:0);
+  const owner=new Int32Array(total).fill(-1),rest=new Float32Array(total*6);
+  const rho=new Float32Array(total*3),baked=new Float32Array(total*3);
+  function unpack(s,start,length){
+    if(!s)return;
+    const data=atob(s),byte=i=>data.charCodeAt(i),word=i=>byte(i)+256*byte(i+1);
+    const n=(data.length-2*length)/14;
+    let j=0;
+    for(let t=0;t<length;t++){
+      const id=word(t*2)-1;
+      if(id<0)continue;
+      const i=start+t;owner[i]=id;
+      const a=2*length+6*n+2*j;
+      let u=byte(a)/127.5-1,v=byte(a+1)/127.5-1,w=1-Math.abs(u)-Math.abs(v);
+      if(w<0){const b=u;u=Math.sign(u)*(1-Math.abs(v));v=Math.sign(v)*(1-Math.abs(b))}
+      const l=1/Math.hypot(u,v,w);
+      rest[6*i+3]=u*l;rest[6*i+4]=v*l;rest[6*i+5]=w*l;
+      for(let k=0;k<3;k++){
+        rest[i*6+k]=word(length*2+j*6+k*2)*dim[k]/65535;
+        rho[i*3+k]=(byte(length*2+n*8+j*3+k)/255)**2;
+        baked[i*3+k]=(2**(byte(length*2+n*11+j*3+k)/25.5)-1)/32
+      }
+      j++
+    }
+    if(j!==n)throw Error('Invalid surface cache')
+  }
+  unpack(surfaces.main,0,page);unpack(surfaces.aux,page,page/4);
+  const stride=4,W=Math.ceil(X/stride),H=Math.ceil(Y/stride),D=Math.ceil(Z/stride);
+  const samples=32;
+  // Voxels are sampled in world-space cells. Return the first occluder,
+  // never a receiver on the far side of an intervening wall.
+  function trace(g,x,y,z,u,v,w,end){
+    for(let s=.6;s<end;s+=.82){
+      const a=x+u*s,b=y+v*s,c=z+w*s;
+      if(a<0||b<0||c<0||a>=X||b>=Y||c>=Z)break;
+      if(g[((c|0)*Y+(b|0))*X+(a|0)])return (((c/stride)|0)*H+((b/stride)|0))*W+((a/stride)|0)
+    }
+    return -1
+  }
+  function graph(grid,edits){
+    const pos=edits.length?rest.slice():rest,changes=new Map(edits);
+    const head=new Int32Array(W*H*D).fill(-1),ids=new Int32Array(total).fill(-1),patches=[];
+    // Aggregate samples by cell, surface orientation and drawable.
+    for(let i=0;i<total;i++){
+      const id=owner[i];if(id<0)continue;
+      const q=changes.get(id),j=i*6;
+      if(q){
+        if(q.hidden)continue;
+        const m=q.matrix,n=q.normal||m;
+        const x=rest[j]*cell+origin[0]-q.pivot[0],y=rest[j+1]*cell+origin[1]-q.pivot[1],z=rest[j+2]*cell+origin[2]-q.pivot[2];
+        for(let k=0;k<3;k++){
+          pos[j+k]=(q.p[k]-origin[k]+m[k]*x+m[k+3]*y+m[k+6]*z)/cell;
+          pos[j+k+3]=n[k]*rest[j+3]+n[k+3]*rest[j+4]+n[k+6]*rest[j+5]
+        }
+        const scale=1/Math.hypot(pos[j+3],pos[j+4],pos[j+5]);
+        for(let k=3;k<6;k++)pos[j+k]*=scale
+      }
+      const x=pos[j],y=pos[j+1],z=pos[j+2];
+      const a=pos[j+3],b=pos[j+4],c=pos[j+5];
+      const key=(((z/stride)|0)*H+((y/stride)|0))*W+((x/stride)|0);
+      if(x<0||y<0||z<0||x>=X||y>=Y||z>=Z)continue;
+      let p=head[key];
+      while(p>=0){
+        const h=patches[p];
+        if(h.id===id&&a*h.a+b*h.b+c*h.c>.80)break;
+        p=h.next
+      }
+      if(p<0){
+        p=patches.length;
+        patches.push({id,a,b,c,next:head[key],x:0,y:0,z:0,u:0,v:0,w:0,count:0});head[key]=p
+      }
+      ids[i]=p;
+      const h=patches[p];h.count++;h.x+=x;h.y+=y;h.z+=z;h.u+=a;h.v+=b;h.w+=c
+    }
+    const L=patches.length,links=new Int32Array(L*samples).fill(-1);
+    for(let i=0;i<L;i++){
+      const h=patches[i],len=Math.hypot(h.u,h.v,h.w);
+      const a=h.u/=len,b=h.v/=len,c=h.w/=len;
+      h.x/=h.count;h.y/=h.count;h.z/=h.count;
+      const m=Math.hypot(a,b),tx=m>.0001?-b/m:1,ty=m>.0001?a/m:0;
+      for(let t=0;t<samples;t++){
+        const f=(t+.5)/samples,s=Math.sqrt(f),angle=2.39996322973*t;
+        const U=s*Math.cos(angle),V=s*Math.sin(angle),N=Math.sqrt(1-f);
+        const dx=tx*U-ty*c*V+a*N,dy=ty*U+tx*c*V+b*N,dz=(a*ty-b*tx)*V+c*N;
+        const hit=trace(grid,h.x+1.55*a,h.y+1.55*b,h.z+1.55*c,dx,dy,dz,Math.max(X,Y,Z)*1.75);
+        if(hit<0)continue;
+        let best=.025;
+        for(let j=head[hit];j>=0;j=patches[j].next){
+          const p=patches[j],v=-(p.u*dx+p.v*dy+p.w*dz);
+          if(j!==i&&v>best){links[i*samples+t]=j;best=v}
         }
       }
     }
-    const rgb=new Uint8Array(buffer.length);
-    for(let i=0;i<rgb.length;i++)rgb[i]=Math.max(0,Math.min(255,128+Math.round(90*Math.sign(buffer[i])*Math.sqrt(Math.abs(buffer[i])))));
-    return {rgb,shape:size}
+    // Reconstruct a continuous solution on each surface. A nearby patch on the
+    // other side of a wall or on another draw must never enter the stencil.
+    const neighbors=new Int32Array(total*8).fill(-1),weights=new Float32Array(total*8);
+    for(let i=0;i<total;i++){
+      const id=ids[i];if(id<0)continue;
+      const j=6*i,x=pos[j],y=pos[j+1],z=pos[j+2],a=pos[j+3],b=pos[j+4],c=pos[j+5];
+      const X=x/stride-.5,Y=y/stride-.5,Z=z/stride-.5;
+      let sum=0;
+      for(let k=0;k<8;k++){
+        const u=Math.floor(X)+(k&1),v=Math.floor(Y)+((k>>1)&1),w=Math.floor(Z)+(k>>2);
+        if(u<0||u>=W||v<0||v>=H||w<0||w>=D)continue;
+        const weight=(1-Math.abs(u-X))*(1-Math.abs(v-Y))*(1-Math.abs(w-Z));
+        let best=0;
+        for(let l=head[(w*H+v)*W+u];l>=0;l=patches[l].next){
+          const h=patches[l];
+          if(h.id!==owner[i])continue;
+          const cosine=a*h.u+b*h.v+c*h.w;
+          if(cosine<.68)continue;
+          const d=(x-h.x)*a+(y-h.y)*b+(z-h.z)*c;
+          const score=cosine**4/(1+d*d);
+          if(score>best){neighbors[i*8+k]=l;best=score}
+        }
+        weights[i*8+k]=best*weight;sum+=best*weight
+      }
+      if(sum<1e-7){neighbors[i*8]=id;weights[i*8]=sum=1}
+      for(let k=0;k<8;k++)weights[i*8+k]/=sum
+    }
+    return {ids,patches,links,grid,pos,neighbors,weights}
   }
-  let previous='',region;
-  return ({edits,lights})=>{
+  function interpolate(G,values){
+    const {neighbors,weights}=G,out=new Float32Array(3*total);
+    for(let i=0;i<total;i++){
+      let r=0,g=0,b=0;
+      for(let j=i*8;j<i*8+8;j++){
+        const p=neighbors[j]*3;
+        if(p<0)continue;
+        const f=weights[j];
+        r+=f*values[p];g+=f*values[p+1];b+=f*values[p+2]
+      }
+      out[i*3]=r;out[i*3+1]=g;out[i*3+2]=b
+    }
+    return out
+  }
+  // Integrate each rectangular light with stratified samples in emitter space.
+  // Equal colour/power changes use the same visibility paths on both sides.
+  function direct(G,rows,N=rows.length>4?2:4){
+    const {grid,patches}=G,out=new Float32Array(3*patches.length);
+    for(const {q,sign} of rows){
+      const u=q.u,v=q.v,n=q.normal;
+      const flux=(q.gain??1)*sign*4*Math.hypot(...u)*Math.hypot(...v)/Math.PI;
+      if(!flux)continue;
+      const px=(q.p[0]-origin[0])/cell,py=(q.p[1]-origin[1])/cell,pz=(q.p[2]-origin[2])/cell;
+      const points=[];
+      for(let j=0;j<N;j++)for(let k=0;k<N;k++){
+        const h=((j+.5)*2/N-1)/cell,l=((k+.5)*2/N-1)/cell;
+        points.push([px+u[0]*h+v[0]*l,py+u[1]*h+v[1]*l,pz+u[2]*h+v[2]*l])
+      }
+      const factor=flux/(N*N*cell*cell);
+      for(let i=0;i<patches.length;i++){
+        const p=patches[i],x=p.x,y=p.y,z=p.z,a=p.u,b=p.v,c=p.w;
+        const facing=(x-px)*n[0]+(y-py)*n[1]+(z-pz)*n[2];
+        if(facing<=0)continue;
+        let form=0;
+        for(let j=0;j<points.length;j++){
+          const t=points[j],dx=t[0]-x,dy=t[1]-y,dz=t[2]-z;
+          const receiver=dx*a+dy*b+dz*c;
+          if(receiver<=0)continue;
+          const d2=dx*dx+dy*dy+dz*dz,d=Math.sqrt(d2);
+          if(trace(grid,x+1.45*a,y+1.45*b,z+1.45*c,dx/d,dy/d,dz/d,d-1.5)>=0)continue;
+          form+=receiver*facing/(d2*(d2+Math.abs(factor)*.35))
+        }
+        const energy=Math.min(Math.abs(factor)*form,q.gain??1)*sign;
+        for(let k=0;k<3;k++)out[3*i+k]+=energy*q.radiance[k]
+      }
+    }
+    return interpolate(G,out)
+  }
+  // T maps irradiance to the next diffuse bounce. Cosine sampling contributes
+  // 1/N per first hit. Missing rays escape and never redistribute their energy.
+  function gather(G,input){
+    const {patches,links,ids}=G,exit=new Float32Array(3*patches.length);
+    for(let i=0;i<total;i++){
+      const p=ids[i];if(p<0)continue;
+      for(let k=0;k<3;k++)exit[3*p+k]+=rho[3*i+k]*input[3*i+k]
+    }
+    for(let j=0;j<patches.length;j++){
+      const scale=1/(samples*patches[j].count);
+      for(let k=0;k<3;k++)exit[3*j+k]*=scale
+    }
+    const E=new Float32Array(exit.length);
+    for(let j=0;j<links.length;j++){
+      const p=links[j];if(p<0)continue;
+      const t=(j/samples)|0;
+      for(let k=0;k<3;k++)E[3*t+k]+=exit[3*p+k]
+    }
+    return interpolate(G,E)
+  }
+  let original,staticDirect,staticGI,geometry,previous='',region;
+  function solve(edits,lights){
+    if(!original)original=graph(base,[]);
     const key=JSON.stringify(edits);
-    if(key!==previous){region=move(edits);previous=key}
-    const {grid,patch,lo,size}=region;
+    if(key!==previous){
+      region=move(edits);
+      geometry=edits.length?graph(region.grid,edits):original;previous=key
+    }
+    const {grid,patch,lo,size}=region,{ids,pos}=geometry;
     const result={patch:patch?.slice(),lo,size};
-    if(lights.length)Object.assign(result,bounce(grid,lights));
-    return result
+    if(!edits.length&&!lights.length)return result;
+    const old=original.ids;
+    const attenuation=new Float32Array(total);
+    const D=new Float32Array(total*3),I=new Float32Array(total*3),visibility=new Float32Array(total);
+    let current,baseLights;
+    if(edits.length){
+      baseLights=area.map(q=>({q,sign:1}));
+      if(!staticDirect)staticDirect=direct(original,baseLights);
+      if(!staticGI)staticGI=gather(original,baked);
+      current=geometry.originalLight??=direct(geometry,baseLights)
+    }
+    // Linear in emitted radiance. Coalesce power and colour edits, cache
+    // responses at unchanged poses, and use exactly the same quadrature when
+    // both a mesh and the light move.
+    const delta=new Float32Array(total*3);
+    const groups=new Map();
+    for(const {q,sign} of lights){
+      const key=JSON.stringify([q.p,q.u,q.v,q.normal]);
+      if(!groups.has(key))groups.set(key,{q,power:[0,0,0]});
+      const {power}=groups.get(key);
+      for(let k=0;k<3;k++)power[k]+=sign*(q.gain??1)*q.radiance[k]
+    }
+    const cache=geometry.responses??=new Map();
+    for(const [key,{q,power}] of groups){
+      if(!power.some(x=>x))continue;
+      if(!cache.has(key)){
+        const unit={...q,gain:1,radiance:[1,1,1]};
+        const weights=direct(geometry,[{q:unit,sign:1}],edits.length&&area.length>4?2:4);
+        if(cache.size===4)cache.delete(cache.keys().next().value);
+        cache.set(key,weights.filter((_,i)=>i%3===0))
+      }
+      const f=cache.get(key);
+      for(let i=0;i<total;i++)for(let k=0;k<3;k++)delta[3*i+k]+=f[i]*power[k]
+    }
+    const solar=edits.length&&sun&&sun.energy.some(x=>x>0);
+    function disk(g,p,j){
+      const [a,b,c]=sun.L,x=p[j+3],y=p[j+4],z=p[j+5];
+      return trace(g,p[j]+1.5*x,p[j+1]+1.5*y,p[j+2]+1.5*z,a,b,c,Math.max(X,Y,Z)*1.75)<0?1:0
+    }
+    for(let i=0;i<total;i++){
+      const b=ids[i],a=old[i];if(b<0||a<0)continue;
+      let sunDiff=0;
+      if(solar){
+        const j=i*6,[x,y,z]=sun.L;
+        const before=rest[j+3]*x+rest[j+4]*y+rest[j+5]*z,after=pos[j+3]*x+pos[j+4]*y+pos[j+5]*z;
+        if(before>0||after>0){
+          const v=disk(base,rest,j),w=disk(grid,pos,j);
+          visibility[i]=w-v;sunDiff=(w*Math.max(0,after)-v*Math.max(0,before))/Math.PI;
+          if(sunDiff<0){
+            const e=-sunDiff*sun.energy[1],diffuse=staticGI[3*i+1]+staticDirect[3*i+1];
+            attenuation[i]=e/Math.max(.0001,baked[3*i+1],e+diffuse)
+          }
+        }
+      }
+      for(let k=0;k<3;k++)D[3*i+k]=delta[3*i+k]+(current?current[3*i+k]-staticDirect[3*i+k]:0)+(solar?sunDiff*sun.energy[k]:0)
+    }
+    // ΔI = (Tnew − Told) E_bake + Tnew (ΔD + ΔI).
+    // Re-evaluate occluded paths even when the set of emitters is unchanged.
+    const work=D.slice();
+    // Visibility removal multiplies the original texel, so a filtered shadow
+    // cannot subtract sunlight on the dark side of an existing penumbra.
+    for(let i=0;i<total;i++)if(attenuation[i]){
+      for(let k=0;k<3;k++){
+        const j=3*i+k;
+        D[j]=delta[j]+current[j]-staticDirect[j];
+        work[j]=D[j]-baked[j]*attenuation[i]
+      }
+    }
+    if(edits.length){
+      const now=gather(geometry,baked);
+      for(let i=0;i<total;i++)if(ids[i]>=0&&old[i]>=0)for(let k=0;k<3;k++){
+        const v=now[3*i+k]-staticGI[3*i+k];I[3*i+k]=v;work[3*i+k]+=v
+      }
+    }
+    for(let bounce=0;bounce<3;bounce++){
+      const step=gather(geometry,work);
+      for(let i=0;i<total;i++)if(ids[i]>=0)for(let k=0;k<3;k++){
+        const x=step[3*i+k];I[3*i+k]+=x;work[3*i+k]=x
+      }
+    }
+    const pixels=new Uint8Array(4*4*page).fill(128);
+    function encode(x){return Math.max(0,Math.min(255,128+Math.round(32*Math.sign(x)*Math.sqrt(Math.abs(x)))))}
+    function write(start,width,layer){
+      const end=start+width*width;
+      for(let i=start;i<end;i++){
+        const x=(i-start)%width,y=((i-start)/width)|0,j=4*(layer*page+y*side+x);
+        const sums=[0,0,0,0,0,0,0,0];let count=0;
+        for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){
+          const t=i+b*width+a;
+          if(x+a<0||x+a>=width||t<start||t>=end||ids[t]<0)continue;
+          let w=a||b?1:3;
+          if(ids[i]>=0&&i!==t){
+            if(owner[t]!==owner[i])continue;
+            const r=6*i,s=6*t,dist=(pos[r]-pos[s])**2+(pos[r+1]-pos[s+1])**2+(pos[r+2]-pos[s+2])**2;
+            w*=Math.max(0,pos[r+3]*pos[s+3]+pos[r+4]*pos[s+4]+pos[r+5]*pos[s+5])/(1+dist*.06)
+          }
+          for(let k=0;k<3;k++){sums[k]+=D[3*t+k]*w;sums[3+k]+=I[3*t+k]*w}
+          sums[6]+=visibility[t]*w;sums[7]+=attenuation[t]*w;count+=w
+        }
+        if(!count)continue;
+        for(let k=0;k<3;k++){
+          pixels[j+k]=encode(sums[k]/count);pixels[j+4*page+k]=encode(sums[3+k]/count)
+        }
+        pixels[j+3]=128+Math.round(127*sums[6]/count);
+        pixels[j+4*page+3]=128+Math.round(127*sums[7]/count)
+      }
+    }
+    write(0,side,0);if(surfaces.aux)write(page,side/2,2);
+    return {...result,rgb:pixels,shape:[side,side,4]}
   }
+  return ({edits,lights})=>solve(edits,lights)
 }
 function startTransport(){
   let solve;
@@ -189,7 +452,7 @@ function createTransport(gl,config,notify){
           try{
             patch=replace(patch,12,r.size,r.patch,gl.RG8,gl.RG);
             if(patch)patch.lo=r.lo;
-            bounce=replace(bounce,13,r.shape,r.rgb,gl.RGB8,gl.RGB)
+            bounce=replace(bounce,13,r.shape,r.rgb,gl.RGBA8,gl.RGBA)
           }catch{return fail()}
           notify()
         };
@@ -206,5 +469,5 @@ function createTransport(gl,config,notify){
     if(patch||bounce)gl.uniform4f(u.volumeInfo,...config.origin,config.cell)
   }
   return {bind,schedule,active:()=>!!(patch||bounce),pending:()=>busy,status:()=>failed?'Prévia parcial · cálculo local indisponível':busy?'A atualizar a iluminação local…':
-    [patch?'Oclusão '+patch.size.join('×'):'',bounce?'1 ressalto estimado':''].filter(Boolean).join(' · ')}
+    [patch?'Oclusão '+patch.size.join('×'):'',bounce?'3 ressaltos difusos':''].filter(Boolean).join(' · ')}
 }

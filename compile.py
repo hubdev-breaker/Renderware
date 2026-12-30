@@ -1,4 +1,4 @@
-"""Renderware 3.18. One fresh workspace per invocation. Publish only a successful build."""
+"""Renderware 3.19. One fresh workspace per invocation. Publish only a successful build."""
 from pathlib import Path
 import argparse, subprocess, tempfile, json, shutil, sys, os, hashlib
 

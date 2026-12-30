@@ -26,6 +26,7 @@ def read(path,title):
     seen=set()
     for q in objects:
         name=q['name']
+        if type(q.get('hidden',False))!=bool:raise ValueError('Invalid visibility')
         if not isinstance(name,str) or not name or name in seen:raise ValueError('Invalid object name')
         seen.add(name)
         for key in ['p','pivot','rotation','scale']:
@@ -61,6 +62,10 @@ def transform_meshes(scene,rig):
         coords=(vertices[loops]@np.array(world)[:3,:3].T+np.array(world)[:3,3]).astype('f')
         mid=Vector((coords.min(0)+coords.max(0))*.5)
         if (pivot-mid).length>.002:raise ValueError('Mesh pivot changed for '+o.name)
+        if q.get('hidden'):
+            o.hide_render=True
+            bpy.data.meshes.remove(m)
+            continue
         rot=Euler(tuple(map(math.radians,q['rotation'])),'XYZ').to_matrix().to_4x4()
         delta=Matrix.Translation(Vector(q['p']))@rot@Matrix.Diagonal((*q['scale'],1))@Matrix.Translation(-pivot)
         m.transform(world.inverted()@delta@world)

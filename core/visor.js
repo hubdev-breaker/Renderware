@@ -23,7 +23,7 @@ function createVisor(api){
   function rebuild(i){
     const q=state.assets[i];
     if(json(q)===json(init.assets[i]))transforms.delete(i);
-    else transforms.set(i,math.object(q,assets.draws[i][5]))
+    else transforms.set(i,{...math.object(q,assets.draws[i][5]),hidden:!!q.hidden})
   }
   function invalidateScene(){revision++;invalidate()}
   let edits=0,custom=false,grab=null,down=null,active=null,sliding=null;
@@ -39,8 +39,8 @@ function createVisor(api){
   gl.texSubImage3D(array,0,0,0,0,256,256,4,gl.RGBA,gl.UNSIGNED_BYTE,binary(assets.surfaceData));
   gl.generateMipmap(array);delete assets.surfaceData;
   texture(9,tex);
-  const data=new Float32Array(72*20);
-  gl.texStorage2D(tex,1,gl.RGBA32F,5,72);
+  const data=new Float32Array(96*20);
+  gl.texStorage2D(tex,1,gl.RGBA32F,5,96);
   for(const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(tex,key,gl.NEAREST);
   // A complete placeholder keeps samplers valid without reserving 144 faces up front.
   let placeholder=texture(10,array);
@@ -62,11 +62,24 @@ function createVisor(api){
   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE||gl.getError()!==gl.NO_ERROR)throw Error('Erro na inicialização do visor.');
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   let pendingUpload=false;
-  const transport=createTransport(gl,assets.occluders,()=>{report();invalidateScene()});
+  let useGI=true,stale=false;
+  const transport=createTransport(gl,{...assets.occluders,area:initial.area,sun:initial.sun},()=>{report();invalidateScene()});
   let deltas=[];
   function solve(){
-    transport.schedule(Array.from(transforms,([i,t])=>[i,{p:t.p,matrix:t.matrix,pivot:init.assets[i].p}]),deltas)
+    stale=!useGI;
+    if(useGI)transport.schedule(Array.from(transforms,([i,t])=>[i,{p:t.p,matrix:t.matrix,normal:t.normal,hidden:t.hidden,pivot:init.assets[i].p}]),deltas)
   }
+  function running(){return useGI&&transport.pending()}
+  function applied(){return useGI&&!stale&&!grab&&!sliding&&!transport.pending()&&transport.active()}
+  function selectGI(flag){
+    if(flag===useGI||changing||grab||sliding)return;
+    useGI=flag;
+    press('giPre',!flag);press('giNew',flag);
+    if(useGI&&stale)solve();
+    clearCaptures();upload();report();invalidateScene()
+  }
+  el('giPre').onclick=()=>selectGI(false);
+  el('giNew').onclick=()=>selectGI(true);
   function upload(){
     pendingUpload=false;
     edits=0;data.fill(0);deltas=[];
@@ -80,23 +93,24 @@ function createVisor(api){
       if(json(current)!==json(q)){put(q,-1);if(current)put(current,1)}
     }
     for(const q of state.lights)if(q.source<0)put(q,1);
+    state.lights.forEach((q,i)=>data.set([...q.p,0,...unit(q.normal),0,...mul(q.radiance,q.gain),0,...q.u,0,...q.v,0],20*(72+i)));
     state.probes.forEach((q,i)=>data.set([...q.p,q.radius,...q.lo,q.source,...q.hi,captured.has(i)?i:-1],20*i));
     custom=initial.customCount!=null||json(state.probes)!==json(init.probes);
-    setUnit(9);gl.texSubImage2D(tex,0,0,0,5,72,gl.RGBA,gl.FLOAT,data);invalidateScene()
+    setUnit(9);gl.texSubImage2D(tex,0,0,0,5,96,gl.RGBA,gl.FLOAT,data);invalidateScene()
   }
   function bind(u,capture,measuring){
-    transport.bind(u);
+    transport.bind(u);gl.uniform1i(u.sourceCount,state.lights.length);
     gl.uniform1i(u.scan,capture?-1:measuring?8:pass);
     gl.uniform1i(u.captureMode,Number(!!capture));gl.uniform1f(u.curve,initial.curve||1);
     gl.uniform1i(u.rig,9);gl.uniform1i(u.captures,10);gl.uniform1i(u.finishMap,8);
     gl.uniform1i(u.focusID,tab==='probes'?index:-1);
-    gl.uniform1i(u.liveCount,state.probes.length);gl.uniform1i(u.editCount,edits);
+    gl.uniform1i(u.liveCount,state.probes.length);gl.uniform1i(u.editCount,applied()?0:edits);
     gl.uniform1i(u.customField,Number(custom));gl.uniform1i(u.useCaptures,Number(captured.size>0))
   }
   function report(){
-    if(transport.pending())signal(transport.status());
+    if(running())signal(transport.status());
     else if(active||queue.size)signal((pass===4||pass===5?'Recaptura ao voltar à cena':'Recaptura em curso')+'  ·  '+(queue.size+Number(!!active)));
-    else if(transforms.size||edits)signal((transport.status()||'Prévia direta')+' · exporta para o bake final');
+    else if(transforms.size||edits)signal((useGI?(transport.status()||'Prévia direta'):'Pré-híbrida · GI fixa')+' · exporta para o bake final');
     else if(tab==='probes')signal(custom?'Campo editável  ·  '+captured.size+' capturas locais':'Grelha · '+api.profile()+' · editar ativa o campo por raio');
     else signal(assets.title+'   /   '+state.lights.length+' luzes   ·   '+state.probes.length+' sondas')
   }
@@ -117,7 +131,7 @@ function createVisor(api){
     if(edits)affected(deltas.map(({q})=>q.p))
   }
   function next(){
-    if(changing||grab||down!==null||sliding||transport.pending())return null;
+    if(changing||grab||down!==null||sliding||running())return null;
     if(!active){
       const i=queue.values().next().value;
       if(i===undefined)return null;
@@ -166,7 +180,10 @@ function createVisor(api){
     if(!file)return;
     try{
       if(file.size>131072+assets.catalog.length*640)throw Error();
-      const r=JSON.parse(await file.text());
+      importRig(JSON.parse(await file.text()))
+    }catch{signal('Ficheiro inválido ou de outra cena.')}
+  };
+  function importRig(r){
       if(![1,2].includes(r.version)||r.scene!==assets.title)throw Error();
       const vector=a=>Array.isArray(a)&&a.length===3&&a.every(x=>Number.isFinite(x)&&Math.abs(x)<1e5);
       for(const [key,fields] of [['lights',['p','u','v','normal','radiance']],['probes',['p','lo','hi']]]){
@@ -186,16 +203,37 @@ function createVisor(api){
       const items=JSON.parse(json(init.assets)),used=new Set();
       if(r.version===2){
         if(!Array.isArray(r.objects)||r.objects.length>items.length)throw Error();
-        for(const {name,p,pivot,rotation,scale} of r.objects){
+        for(const {name,p,pivot,rotation,scale,hidden=false} of r.objects){
           const i=assets.catalog.findIndex(a=>a.label===name);
           if(i<0||used.has(i)||![p,pivot,rotation,scale].every(vector)||norm(sub(pivot,items[i].p))>.002||
              scale.some(x=>x<.01||x>100))throw Error();
-          used.add(i);items[i]={p,rotation,scale}
+          if(typeof hidden!=='boolean')throw Error();
+          used.add(i);items[i]={p,rotation,scale,...(hidden?{hidden:true}:{})}
         }
       }
       remember();restore(json({assets:items,lights:r.lights,probes:r.probes}))
-    }catch{signal('Ficheiro inválido ou de outra cena.')}
-  };
+  }
+  // The comparison sheet links one edit and a camera, with no server or
+  // cross-page storage. Validate through the same importer used for files.
+  function example(search){
+    if(!search)return;
+    try{
+      const url=new URLSearchParams(search),v=Number(url.get('view'));
+      if(!Number.isInteger(v)||!assets.views[v])return;
+      const data=url.get('edit');
+      if(data){
+        if(data.length>4096)throw Error();
+        const change=JSON.parse(data);
+        const r=JSON.parse(json(exportRig()));
+        if(change.scene!==r.scene)throw Error();
+        if(change.object)r.objects=[change.object];
+        else if(Number.isInteger(change.light?.source)&&r.lights[change.light.source])r.lights[change.light.source]=change.light;
+        else throw Error();
+        importRig(r)
+      }
+      api.place(v)
+    }catch{signal('Exemplo de iluminação inválido.')}
+  }
   const labels=['Cena','Albedo','Normais','Rugosidade','Direta','Indireta','Sondas','Só luz'];
   async function channel(i){
     if(changing||grab||!api.ready())return;
@@ -244,7 +282,7 @@ function createVisor(api){
   el('clearChoice').onclick=()=>choose(-1);
   el('edges').onclick=()=>{edges=!edges;press('edges',edges);invalidate()};
   el('focus').onclick=()=>{if(selected())api.aim(selected().p)};
-  function outlined(){return open()&&edges&&tab==='assets'?index:-1}
+  function outlined(){return open()&&edges&&tab==='assets'&&!selected()?.hidden?index:-1}
   function material(){
     const a=assets.catalog[index],details=el('details'),slots=el('slots');
     details.replaceChildren();slots.replaceChildren();
@@ -296,7 +334,7 @@ function createVisor(api){
     for(const t of ['assets','lights','probes'])press(t+'Tab',t===tab);
     const rows=obj?assets.catalog:state[tab],name=i=>obj?rows[i].label:(probe?'Sonda ':'Luz ')+String(i+1).padStart(2,'0');
     el('vLabel').textContent=(obj?'OBJETOS':probe?'CAPTURAS':'EMISSORES')+'   /   '+rows.length;
-    el('vTitle').textContent=index>=0?name(index):obj?'Analisar superfície':'Sem seleção';
+    el('vTitle').textContent=index>=0?name(index)+(q?.hidden?' · removido':''):obj?'Analisar superfície':'Sem seleção';
     el('materialPanel').hidden=!obj;el('rigPanel').hidden=obj;
     el('editFields').hidden=!q;el('focus').disabled=index<0;el('deleteRig').disabled=!q;
     list.replaceChildren();if(index<0)list.add(new Option('Selecionar…','-1'));
@@ -304,7 +342,7 @@ function createVisor(api){
     el('add').textContent=probe?'+ Sonda':'+ Luz';el('add').disabled=rows.length>=limit;
     el('zone').hidden=el('capture').hidden=!probe;el('lightColor').hidden=probe;
     el('clearChoice').disabled=!q;el('edges').hidden=!obj;
-    el('manipulate').hidden=!q;
+    el('manipulate').hidden=!q||!!q.hidden;
     el('turn').hidden=probe;
     el('bounds').hidden=!probe||!q;
     if(obj)material();
@@ -476,7 +514,7 @@ function createVisor(api){
       line(project(q.p),tip,ink,'stroke-width="2.5" stroke-dasharray="6 4"');
       if(tip)svg+='<circle cx="'+tip[0]+'" cy="'+tip[1]+'" r="5" fill="'+ink+'"/>'
     }
-    if(q){
+    if(q&&!q.hidden){
       const projected=project(q.p);
       const p=projected||[...middle(),Math.max(.25,norm(sub(q.p,cam.eye)))];
       el('focus').title=projected?'Apontar a câmara':'Centro fora da vista · centrar';
@@ -592,7 +630,7 @@ function createVisor(api){
   canvas.addEventListener('lostpointercapture',()=>down=null);
   function tick(now){
     if(pendingUpload)upload();
-    if(!open()||pass!==6||tab!=='probes'||index<0||changing||grab||sliding||down!==null||active||transport.pending())return;
+    if(!open()||pass!==6||tab!=='probes'||index<0||changing||grab||sliding||down!==null||active||running())return;
     const key=json([api.camera(),innerWidth,innerHeight,revision,index,api.profile()]);
     if(key!==sample){sample=key;due=now+110;return}
     if(due&&now>=due){due=0;api.measure()}
@@ -617,6 +655,7 @@ function createVisor(api){
   }
   el('scanOpen').disabled=false;el('scanOpen').onclick=el('vExit').onclick=toggle;
   function hotkey(e){
+    if(e.code==='KeyB'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.target.matches('input,select')){selectGI(!useGI);return true}
     if(open()&&e.code==='Escape'){if(grab)cancel();else toggle();return true}
     if(open()&&e.target.matches('input,select'))return true;
     if(e.code==='KeyV'&&!e.repeat){toggle();return true}
@@ -627,5 +666,5 @@ function createVisor(api){
     if(e.ctrlKey&&e.code==='KeyZ'){e.preventDefault();moveHistory(undo,redo);return true}
     return !/^(Key[WASDQE]|Arrow(Left|Right|Up|Down)|ShiftLeft)$/.test(e.code)
   }
-  upload();return {hybrid:transport.active,next,begin,end,draw,bind,hotkey,outlined,read,tick,exportRig,transforms,dragging:()=>!!grab,beauty:()=>pass===0}
+  upload();return {example,hybrid:applied,next,begin,end,draw,bind,hotkey,outlined,read,tick,exportRig,transforms,dragging:()=>!!grab,beauty:()=>pass===0}
 }

@@ -1,0 +1,4 @@
+{
+ "Casa":{"view":2,"lamp":"Rebatimento do vão","emitter":8,"lightStep":[0.9,0,0],"tint":[0.18,0.48,1],"object":"Poltrona","objectStep":[0,0.48,0]},
+ "Aurea":{"view":0,"lamp":"Baie","emitter":6,"lightStep":[-0.8,-0.65,0],"tint":[0.18,0.48,1],"object":"Bergère","objectStep":[0,-0.45,0]}
+}

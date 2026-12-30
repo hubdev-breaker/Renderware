@@ -50,6 +50,8 @@ from voxel import per_draw
 assets["occluders"]=per_draw(out,buffers,volume)
 assets.update(describe(assets,lighting,json.loads((out/'local.json').read_text()) if local else [],
     json.loads((out/'labels.json').read_text()),spec.get('render',{}).get('finishes',{})))
+from receivers import samples
+assets["occluders"]["surfaces"]=samples(out,assets)
 surfaces(assets)
 seam_patches(assets)
 for key,dense,adaptive in [('fs',True,False),('compactFS',False,False),('adaptiveFS',True,True),('combinedFS',False,True)]:

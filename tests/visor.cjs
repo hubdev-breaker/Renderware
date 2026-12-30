@@ -15,7 +15,7 @@ async function test(name){
   const gl=new Proxy({getError:()=>0,NO_ERROR:0,checkFramebufferStatus:()=>1,FRAMEBUFFER_COMPLETE:1,
     uniform1i(k,v){attrs[k]=v}}, {get:(t,k)=>t[k]??noop});
   const context={assets,document:{body:make(),createElement:make},Option:class{},innerWidth:390,innerHeight:800,
-    el,clamp:(x,a,b)=>Math.max(a,Math.min(b,x)),binary:noop,setTimeout};
+    el,URLSearchParams,clamp:(x,a,b)=>Math.max(a,Math.min(b,x)),binary:noop,setTimeout};
   vm.runInNewContext(fs.readFileSync('core/hybrid.js','utf8')+'\n'+fs.readFileSync('core/gizmo.js','utf8')+'\n'+fs.readFileSync('core/visor.js','utf8'),vm.createContext(context));
   let pending=null;const visor=context.createVisor({profile:()=>'medium',measure:()=>pending=true,canvas:make(),gl,invalidate:noop,ready:()=>true,stop:noop,
     camera:()=>({p:{x:0,y:0,z:1,a:0,b:0},scale:[1.6,.8],shift:[0,0]}),layer:async()=>true});
@@ -66,6 +66,14 @@ async function test(name){
   const invalid=JSON.parse(JSON.stringify(saved));invalid.objects[0].scale[1]=0;
   await load(invalid);assert.deepEqual(visor.exportRig().objects,saved.objects);
   await load({...saved,version:1});assert.equal(visor.transforms.size,0);
+  const removed={...saved.objects[0],hidden:true};
+  await load({...saved,objects:[removed]});assert(visor.transforms.get(target).hidden);assert.equal(visor.outlined(),-1);
+  click('resetRig');
+  visor.example('?view=0&edit='+encodeURIComponent(JSON.stringify({scene:assets.title,object:removed})));
+  assert(visor.transforms.get(target).hidden);
+  click('giPre');assert.equal(el('giPre')['aria-pressed'],'true');
+  click('giNew');assert.equal(el('giNew')['aria-pressed'],'true');
+  click('resetRig');
   const angle=[13,-49,82],out=math.euler(math.rotation(angle));angle.forEach((a,i)=>near(out[i],a));
   await click('probesTab');assert.equal(inspect().scan,6);assert.equal(inspect().customField,0);
   assert(el('manipulate').hidden);choose(1);visor.tick(700);visor.tick(900);assert(pending);

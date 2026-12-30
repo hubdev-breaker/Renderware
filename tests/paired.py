@@ -1,4 +1,4 @@
-"""Compare static views in two warmed Mesa contexts, alternating the order."""
+"""Compare static or edited views in two warmed Mesa contexts, alternating the order."""
 import os, runpy, sys, time
 from pathlib import Path
 import numpy as np
@@ -24,7 +24,13 @@ def prepare(path, camera):
 if __name__ == '__main__':
     os.environ['BENCH']='1'
     camera=int(os.getenv('CAMERA',0))
-    (a,pa),(b,pb)=[prepare(p,camera) for p in sys.argv[1:]]
+    if 'COMPARE_JOB' in os.environ:
+        os.environ['PREVIEW']=os.environ['COMPARE_JOB']
+        a,pa=prepare(sys.argv[1],camera)
+        os.environ['HYBRID']=os.environ.pop('PREVIEW')
+        b,pb=prepare(sys.argv[2],camera)
+    else:
+        (a,pa),(b,pb)=[prepare(p,camera) for p in sys.argv[1:]]
     assert pa==pb
     times=[]
     for i in range(int(os.getenv('PAIRS',30))+6):

@@ -123,4 +123,4 @@ def local_shader():
           array('textureInfo',[[r.get(k,-1) for k in ('tile','gain','offset','F0')] for r in rows]),
           array('axis',[[a.get('anisotropy',0),a.get('rotation',0)] for a in q])]
     header=options(Path('surface.frag').read_text()).split('uniform highp sampler2D environmentMap')[0]
-    return '\n'.join([header,'const float PI=3.14159265359;',*defs,Path('surface.glsl').read_text(),Path('local.frag').read_text().replace('// VISOR',Path('scan.glsl').read_text())])
+    return '\n'.join([header.replace('\n','\n#define LOCAL_PAGE\n',1),'const float PI=3.14159265359;',*defs,Path('surface.glsl').read_text(),Path('local.frag').read_text().replace('// VISOR',Path('scan.glsl').read_text())])
