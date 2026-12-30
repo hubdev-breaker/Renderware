@@ -16,6 +16,10 @@ const dataset={
         "new": {
           "image": 7.08434,
           "delta": 0.0
+        },
+        "current": {
+          "image": 7.08434,
+          "delta": 0.0
         }
       },
       "off": {
@@ -63,6 +67,10 @@ const dataset={
         "new": {
           "image": 8.44481,
           "delta": 4.66855
+        },
+        "current": {
+          "image": 8.36095,
+          "delta": 4.76334
         }
       },
       "color": {
@@ -110,6 +118,10 @@ const dataset={
         "new": {
           "image": 7.46467,
           "delta": 2.22216
+        },
+        "current": {
+          "image": 7.39959,
+          "delta": 2.24915
         }
       },
       "light": {
@@ -157,6 +169,10 @@ const dataset={
         "new": {
           "image": 7.2772,
           "delta": 1.69206
+        },
+        "current": {
+          "image": 7.27434,
+          "delta": 1.69716
         }
       },
       "move": {
@@ -198,6 +214,10 @@ const dataset={
         "new": {
           "image": 8.82571,
           "delta": 4.82331
+        },
+        "current": {
+          "image": 8.78038,
+          "delta": 4.79096
         }
       },
       "remove": {
@@ -240,6 +260,10 @@ const dataset={
         "new": {
           "image": 7.47371,
           "delta": 3.5928
+        },
+        "current": {
+          "image": 7.47349,
+          "delta": 3.59256
         }
       }
     }
@@ -259,6 +283,10 @@ const dataset={
           "delta": 0.0
         },
         "new": {
+          "image": 9.74131,
+          "delta": 0.0
+        },
+        "current": {
           "image": 9.74131,
           "delta": 0.0
         }
@@ -308,6 +336,10 @@ const dataset={
         "new": {
           "image": 9.86407,
           "delta": 5.46273
+        },
+        "current": {
+          "image": 9.87406,
+          "delta": 5.31053
         }
       },
       "color": {
@@ -355,6 +387,10 @@ const dataset={
         "new": {
           "image": 9.47885,
           "delta": 2.57161
+        },
+        "current": {
+          "image": 9.4782,
+          "delta": 2.44683
         }
       },
       "light": {
@@ -402,6 +438,10 @@ const dataset={
         "new": {
           "image": 10.17242,
           "delta": 3.90728
+        },
+        "current": {
+          "image": 10.09061,
+          "delta": 3.86276
         }
       },
       "move": {
@@ -443,6 +483,10 @@ const dataset={
         "new": {
           "image": 9.91913,
           "delta": 2.91692
+        },
+        "current": {
+          "image": 9.92245,
+          "delta": 2.92721
         }
       },
       "remove": {
@@ -485,6 +529,10 @@ const dataset={
         "new": {
           "image": 10.18423,
           "delta": 3.81724
+        },
+        "current": {
+          "image": 10.03706,
+          "delta": 3.67268
         }
       }
     }
