@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-PT"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Renderware 3.20</title>
+<title>Renderware 3.21</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none}
 body{margin:0;background:#1c1814;color:#fff6e5;font:14px system-ui;overflow:hidden}
@@ -17,7 +17,7 @@ aside button{font-size:20px;padding:8px 13px}
 #pad{display:none;position:fixed;bottom:max(24px,env(safe-area-inset-bottom));left:max(22px,env(safe-area-inset-left));width:114px;height:114px;border:1px solid #fff7;background:#1a0e0738;border-radius:50%}
 #stick{display:block;margin:34px;width:44px;height:44px;border:1px solid #fff8;background:#fff9;border-radius:50%;pointer-events:none}
 #hint,#status{left:50%;transform:translateX(-50%);text-align:center;bottom:26px;width:max-content;max-width:86vw;pointer-events:none;transition:opacity .6s}
-#status{top:45%;bottom:auto} [hidden]{display:none!important}
+#status{top:42%;bottom:auto;z-index:50} #recovery{position:fixed;left:0;right:0;top:60%;text-align:center;z-index:51} [hidden]{display:none!important}
 @media (pointer:coarse),(max-width:800px){#pad{display:block} #hint{bottom:155px;font-size:12px}button{font-size:13px;padding:10px 13px}}
 #study{position:fixed;inset:0;pointer-events:none}
 #plate{position:absolute;inset:0;margin:auto;width:min(100vw,150vh);height:min(100vh,66.66667vw);--cut:50%;pointer-events:auto}
@@ -137,10 +137,12 @@ __HUD__
 </section>
 <div id="pad"><span id="stick"></span></div>
 <aside><button id="up" aria-label="Subir">↑</button><button id="down" aria-label="Descer">↓</button></aside>
-<div id="hint" hidden></div><div id="status">A preparar a cena…</div>
+<div id="hint" hidden></div><div id="status" role="status">A preparar a cena…</div>
+<div id="recovery" hidden><button id="retry">Tentar novamente</button> <button id="lightBoot">Abrir em Light</button></div>
 <script>
 'use strict';
 const assets=__ASSETS__;
+__LOADER__
 __MOTION__
 __GIZMO__
 __OUTLINE__

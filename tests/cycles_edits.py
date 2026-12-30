@@ -44,6 +44,9 @@ print('REF',key,case,energy,rgb,s.cycles.samples,s.cycles.max_bounces,flush=True
 sweep=os.getenv('ALL_VIEWS')
 for i in (range(len(spec['views'])) if sweep else [case['view']]):
     pose=spec['views'][i]['pose']
+    if os.getenv('CORNER'):
+        pose=[-0.28278832687526156, 1.0227358638718613, 1.427, 2.3515924901923446, 0.32, 801.7777777777777, 768, 512]
+        r.resolution_x,r.resolution_y=451,768
     x,y,z,a,b=pose[:5]
     f,cx,cy=pose[5:] or [916.48,768,512]
     ca,sa,cb,sb=math.cos(a),math.sin(a),math.cos(b),math.sin(b)
@@ -52,6 +55,11 @@ for i in (range(len(spec['views'])) if sweep else [case['view']]):
     camera.lens=f*camera.sensor_width/1536
     camera.shift_x=(768-cx)/1536
     camera.shift_y=(cy-512)/1536
+    if os.getenv('CORNER'):
+        camera.lens=.84*camera.sensor_width
+        r.filepath=str(out/'corner.png')
+        B.ops.render.render(write_still=True)
+        break
     if sweep:
         s.cycles.seed=320
         r.filepath=str(out/f'{key}-{i}.png')

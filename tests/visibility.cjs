@@ -5,7 +5,7 @@ const cases=require('./edits.json'),work=process.argv[2],old=process.argv[3];
 function collect(core,cfg,lights){
   const text=fs.readFileSync(path.join(core,'hybrid.js'),'utf8');
   // Tap the result of the existing test. Fail if the implementation changes.
-  const tapped=text.replace(/if\(((?:d>[0-9.]+&&)?trace\(grid,[^;]+?d-[0-9.]+\)>=0)\)continue;/,
+  const tapped=text.replace(/if\(((?:d>[0-9.]+&&)?trace\(grid,[^;]+?d-[0-9.]+(?:,true)?\)>=0)\)continue;/,
     'if(record(x,y,z,a,b,c,t,$1))continue;');
   assert.notEqual(text,tapped);
   let rows=[],index=0;
@@ -25,7 +25,9 @@ for(const [name,c] of Object.entries(cases)){
   const {cell,origin}=occluders,cfg={...occluders,area:lighting.area,sun:lighting.sun};
   const q=lighting.area[c.emitter],lights=[q,{...q,p:q.p.map((x,i)=>x+c.lightStep[i])}];
   lights.push(...lighting.area.filter((_,i)=>i!==c.emitter));
-  const previous=collect(path.join(old,'core'),cfg,lights),current=collect('core',cfg,lights);
+  const baseline=JSON.parse(fs.readFileSync(path.join(work,'legacy',name+'.json'),'utf8'));
+  const previous=collect(path.join(old,'core'),{...cfg,...baseline.occluders},lights);
+  const current=collect('core',cfg,lights);
   const data=current.map((rows,test)=>{
     assert.equal(rows.length,previous[test].length);
     return rows.map((r,i)=>{

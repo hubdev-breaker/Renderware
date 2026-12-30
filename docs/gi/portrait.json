@@ -1,0 +1,50 @@
+{
+  "method": "Std. dev. of luma bandpass DoG(2,11) in display code values. Bounds xyxy exclusive. Not an absolute noise or image quality score.",
+  "regions": {
+    "left": [
+      104,
+      410,
+      224,
+      563
+    ],
+    "right": [
+      320,
+      399,
+      415,
+      577
+    ],
+    "ceiling": [
+      208,
+      169,
+      390,
+      227
+    ]
+  },
+  "values": {
+    "render320": {
+      "left": 1.3835,
+      "right": 1.1816,
+      "ceiling": 1.652
+    },
+    "light320": {
+      "left": 1.2732,
+      "right": 1.2481,
+      "ceiling": 1.4974
+    },
+    "render321": {
+      "left": 0.8702,
+      "right": 0.6748,
+      "ceiling": 1.2811
+    },
+    "light321": {
+      "left": 0.3789,
+      "right": 0.3277,
+      "ceiling": 0.7391
+    },
+    "cycles": {
+      "left": 0.9658,
+      "right": 1.002,
+      "ceiling": 1.0161
+    }
+  }
+}

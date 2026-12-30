@@ -367,20 +367,21 @@ def recapture():
         p=np.asarray(draws[target][2:5]);extra=draws[target][5]
         points.extend([p,p+offset3])
     indices=[i for i,r in enumerate(probes) if any(np.linalg.norm(p-np.array(r['p']))<=rig[i,0,3]+2+extra for p in points)]
+    side=int(os.getenv('CAPTURE_SIZE',buffers['profiles'][profile].get('captureSize',64)))
     fb=c_uint();gl.glGenFramebuffers(1,byref(fb));gl.glBindFramebuffer(36160,fb)
     for key,fmt in [(36064,32856),(36096,33190)]:
         rb=c_uint();gl.glGenRenderbuffers(1,byref(rb));gl.glBindRenderbuffer(36161,rb)
-        gl.glRenderbufferStorage(36161,fmt,64,64);gl.glFramebufferRenderbuffer(36160,key,36161,rb)
+        gl.glRenderbufferStorage(36161,fmt,side,side);gl.glFramebufferRenderbuffer(36160,key,36161,rb)
     assert gl.glCheckFramebufferStatus(36160)==36053
-    gl.glViewport(0,0,64,64)
+    gl.glViewport(0,0,side,side)
     gl.glActiveTexture(33994);captures=c_uint();gl.glGenTextures(1,byref(captures));gl.glBindTexture(35866,captures)
-    gl.glTexStorage3D(35866,7,32856,64,64,144)
+    gl.glTexStorage3D(35866,side.bit_length(),32856,side,side,144)
     for prop,value in [(10241,9987),(10242,33071),(10243,33071)]:gl.glTexParameteri(35866,prop,value)
     delta=bool(hybrid and uniform('deltaCount')>=0)
     if delta:
         scratch=c_uint()
         gl.glActiveTexture(33998);gl.glGenTextures(1,byref(scratch));gl.glBindTexture(3553,scratch)
-        gl.glTexStorage2D(3553,1,32856,768,768);gl.glTexParameteri(3553,10241,9728)
+        gl.glTexStorage2D(3553,1,32856,12*side,12*side);gl.glTexParameteri(3553,10241,9728)
     def mode(stage):
         global capture_stage
         capture_stage=stage
@@ -398,13 +399,13 @@ def recapture():
                 target=-1;mode(3)
                 view(None,*probes[i]['p'],0,0,face=face)
                 gl.glActiveTexture(33998)
-                ox,oy=(6*i+n)%12*64,(6*i+n)//12*64
-                gl.glCopyTexSubImage2D(3553,0,ox,oy,0,0,64,64)
+                ox,oy=(6*i+n)%12*side,(6*i+n)//12*side
+                gl.glCopyTexSubImage2D(3553,0,ox,oy,0,0,side,side)
                 target=edited
             mode((4 if edited>=0 else 2) if delta else 1)
             view(None,*probes[i]['p'],0,0,face=face)
             gl.glActiveTexture(33994)
-            gl.glCopyTexSubImage3D(35866,0,0,0,i*6+n,0,0,64,64)
+            gl.glCopyTexSubImage3D(35866,0,0,0,i*6+n,0,0,side,side)
         rig[i,2,3]=i+24*delta
     gl.glGenerateMipmap(35866);mode(0)
     gl.glActiveTexture(33993);gl.glTexSubImage2D(3553,0,0,0,5,96,6408,5126,rig.tobytes())

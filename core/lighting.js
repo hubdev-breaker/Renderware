@@ -1,10 +1,10 @@
 // One lighting state per scene. The renderer and editor consume this model.
 // No DOM, camera controls or inspection state is required to run it.
-function createLighting(gl,assets,invalidate,enabled=false){
+function createLighting(gl,assets,invalidate,enabled=false,side=64){
   const initial=assets.lighting,json=JSON.stringify;
   const sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,k)=>a.map(v=>v*k);
   const norm=a=>Math.hypot(...a),unit=a=>mul(a,1/Math.max(1e-12,norm(a)));
-  const limit=24,side=64;
+  const limit=24;
   const faces=[
     [[1,0,0],[0,-1,0],[0,0,1]],[[-1,0,0],[0,1,0],[0,0,1]],
     [[0,1,0],[1,0,0],[0,0,1]],[[0,-1,0],[-1,0,0],[0,0,1]],
@@ -40,25 +40,49 @@ function createLighting(gl,assets,invalidate,enabled=false){
   gl.texStorage2D(tex,1,gl.RGBA32F,5,96);
   for(const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(tex,key,gl.NEAREST);
   // A complete placeholder keeps samplers valid without reserving 144 faces up front.
-  let placeholder=texture(10,array);
-  gl.texStorage3D(array,1,gl.RGBA8,1,1,1);
+  let captures=null;
+  function placeholder(){
+    captures=texture(10,array);
+    gl.texStorage3D(array,1,gl.RGBA8,1,1,1)
+  }
+  placeholder();
+  let allocated=false;
   function allocateCaptures(){
-    if(!placeholder)return;
-    texture(10,array);gl.texStorage3D(array,7,gl.RGBA8,side,side,limit*6);
-    gl.deleteTexture(placeholder);placeholder=null;
+    if(allocated)return;
+    const next=texture(10,array);
+    gl.texStorage3D(array,1+Math.floor(Math.log2(side)),gl.RGBA8,side,side,limit*6);
+    if(!next||gl.getError()!==gl.NO_ERROR){
+      gl.deleteTexture(next);gl.bindTexture(array,captures);
+      throw Error('Sem memória para as sondas. Experimenta Light.')
+    }
+    gl.deleteTexture(captures);captures=next;allocated=true;
     gl.texParameteri(array,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
     for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(array,k,gl.CLAMP_TO_EDGE);
   }
-  const fb=gl.createFramebuffer();
-  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
-  for(const [key,format] of [[gl.COLOR_ATTACHMENT0,gl.RGBA8],[gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24]]){
-    const r=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,r);
-    gl.renderbufferStorage(gl.RENDERBUFFER,format,side,side);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER,key,gl.RENDERBUFFER,r)
+  const fb=gl.createFramebuffer(),targets=[[gl.COLOR_ATTACHMENT0,gl.RGBA8],[gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24]];
+  function resizeCapture(){
+    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+    for(const t of targets){
+      const r=t[2]??=gl.createRenderbuffer();
+      gl.bindRenderbuffer(gl.RENDERBUFFER,r);
+      gl.renderbufferStorage(gl.RENDERBUFFER,t[1],side,side);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER,t[0],gl.RENDERBUFFER,r)
+    }
+    const ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    if(!ok||gl.getError()!==gl.NO_ERROR)throw Error('Erro na inicialização das sondas.')
   }
-  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE||gl.getError()!==gl.NO_ERROR)throw Error('Erro na inicialização do visor.');
-  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  resizeCapture();
   const transport=createTransport(gl,{...assets.occluders,area:initial.area,sun:initial.sun},invalidateScene);
+  // Only an explicitly enabled hybrid session prepares the static graph.
+  // Preparation runs off the main thread and never publishes a correction.
+  function prime(){
+    if(!enabled)return;
+    const prepare=()=>{if(enabled&&!modified())transport.warm()};
+    if(typeof requestIdleCallback==='function')requestIdleCallback(prepare,{timeout:1200});
+    else if(typeof setTimeout==='function')setTimeout(prepare,250)
+  }
+  prime();
   function modified(){return !!(transforms.size||edits)}
   function running(){return enabled&&modified()&&transport.pending()}
   function applied(){return enabled&&!editing&&!stale&&modified()&&!transport.pending()&&transport.active()}
@@ -72,7 +96,7 @@ function createLighting(gl,assets,invalidate,enabled=false){
   }
   function select(value){
     if(editing||value===enabled)return;
-    enabled=value;
+    enabled=value;prime();
     if(modified()){solve();clearCaptures();upload()}
     invalidateScene()
   }
@@ -162,7 +186,14 @@ function createLighting(gl,assets,invalidate,enabled=false){
   // The most expensive second pass is paid once per face and bake resolution.
   const cached=new Set();
   let scratch=null,tile=-1;
-  function atlasChanged(){
+  function atlasChanged(next=side){
+    if(side!==next){
+      side=next;
+      if(scratch)gl.deleteTexture(scratch);
+      scratch=null;
+      if(allocated){gl.deleteTexture(captures);allocated=false;placeholder()}
+      resizeCapture()
+    }
     cached.clear();
     if(modified()||custom||captured.size||active){clearCaptures();upload()}
   }
@@ -170,6 +201,7 @@ function createLighting(gl,assets,invalidate,enabled=false){
     if(!scratch){
       scratch=texture(14,tex);
       gl.texStorage2D(tex,1,gl.RGBA8,12*side,12*side);
+      if(!scratch||gl.getError()!==gl.NO_ERROR)throw Error('Memória insuficiente para o reflexo de referência.');
       gl.texParameteri(tex,gl.TEXTURE_MIN_FILTER,gl.NEAREST)
     }
     setUnit(14);

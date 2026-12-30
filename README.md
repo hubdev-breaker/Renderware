@@ -1,8 +1,16 @@
-# Renderware 3.20 · Iluminação na cena e no visor
+# Renderware 3.21 · Sombras, reflexos e abertura das cenas
 
-[Descarregar as duas cenas](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/download/3.20.zip) · [Projeto completo](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/release/3.20.zip) · [Versão 3.19](https://github.com/hubdev-breaker/Renderware/tree/release/3.19)
+[Descarregar as duas cenas](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/download/3.21.zip) · [Projeto completo](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/release/3.21.zip) · [Versão 3.20](https://github.com/hubdev-breaker/Renderware/tree/release/3.20)
 
 Extrai o ZIP, abre `index.html` e escolhe **Casa** ou **Áurea**. Mantém as subpastas de `dist/` junto dos HTML. O leitor usa WebGL 2 e os recursos da pasta extraída.
+
+### Se a cena não abrir
+
+O carregador indica a fase em curso. Se uma parte não chegar ou estiver corrompida, repete a leitura uma vez. **Tentar novamente** recarrega a página. **Abrir em Light** reduz a resolução e pede um contexto sem antialiasing. Recarregar descarta edições que ainda não foram exportadas. Se o navegador bloquear o acesso às subpastas de um ficheiro local, usa o HTML portátil ou serve a pasta por HTTP.
+
+A edição distribuída por pastas transfere a geometria em blocos, descodifica uma imagem de cada vez e adia os mapas de inspeção, referências, laboratório e perfis alternativos. Em Medium, a soma dos ficheiros pedidos até à primeira imagem passou de 71,61 para 47,16 MB na Áurea e de 62,94 para 43,26 MB na Casa. São bytes sem compressão HTTP, medidos na simulação. O mapa solar sem contribuição da Áurea passou de 4096² para 1 × 1. A versão portátil contém todos os dados no próprio HTML e lê cada secção quando faz falta.
+
+Verificámos a falha de arranque da 3.20 suprimindo o primeiro segmento, o que provoca um erro no JSON antes do tratamento de erros. O teste da 3.21 inclui falha persistente, repetição, corrupção do mesmo tamanho, falha na descodificação, limites de textura, erro de memória e perda do contexto WebGL. O DOM e as falhas de GPU foram simulados. Falta identificar a causa concreta no Windows e no Android com os dispositivos afetados.
 
 ## Escolher e comparar
 
@@ -19,7 +27,7 @@ A **pré-híbrida** está selecionada quando entras pela primeira vez. Podes mud
 
 Para ver a diferença, entra na **Casa**, abre **Visor → Objetos**, seleciona **Poltrona** e remove-a. Observa o tapete. Fecha o visor e troca o modo com **B** sem mudar de posição. Na **Áurea**, experimenta alterar a cor da luz **Baie** e observa o reflexo no mármore.
 
-Em [Iluminação · teste A/B](docs/gi/index.html) escolhe uma das cinco edições e arrasta a divisória. Podes comparar o Cycles, os dois modos atuais e o histórico 3.19. O botão abaixo da tabela indica qual dos modos atuais abre a mesma edição na cena 3D. O enquadramento no dispositivo depende da proporção do ecrã.
+Em [Iluminação · teste A/B](docs/gi/index.html) escolhe uma das cinco edições e arrasta a divisória. Podes comparar o Cycles, os dois modos atuais e o histórico 3.20. O botão abaixo da tabela indica qual dos modos atuais abre a mesma edição na cena 3D. O enquadramento no dispositivo depende da proporção do ecrã.
 
 [Poltrona removida · pré-híbrida](docs/gi/Casa-remove-pre.png) · [Híbrida](docs/gi/Casa-remove-new.png) · [Cycles](docs/gi/Casa-remove-ref.png)
 
@@ -61,7 +69,7 @@ As normais dos grupos são normalizadas antes de avaliar ligações entre superf
 
 As diferenças direta e indireta chegam à GPU em camadas de uma textura RGBA16F de 3,125 MiB. A interpolação linear conserva diferenças positivas e negativas sem os degraus do formato de 8 bits. Uma edição posterior invalida resultados pendentes. O motor mantém no máximo um pedido em execução e o mais recente em espera.
 
-Nas sondas fixas, a híbrida preserva a radiância filtrada por GGX e soma apenas a diferença estimada. Uma alteração de luz usa uma passagem por face. Para uma alteração geométrica, a primeira captura guarda a face original e as seguintes reutilizam-na até mudar a resolução do bake. As sondas deslocadas usam capturas absolutas. O leitor atualiza uma face de 64 × 64 por fotograma e só publica o conjunto completo. As capturas ficam em pausa nos canais direto e indireto.
+Nas sondas fixas, a híbrida preserva a radiância filtrada por GGX e soma apenas a diferença estimada. Uma alteração de luz usa uma passagem por face. Para uma alteração geométrica, a primeira captura guarda a face original e as seguintes reutilizam-na até mudar a resolução do bake. As sondas deslocadas usam capturas absolutas. As faces têm 64², 96² e 128² amostras em Light, Medium e Maximum. O filtro combina faces vizinhas junto às arestas do cubo em radiância linear. Durante o movimento, o leitor envia uma face por fotograma. Com a imagem parada pode enviar até três em Medium e duas em Maximum, verificando o orçamento de submissão de 2 ms entre faces. Este limite de CPU não mede o trabalho na GPU. O leitor só publica o conjunto completo. As capturas ficam em pausa nos canais direto e indireto.
 
 O reflexo planar inclui os emissores de área que o raio encontra antes da superfície. O sombreamento dos metais aproxima a energia dispersa várias vezes pelas microfacetas. Para diminuir o escurecimento de pequenas molduras, a oclusão dos reflexos perde peso junto da própria superfície e usa uma estimativa mais difusa em direções bloqueadas.
 
@@ -86,74 +94,89 @@ Com `--selective`, o compilador verifica a assinatura e os ficheiros do cache or
 
 As edições usam uma pasta temporária, mantendo o Blender e o cache de origem intactos. O modo sem `--selective` permite escolher uma resolução nova. A reconstrução do HTML final continua a empacotar a cena inteira.
 
-## Resultados da 3.20
+## Resultados da 3.21
 
-### Referência principal · Blender Cycles
+### Referências e qualidade
 
-A [comparação por edição](docs/gi/data.js) reutiliza as 12 imagens de referência calculadas no Cycles a 256 amostras por píxel. Mantivemos a câmara, a transformação de cor, a geometria e os [parâmetros dos testes](tests/edits.json). As duas cenas foram renderizadas de novo em Mesa GLES 3 com os shaders do leitor, a 384 × 256, Medium, sem MSAA, depois da atualização das sondas.
+As dez edições usam as mesmas 12 referências Cycles a 256 amostras por píxel da 3.20. O [comparador](docs/gi/index.html) permite ver as imagens da Casa e da Áurea com luz desligada, cor alterada, luz deslocada, objeto deslocado e objeto removido. Os shaders foram executados em Mesa GLES, Medium, 384 × 256, com as sondas atualizadas.
 
-| Erro médio RGB em 255 ↓ | Pré-híbrida 3.20 | Híbrida 3.19 | Híbrida 3.20 |
+| Erro médio RGB em 255 ↓ | Pré-híbrida 3.21 | Híbrida 3.20 | Híbrida 3.21 |
 | --- | ---: | ---: | ---: |
-| Imagem final das dez edições | 10,60 | 10,39 | **9,02** |
-| Resposta às mesmas edições | 7,26 | 4,88 | **3,63** |
+| Imagem final | 10,59 | 9,02 | 8,91 |
+| Variação causada pela edição | 7,25 | 3,63 | 3,57 |
 
-A primeira medida compara os píxeis apresentados. A segunda subtrai a imagem inicial da mesma versão à imagem editada e compara essa mudança com a do Cycles. Cada edição parte da cena intacta. O ruído das referências entra nas duas medidas.
+A primeira linha compara a imagem final com o Cycles. A segunda compara a alteração face à imagem original de cada motor. A imagem final melhorou em oito casos face à 3.20. As exceções foram deslocar a luz e retirar o cadeirão na Áurea. O erro da variação melhorou em cinco casos face à 3.20 e nos dez face à pré-híbrida atual.
 
-A híbrida 3.20 melhorou a resposta em dez de dez edições face aos dois controlos. Na imagem final melhorou em nove face à 3.19 e em oito face à pré-híbrida atual. Ao desligar a luz da Casa, o erro final subiu de 8,30 para 8,49 face à híbrida 3.19. Nessa vista, a pré-híbrida atual ficou ligeiramente mais próxima do Cycles ao desligar a luz ou alterar a sua cor.
+Também utilizámos [26 vistas sem alterações](docs/gi/static.json) com referências Cycles a 96 amostras por píxel. Sem MSAA, o erro médio subiu de 9,6485 para 9,6645. A semelhança estrutural média subiu de 0,6820 para 0,6836, com melhoria em 19 vistas. Com MSAA 4× o erro passou de 10,2577 para 10,3021. A qualidade estática ainda depende da vista.
 
-### Verificação histórica e visibilidade
+| Canto do corredor · 451 × 768 | 3.20 | 3.21 | Cycles a 192 amostras |
+| --- | --- | --- | --- |
+| Imagem | [Anterior](docs/gi/render320-portrait.png) | [Atual](docs/gi/render321-portrait.png) | [Referência nova](docs/gi/cycles-portrait.png) |
+| Só luz | [Anterior](docs/gi/light320-portrait.png) | [Atual](docs/gi/light321-portrait.png) | — |
 
-Gerámos 26 referências adicionais com o Cycles, a 96 amostras por píxel, sem redução de ruído. Cada câmara tem o mesmo peso. O [registo por câmara](docs/gi/static.json) inclui SSIM de luminância e erro absoluto RGB. As comparações com MSAA usam as mesmas referências.
+Na captura de teste, o contraste das manchas já era visível no passe Só luz. Na imagem completa, a variação local caiu 37% na parede esquerda, 43% na direita e 22% no teto. A [medição](docs/gi/portrait.json) usa o desvio padrão da diferença entre duas gaussianas de 2 e 11 píxeis aplicadas à luminância apresentada. Inclui variações de textura e penumbra. A faixa de sombra na junta continua mais escura do que no Cycles. A nova reconstrução multiescala opera no compilador sobre a irradiância linear. Uma leitura do atlas substitui as cinco leituras anteriores por fragmento.
 
-| Cena intacta | 3.17 | 3.19 | 3.20 | Vistas com menor erro face à 3.19 |
-| --- | ---: | ---: | ---: | ---: |
-| Erro RGB sem MSAA | 10,26 | 10,26 | 9,65 | 22/26 |
-| Erro RGB com MSAA 4× | — | 11,02 | 10,26 | 25/26 |
+### Oclusão e reflexos
 
-Verificámos ainda o [bloqueio de raios de sombra](docs/gi/rays.json) contra os triângulos das malhas avaliadas no Blender, com um teste binário sem transmissão. A amostragem usa um em cada treze pares elegíveis entre grupos de superfícies e pontos dos emissores. As duas versões recebem os mesmos pares.
+Cada célula de 4,2 cm destas cenas guarda oito bits de ocupação. A visibilidade direta usa subcélulas de 2,1 cm e salta espaço livre com um limite conservador da distância. As trocas indiretas continuam a usar a grelha base. A [comparação com a geometria no Blender](docs/gi/rays.json) usa um em cada 13 raios elegíveis por emissor, com afastamento de 1 mm nas extremidades.
 
-| Teste de visibilidade | Raios | Erro 3.19 | Erro 3.20 |
+| Visibilidade binária | Raios | Erro 3.20 | Erro 3.21 |
 | --- | ---: | ---: | ---: |
-| Luz de teste de cada cena na posição inicial e deslocada | 40 399 | 14,65% | 10,63% |
-| Outras luzes, reservadas para verificação | 212 743 | 11,03% | 8,64% |
-| Total | 253 142 | 11,61% | 8,96% |
+| Casa | 141 866 | 7,55% | 4,22% |
+| Áurea | 111 276 | 10,75% | 8,59% |
+| Conjunto | 253 142 | 8,96% | 6,14% |
 
-O primeiro grupo serviu para ajustar os afastamentos da origem e do fim do raio na grelha. A resolução finita e a aproximação por grupos continuam a deixar passar luz ou a bloquear raios visíveis. As percentagens medem decisões de sombra e não a percentagem de píxeis incorretos.
+Ainda há 10 552 fugas e 4 992 bloqueios indevidos. A comparação abrange a geometria original sob várias luzes, incluindo uma luz deslocada. O teste da imagem inclui também as alterações geométricas.
+
+No [teste angular](tests/angular.py) de uma função conhecida que atravessa a fronteira entre duas faces, o erro médio absoluto passou de 0,012365 para 0,009467 em Medium e para 0,009072 em Maximum. O teste isola o filtro GLSL com rugosidade de 0,04. A precisão da radiância real continua dependente da posição das sondas, das caixas de paralaxe e dos objetos visíveis a partir das sondas. O custo máximo do conjunto de capturas RGBA8 com mipmaps sobe de cerca de 3 MiB em Light para 6,75 MiB em Medium e 12 MiB em Maximum. A referência temporária de objetos pode ocupar mais 2,25, 5,06 ou 9 MiB. A alocação é feita ao usar as capturas.
 
 ### Desempenho
 
-| Cálculo por edição em ms ↓ | Casa 3.19 | Casa 3.20 | Áurea 3.19 | Áurea 3.20 |
+O [registo de tempos](docs/gi/benchmark.json) separa a preparação e a execução. Duas medições por versão em ordem ABBA no Node, com um solucionador por cena. A 3.21 antecipa o cálculo do grafo num Worker quando a híbrida está selecionada e o navegador tem disponibilidade. A primeira edição pode esperar se a preparação ainda estiver em curso.
+
+| Cálculo em ms | Casa 3.20 | Casa 3.21 | Áurea 3.20 | Áurea 3.21 |
 | --- | ---: | ---: | ---: | ---: |
-| Desligar a luz · primeiro cálculo | 2078 | 1337,5 | 1157,5 | 1199 |
-| Alterar a cor | 164,5 | 90 | 137,5 | 70 |
-| Deslocar a luz | 313 | 249 | 376 | 269 |
-| Mover o objeto | 2593,5 | 1595 | 1957 | 1217,5 |
-| Remover o objeto | 1411,5 | 1388 | 1127 | 927 |
+| Preparação separada | — | 1 275,5 | — | 647,5 |
+| Desligar a luz | 1 966 | 289 | 1 035 | 304,5 |
+| Alterar a cor | 119,5 | 94 | 109 | 149 |
+| Deslocar a luz | 346,5 | 350,5 | 296 | 227,5 |
+| Mover a poltrona | 1 561 | 1 667,5 | 845,5 | 1 007,5 |
+| Remover a poltrona | 827 | 930,5 | 670 | 818 |
 
-O cálculo em Node demorou em média 1 132 ms na 3.19 e 834 ms na 3.20. Cada versão foi medida duas vezes em ordem alternada ABBA. O teste exclui a transferência para a GPU, a compilação dos shaders e as capturas de reflexos. A primeira edição constrói a rede de visibilidade. Com a reutilização de trajetórias desligada, as dez edições produziram exatamente as mesmas texturas de correção.
+O tempo médio por edição passou de 777,55 para 583,80 ms com o grafo já preparado. Incluindo a preparação, ficou em 776,10 ms. A geometria fina tem um custo visível ao mover ou retirar uma malha. Estas medições excluem a transferência e o tempo de captura das sondas.
 
-| Variação mediana do tempo por fotograma | Casa | Áurea |
+| Variação mediana emparelhada do tempo por fotograma | Casa | Áurea |
 | --- | ---: | ---: |
-| Cena intacta · 3.20 face à 3.19 | +5,15% | +8,80% |
-| Luz deslocada · híbrida face à pré-híbrida 3.20 | -14,62% | -16,52% |
+| Cena original · 3.21 face à 3.20 | −5,69% | −1,70% |
+| Luz deslocada · híbrida face à pré-híbrida 3.21 | −19,17% | −20,37% |
 
-Valores positivos significam mais tempo por fotograma. Usámos Mesa GLES por software, quatro threads, Medium, 384 × 256, seis pares de aquecimento e vinte pares medidos com alternância de ordem. Cada par usa a mesma vista. Os resultados têm variabilidade elevada. A [medição completa](docs/gi/benchmark.json) inclui percentis e tempos absolutos. Falta validar a fluidez, o consumo de memória e o tempo até estabilizar num navegador com GPU física e num Android real.
+Usámos Mesa GLES por software com quatro threads, Medium, 384 × 256, seis pares de aquecimento e 20 pares alternados. A segunda linha compara modos dentro da 3.21 depois da atualização. Faltam medições em GPU de Windows e Android, incluindo a latência entre o gesto e o último reflexo atualizado.
 
 ### Repetir os testes
 
-Na raiz do projeto completo, executa `python3 restore.py`. Cada pasta de versão deve conter os HTML autónomos produzidos por `compile.py` com os nomes `Casa.html` e `Aurea.html`. A pasta da 3.19 deve também incluir o seu diretório `core/`. Os testes voltam a gerar os relatórios e as imagens de comparação.
+Depois de restaurar os ficheiros, as pastas de controlo devem conter os HTML autónomos anteriores e o respetivo diretório de código. O teste das sombras lê os dados preparados pelo comparador. As duas opções de empacotamento abaixo guardam a versão com subpastas e a versão portátil separadamente.
 
 ```sh
-python3 compile.py examples/atrium/scene.json /tmp/rw320/Casa.html --cached
-python3 compile.py examples/aurea/scene.json /tmp/rw320/Aurea.html --cached
-python3 tests/compare.py /tmp/estudo /tmp/rw320 ../controlo-319
-python3 tests/sweep.py /tmp/regressao ../controlo-317 ../controlo-319 /tmp/rw320
-node tests/visibility.cjs /tmp/estudo ../controlo-319
+python3 restore.py
+python3 compile.py examples/atrium/scene.json /tmp/rw321/Casa.html --cached
+python3 compile.py examples/aurea/scene.json /tmp/rw321/Aurea.html --cached
+for scene in Casa Aurea; do
+  python3 core/web_package.py "/tmp/rw321/$scene.html" dist
+  python3 core/web_package.py "/tmp/rw321/$scene.html" /tmp/portable --portable
+done
+python3 tests/compare.py /tmp/estudo /tmp/rw321 ../controlo-320
+python3 tests/sweep.py /tmp/regressao ../controlo-319 ../controlo-320 /tmp/rw321
+node tests/visibility.cjs /tmp/estudo ../controlo-320
 blender -b --python-exit-code 1 -P tests/visibility.py -- /tmp/estudo
-SIZE=384x256 CAMERA=2 LP_NUM_THREADS=4 PAIRS=20 python3 tests/paired.py ../controlo-319/Casa.html /tmp/rw320/Casa.html
-SIZE=384x256 CAMERA=2 LP_NUM_THREADS=4 PAIRS=20 COMPARE_JOB=/tmp/estudo/final/Casa-light.job RECAPTURE=1 python3 tests/paired.py /tmp/rw320/Casa.html /tmp/rw320/Casa.html
+CORNER=1 SPP=192 blender -b examples/atrium/scene.blend --python-exit-code 1 -P tests/cycles_edits.py -- /tmp/estudo
+python3 tests/stains.py ../controlo-320/Casa.html /tmp/rw321/Casa.html /tmp/estudo
+python3 tests/angular.py ../controlo-320/Casa.html /tmp/rw321/Casa.html
+python3 tests/benchmark.py /tmp/estudo /tmp/rw321 ../controlo-320
 node tests/lighting.cjs
 node tests/bundle.cjs
+node tests/bundle.cjs --faults
+PORTABLE=/tmp/portable node tests/bundle.cjs
+python3 tests/package.py /tmp/rw321 dist /tmp/portable
 node tests/gallery.cjs
 ```
 
@@ -165,7 +188,7 @@ Os acabamentos usam quatro mapas periódicos procedurais de 256², independentes
 
 [Canais da Áurea](docs/visor/canais.jpg) · [Comparação do canto da Casa](docs/visor/canto.jpg) · [Código da medição](tests/corner.py)
 
-No enquadramento aproximado da captura em Light, 691 × 1374, a diferença entre as médias RGB de duas faixas a 3–8 píxeis da junta desceu de 12,48 para 5,91 em 255. A medida descreve apenas esta junta. A comparação usa Mesa GLES e não mede a qualidade num dispositivo Android.
+No teste histórico da 3.15 em Light, 691 × 1374, a diferença entre as médias RGB de duas faixas a 3–8 píxeis da junta desceu de 12,48 para 5,91 em 255. A medida descreve apenas esta junta. A comparação usa Mesa GLES e não mede a qualidade num dispositivo Android.
 
 O teste `node tests/visor.cjs` usa controlos e GPU simulados para verificar a seleção pelo inspetor, os oito canais, o arrasto, os anéis, os materiais, a escala, o histórico, a importação e a remoção até zero. `python3 tests/rebake.py` confirma a posição e as dimensões de uma malha após recompilar no Blender, a alteração do mapa e a integridade do cache original. Verifica também os caminhos seletivos. Executa `node tests/hybrid.cjs`, `node tests/bundle.cjs` e `node tests/visor.cjs` na distribuição dividida antes de `make`. Os testes `tests/isolation.py` e `tests/alternate.py` exercitam o compilador e GLES com cenas independentes. Para a medição de canto usa `python3 tests/corner.py dist/Casa.html resultado` depois de `make`.
 

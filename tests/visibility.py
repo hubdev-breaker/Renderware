@@ -40,8 +40,8 @@ def counts(tree,rows,origin,cell):
         after+=row[10]!=hit
         towards_light+=hit and not row[10]
         towards_shadow+=not hit and bool(row[10])
-    return dict(rays=len(rows),errors319=before,errors320=after,
-                leaked320=towards_light,blocked320=towards_shadow)
+    return dict(rays=len(rows),errors320=before,errors321=after,
+                leaked321=towards_light,blocked321=towards_shadow)
 
 result=dict(method='1 in 13 front-facing receiver/emitter pairs, binary visibility, 1 mm endpoint offsets, opaque casting triangles')
 for scene,src in [('Casa','atrium/scene.blend'),('Aurea','aurea/salon.blend')]:

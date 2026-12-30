@@ -2,7 +2,7 @@
 const fs=require('fs'),assert=require('assert'),vm=require('vm');
 async function test(name){
   const html=fs.readFileSync('dist/'+name+'.html','utf8');
-  const assets=JSON.parse(html.split('Object.assign(assets,')[1].split(');\n')[0]);
+  const assets=JSON.parse(html.split('const assets=')[1].split(';\n')[0]);
   assets.title=name;assets.views=[{label:'A'}];
   assets.draws=assets.catalog.map(()=>[0,3,0,3,0,1,null,0]);
   const noop=()=>{},els={},attrs={};
@@ -12,7 +12,7 @@ async function test(name){
   for(const [,id] of html.matchAll(/ id="([^"]+)"/g))els[id]=make();
   const el=id=>{assert(els[id],id);return els[id]};
   el('vision').hidden=true;
-  const gl=new Proxy({getError:()=>0,NO_ERROR:0,checkFramebufferStatus:()=>1,FRAMEBUFFER_COMPLETE:1,
+  const gl=new Proxy({createTexture:()=>({}),getError:()=>0,NO_ERROR:0,checkFramebufferStatus:()=>1,FRAMEBUFFER_COMPLETE:1,
     uniform1i(k,v){attrs[k]=v}}, {get:(t,k)=>t[k]??noop});
   const context={assets,document:{body:make(),createElement:make},Option:class{},innerWidth:390,innerHeight:800,
     el,URLSearchParams,clamp:(x,a,b)=>Math.max(a,Math.min(b,x)),binary:noop,setTimeout};

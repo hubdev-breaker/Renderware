@@ -4,7 +4,7 @@ const context=vm.createContext({atob,console});
 vm.runInContext(fs.readFileSync('core/hybrid.js','utf8'),context);
 for(const name of ['Casa','Aurea']){
   const html=fs.readFileSync('dist/'+name+'.html','utf8');
-  const {occluders:cfg,lighting,catalog}=JSON.parse(html.split('Object.assign(assets,')[1].split(');\n')[0]);
+  const {occluders:cfg,lighting,catalog}=JSON.parse(html.split('const assets=')[1].split(';\n')[0]);
   const idx=name==='Casa'?0:1;
   const solver=Function(fs.readFileSync('core/hybrid.js','utf8')+';return transportSolver')()({...cfg,area:lighting.area,sun:lighting.sun});
   const offset=cfg.cell*12;

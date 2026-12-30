@@ -1,17 +1,51 @@
 const el=id=>document.getElementById(id),canvas=el('scene');
 function binary(s){let raw=atob(s),a=new Uint8Array(raw.length);for(let i=0;i<a.length;i++)a[i]=raw.charCodeAt(i);return a}
-function decode(s){
+let halted=false,starting=true,phase='WebGL 2';
+function progress(label){
+  phase=label;
+  if(starting&&!halted)el('status').textContent='A preparar · '+phase
+}
+function fatal(e){
+  if(halted)return;
+  halted=true;
+  el('status').hidden=false;
+  el('status').textContent=phase+' · '+e.message;
+  el('recovery').hidden=false;
+  console.error(e)
+}
+function notice(e){
+  if(halted)return;
+  el('status').textContent=e.message;el('status').hidden=false;
+  setTimeout(()=>{if(!halted)el('status').hidden=true},5000)
+}
+el('retry').onclick=()=>location.reload();
+el('lightBoot').onclick=()=>{
+  const url=new URL(location.href);url.searchParams.set('quality','light');location.replace(url.href)
+};
+canvas.addEventListener('webglcontextlost',e=>{
+  e.preventDefault();fatal(Error('Perdeu-se o contexto WebGL. Reabre a cena para reconstruir os recursos.'))
+});
+async function decode(data){
+  const url=await source(data);
   return new Promise((resolve,reject)=>{
     const image=new Image();
-    image.onload=()=>resolve(image);
-    image.onerror=()=>reject(Error('Falha ao ler uma textura.'));
-    image.src=s;
+    const timer=setTimeout(()=>finish(false),30000);
+    function finish(ok){
+      clearTimeout(timer);image.onload=image.onerror=null;
+      if(ok)resolve(image);else reject(Error('Não foi possível descodificar uma textura.'))
+    }
+    image.onload=()=>finish(true);image.onerror=()=>finish(false);
+    image.src=url
   })
 }
 if(location.hash==='#menu')el('menu').hidden=false;
 async function main(){
-  const gl=canvas.getContext('webgl2',{antialias:true,alpha:false});
-  if(!gl||gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096)throw Error('Abre o HTML num navegador com WebGL 2 e texturas de 4096 px.');
+  const safe=new URLSearchParams(location.search).get('quality')==='light';
+  const gl=canvas.getContext('webgl2',{antialias:!safe,alpha:false});
+  if(!gl)throw Error('WebGL 2 indisponível. Abre o HTML num navegador com aceleração gráfica.');
+  if(gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096)throw Error('A GPU tem de suportar texturas de 4096 px.');
+  if(gl.getParameter(gl.MAX_3D_TEXTURE_SIZE)<Math.max(...assets.grid))
+    throw Error('A GPU não suporta o volume de oclusão de '+assets.grid.join('×')+'.');
   const modes=Object.keys(assets.profiles),storageKey='renderware.profile';
   const programs=new Map(),meter=el('meter');
   let component='total',adaptive=false,compact=false,initial='medium',mode=null,uniforms,dirty=true,busy=false,only=false;
@@ -21,6 +55,7 @@ async function main(){
     if(modes.includes(saved))initial=saved;
     else if(saved==='max')initial='maximum'
   } catch {}
+  if(safe)initial='light';
   // Compile only when a profile is requested. Uniform locations belong to one program.
   let hybrid=false;
   function programFor(name,sparse,adapt){
@@ -43,11 +78,13 @@ async function main(){
       const item={prog,locations};programs.set(id,item);return item
     }catch(e){gl.deleteProgram(prog);throw e}
   }
+  progress('geometria');
   const vertices=gl.createBuffer(),elements=gl.createBuffer(),pages=new Map();
   gl.bindBuffer(gl.ARRAY_BUFFER,vertices);
-  gl.bufferData(gl.ARRAY_BUFFER,binary(assets.mesh),gl.STATIC_DRAW);
+  await geometry(gl,gl.ARRAY_BUFFER,assets.mesh);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,binary(assets.index),gl.STATIC_DRAW);
+  await geometry(gl,gl.ELEMENT_ARRAY_BUFFER,assets.index);
+  if(gl.getError()!==gl.NO_ERROR)throw Error('Falhou a transferência da geometria para a GPU.');
   delete assets.index;delete assets.mesh;
   const indexType=assets.indexSize===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT;
   for(const draw of assets.draws){
@@ -74,19 +111,22 @@ async function main(){
     gl.texParameteri(tex,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     return handle
   }
-  // Decode all replacements before changing any binding. Keep the previous
-  // set alive until the whole transaction has succeeded.
+  // Decode one map at a time. Restore live bindings while awaiting the next
+  // part. Publish the complete set together, or leave the old set untouched.
   async function loadMaps(changes){
-    const pictures=await Promise.all(changes.map(([,data])=>decode(data)));
     const pending=[];
     try{
-      for(const [i,[unit]] of changes.entries()){
-        const handle=upload(unit,pictures[i],unit===4);
+      for(const [unit,data] of changes){
+        progress(({0:'luz difusa',3:'reflexos',4:'visibilidade solar'})[unit]);
+        const pic=await decode(data);
+        const handle=upload(unit,pic,unit===4);
+        pending.push([unit,handle]);
+        pic.removeAttribute('src');
         if(unit===0){
-          const key=['map','mapSmall','indirect'].find(k=>assets[k]===changes[i][1]);
+          const key=['map','mapSmall','indirect'].find(k=>assets[k]===data);
           for(const [x,y,w,h,pixels] of assets.patches[key]||[])gl.texSubImage2D(tex,0,x,y,w,h,gl.RGB,gl.UNSIGNED_BYTE,binary(pixels))
         }
-        pending.push([unit,handle]);
+        gl.bindTexture(tex,activeMaps.get(unit)||null);
         if(!handle||gl.getError()!==gl.NO_ERROR)throw Error('Memória insuficiente para mudar a qualidade.')
       }
     }catch(e){
@@ -98,22 +138,27 @@ async function main(){
     }
     for(const [unit,handle] of pending){
       if(activeMaps.has(unit))gl.deleteTexture(activeMaps.get(unit));
+      gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(tex,handle);
       activeMaps.set(unit,handle)
     }
   }
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(arr,gl.createTexture());
   gl.texStorage3D(arr,1+Math.floor(Math.log2(assets.side)),gl.RGBA8,assets.side,assets.side,assets.tiles.length);
   for(let i=0;i<assets.tiles.length;i++){
+    progress('materiais '+(i+1)+'/'+assets.tiles.length);
     const pic=await decode(assets.tiles[i]);
-    gl.texSubImage3D(arr,0,0,0,i,assets.side,assets.side,1,gl.RGBA,gl.UNSIGNED_BYTE,pic)
+    gl.texSubImage3D(arr,0,0,0,i,assets.side,assets.side,1,gl.RGBA,gl.UNSIGNED_BYTE,pic);
+    pic.removeAttribute('src')
   }
   delete assets.tiles;
   gl.generateMipmap(arr);gl.texParameteri(arr,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   gl.enable(gl.DEPTH_TEST);
+  progress('cor e superfícies');
   upload(2,await decode(assets.lut));
   if(assets.localMap){upload(6,await decode(assets.localMap));delete assets.localMap}
   // Unpack the R8 distance slices once. The GPU interpolates all three axes.
   const [X,Y,Z]=assets.grid,volume=gl.TEXTURE_3D;
+  progress('oclusão 3D');
   const slices=upload(5,await decode(assets.distance),true);
   const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,tex,slices,0);
@@ -155,8 +200,10 @@ async function main(){
   async function select(name,sparse=compact,adapt=adaptive,layer=component){
     if(busy||(name===mode&&sparse===compact&&adapt===adaptive&&layer===component))return;
     busy=true;
+    let published=false;
     for(const key of [...modes,'compact','adaptive','bake','total','direct','indirect','compare'])el(key).disabled=true;
     try {
+      progress('shader '+name);
       const next=programFor(name,sparse,adapt);
       const changeAtlas=!mode||assets.profiles[name].atlas!==assets.profiles[mode].atlas;
       const small=assets.profiles[name].small;
@@ -166,8 +213,8 @@ async function main(){
       if(!mode||adapt!==adaptive)changes.push([3,adapt?assets.radiance:assets.field]);
       if(changeAtlas||sparse!==compact)changes.push([4,sparse?(small?assets.compactSmall:assets.compactSun):(small?assets.sunSmall:assets.sun)]);
       if(changes.length)await loadMaps(changes);
-      activateProgram(next);
-      if(mode&&changeAtlas)lighting.atlasChanged();
+      published=true;activateProgram(next);
+      if(mode&&mode!==name)lighting.atlasChanged(assets.profiles[name].captureSize);
       mode=name;compact=sparse;adaptive=adapt;component=layer;resize();restartMeter();
       for(const key of ['total','direct','indirect'])el(key).setAttribute('aria-pressed',String(key===component));
       el('adaptive').setAttribute('aria-pressed',String(adaptive));
@@ -177,14 +224,15 @@ async function main(){
       try{localStorage.setItem(storageKey,name)}catch{}
     }catch(e){
       if(!mode)throw e;
-      el('status').textContent=e.message;el('status').hidden=false;
-      setTimeout(()=>el('status').hidden=true,4000)
+      if(published){fatal(e);return}
+      notice(e)
     }finally{
       busy=false;
       for(const key of [...modes,'compact','adaptive','bake','total','direct','indirect','compare'])el(key).disabled=false
     }
   }
   await select(initial);
+  progress('sondas e visor');
   el('adaptive').onclick=()=>select(mode,compact,!adaptive);
   el('compact').onclick=()=>select(mode,!compact);
   for(const name of modes)el(name).onclick=()=>select(name);
@@ -239,7 +287,7 @@ async function main(){
     el("views").value=key;p={x,y,z,a,b};lens=optics;walk=0;free=false;auto(null);projection()
   }
   function reset(){place(0)}
-  document.title=assets.title+' · Renderware 3.20';
+  document.title=assets.title+' · Renderware 3.21';
   assets.views.forEach((v,i)=>el('views').add(new Option(v.label,i)));
   el('views').onchange=e=>{place(+e.target.value);e.target.blur()};
   el('views').hidden=assets.views.length<2;
@@ -248,16 +296,21 @@ async function main(){
   const scenes=Object.keys(assets.refs);
   const slider=el('slider');
   slider.oninput=()=>el('plate').style.setProperty('--cut',slider.value+'%');
+  let comparison=0;
   async function compare(key){
+    const ticket=++comparison;
+    let reference;
+    try{reference=await source(assets.refs[key])}catch(e){if(ticket===comparison)notice(e);return}
+    if(ticket!==comparison||busy||visor.paused())return;
     if(component!=='total'){
       await select(mode,compact,adaptive,'total');
-      if(component!=='total')return
+      if(component!=='total'||ticket!==comparison)return
     }
     study=key;keys.clear();drag=null;lateral=longitudinal=0;joy=null;
     gl.uniform1i(uniforms.diffuseOnly,0);
     document.body.classList.toggle('studying',true);el('study').hidden=false;
     for(const k of scenes)el('ref'+k).classList.toggle('active',k===key);
-    el('reference').src=assets.refs[key];
+    el('reference').src=reference;
     el('reference').alt='Cycles · '+assets.views[key].label;
     place(key)
   }
@@ -273,13 +326,14 @@ async function main(){
     compare(scenes.includes(current)?current:scenes.reduce((a,b)=>distance(a)<distance(b)?a:b))
   };
   el('exit').onclick=()=>{
+    comparison++;el('reference').removeAttribute('src');
     study=null;el('study').hidden=true;document.body.classList.toggle('studying',false);
     gl.uniform1i(uniforms.diffuseOnly,Number(only));projection()
   };
-  el('studio').onclick=()=>{
+  el('studio').onclick=async()=>{
     keys.clear();auto(null);drag=null;joy=null;lateral=longitudinal=0;
     const frame=el('lab');
-    if(!frame.srcdoc)frame.srcdoc=new TextDecoder().decode(binary(assets.studio));
+    try{if(!frame.srcdoc)frame.srcdoc=new TextDecoder().decode(binary(await source(assets.studio)))}catch(e){notice(e);return}
     el('dialog').showModal()
   };
   el('closeLab').onclick=()=>el('dialog').close();
@@ -383,6 +437,10 @@ async function main(){
   }
   const outline=selectionPass(gl,canvas,pages,elements,indexType);
   function frame(now){
+    if(halted)return;
+    try{render(now)}catch(e){fatal(e)}
+  }
+  function render(now){
     const dt=clamp((now-last)*.001,0,.06);last=now;
     if(t!==null){
       dirty=true;t+=dt;p=tourAt(t);if(t>=route[route.length-1][0])auto(null)
@@ -397,14 +455,15 @@ async function main(){
       move(p,(x*Math.cos(p.a)+y*Math.sin(p.a))*step,(y*Math.cos(p.a)-x*Math.sin(p.a))*step,dt*(has('KeyE')-has('KeyQ')))
     }
     requestAnimationFrame(frame);
-    if(!busy)lighting.flush();
-    if(!busy&&hybrid!==lighting.applied()){
+    if(busy)return;
+    lighting.flush();
+    if(hybrid!==lighting.applied()){
       hybrid=lighting.applied();
       activateProgram(programFor(mode,compact,adaptive));projection();dirty=true
     }
-    if(!busy&&!study)visor.tick(now);
-    if(!busy&&!study&&component==='total'&&!readPoint&&!visor.paused())face=lighting.next();
-    if(!busy&&dirty)syncGI();
+    if(!study)visor.tick(now);
+    if(!study&&component==='total'&&!readPoint&&!visor.paused())face=lighting.next();
+    if(dirty)syncGI();
     if(!dirty&&!face&&!readPoint){
       if(lastDraw!==null&&now-lastDraw>=900)restartMeter();
       return
@@ -481,14 +540,21 @@ async function main(){
       if(switched)gl.useProgram(programFor(mode,compact,adaptive).prog)
     }
     if(face){
-      lighting.begin();gl.uniform1i(uniforms.diffuseOnly,1);
-      if(face.needsRest){draw(0,3);lighting.storeRest()}
-      if(face.stage>1)gl.clearColor(128/255,128/255,128/255,1);
-      draw(0,face.stage);
-      if(face.stage>1)gl.clearColor(0,0,0,1);
-      // A completed face group updates text. The scene only needs another
-      // full frame when the entire field becomes visible.
-      if(lighting.end(face))syncGI();
+      // Never batch work during motion. In idle frames submit up to three
+      // faces within a short CPU budget and yield before redrawing the view.
+      const deadline=performance.now()+2;
+      let budget=wasDirty||mode==='light'?1:mode==='maximum'?2:3;
+      do{
+        lighting.begin();gl.uniform1i(uniforms.diffuseOnly,1);
+        if(face.needsRest){draw(0,3);lighting.storeRest()}
+        if(face.stage>1)gl.clearColor(128/255,128/255,128/255,1);
+        draw(0,face.stage);
+        if(face.stage>1)gl.clearColor(0,0,0,1);
+        // A completed face group updates text. The scene only needs another
+        // full frame when the entire field becomes visible.
+        if(lighting.end(face))syncGI();
+        face=--budget>0&&!dirty&&performance.now()<deadline?lighting.next():null
+      }while(face);
       gl.uniform1i(uniforms.diffuseOnly,Number(only&&!study));
       gl.viewport(...viewRect);face=null;
       if(!wasDirty&&!dirty)return
@@ -509,8 +575,7 @@ async function main(){
     if(reflect){
       let target;
       try{target=reflectionTarget()}catch(error){
-        el('status').textContent=error.message;el('status').hidden=false;
-        setTimeout(()=>el('status').hidden=true,4500);
+        notice(error);
         draw(0);return
       }
       gl.activeTexture(gl.TEXTURE7);gl.bindTexture(tex,null);
@@ -527,7 +592,7 @@ async function main(){
   let readPoint=null,face=null;
   // The URL transfers the explicit choice between the menu and the player,
   // including on file://. Fresh entries always default to fixed indirect light.
-  const lighting=createLighting(gl,assets,()=>{dirty=true},new URLSearchParams(location.search).get('gi')==='hybrid');
+  const lighting=createLighting(gl,assets,()=>{dirty=true},new URLSearchParams(location.search).get('gi')==='hybrid',assets.profiles[mode].captureSize);
   let lastState='';
   function syncGI(){
     const info=lighting.status();
@@ -577,11 +642,13 @@ async function main(){
     profile(){return mode}
   });
   visor.example(location.search);
-  el('status').hidden=true;
+  if(halted)return;
+  starting=false;phase='renderização';el('status').hidden=true;
   frame(last);
+  if(halted)return;
+  if(gl.getError()!==gl.NO_ERROR)throw Error('Falhou a primeira imagem WebGL. Experimenta Light.');
   const hint=el('hint');
   hint.textContent=getComputedStyle(pad).display==='none'?'WASD andar · arrastar para olhar · Q / E altura · T percurso':'Usa o círculo para andar e arrasta a imagem para olhar';
   hint.hidden=false;setTimeout(()=>hint.style.opacity=0,5600)
 }
-main().catch(e=>{el('status').hidden=false;el('status').textContent=e.message;console.error(e)});
-
+main().catch(fatal);

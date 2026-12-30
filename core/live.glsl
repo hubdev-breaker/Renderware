@@ -1,18 +1,31 @@
-vec3 sampleLive(vec3 d,int id,float rough,vec3 rest){
-  vec3 a=abs(d);vec2 st;int face;
-  if(a.x>=max(a.y,a.z)){face=d.x>0.?0:1;st=vec2(-sign(d.x)*d.y,d.z)/a.x;}
-  else if(a.y>=a.z){face=d.y>0.?2:3;st=vec2(sign(d.y)*d.x,d.z)/a.y;}
-  else{face=d.z>0.?4:5;st=vec2(d.x,-sign(d.z)*d.y)/a.z;}
-  vec3 coord=vec3(st*.5+.5,float(6*(id%24)+face));
+// Cube faces live in a 2D array. Reproject the filter footprint across
+// dominant-axis ties and blend signed radiance in linear space.
+vec3 faceLight(vec2 uv,int face,int id,float lod){
+  vec3 e=textureLod(captures,vec3(uv*.5+.5,float(6*(id%24)+face)),lod).rgb;
 #ifdef RW_HYBRID
   if(id>=24){
-    float lod=clamp(log2(1.+64.*rough*rough),0.,6.);
-    vec3 e=(textureLod(captures,coord,lod).rgb*255.-128.)/127.;
-    return max(vec3(0.),rest+64.*e*abs(e));
+    e=(e*255.-128.)/127.;
+    return 64.*e*abs(e);
   }
 #endif
-  vec3 e=textureLod(captures,coord,rough*5.).rgb;
   return e*e*16.;
+}
+vec3 sampleLive(vec3 d,int id,float rough,vec3 rest){
+  float side=float(textureSize(captures,0).x);
+  float lod=clamp(rough*5.+log2(side/64.),0.,floor(log2(side)));
+#ifdef RW_HYBRID
+  if(id>=24)lod=min(log2(1.+side*rough*rough),floor(log2(side)));
+#endif
+  vec3 a=abs(d);
+  float peak=max(a.x,max(a.y,a.z));
+  float footprint=min(.25,exp2(lod)/side);
+  vec3 w=smoothstep(vec3(1.-footprint),vec3(1.),a/max(peak,1.e-8));
+  vec3 v=vec3(0.);
+  if(w.x>0.)v+=w.x*faceLight(vec2(-sign(d.x)*d.y,d.z)/a.x,d.x>0.?0:1,id,lod);
+  if(w.y>0.)v+=w.y*faceLight(vec2(sign(d.y)*d.x,d.z)/a.y,d.y>0.?2:3,id,lod);
+  if(w.z>0.)v+=w.z*faceLight(vec2(d.x,-sign(d.z)*d.y)/a.z,d.z>0.?4:5,id,lod);
+  v/=max(dot(w,vec3(1.)),1.e-8);
+  return id>=24?max(vec3(0.),rest+v):v;
 }
 vec3 fieldSample(vec3 ray,float band,float rough){
   if(!customField)return radiance(ray,band,rough);
@@ -33,22 +46,7 @@ vec3 fieldSample(vec3 ray,float band,float rough){
   return sum/max(total,1.e-8);
 }
 uniform float curve;
-// Cross-bilateral reconstruction in linear light, attenuated at sharp boundaries.
+// The compiler reconstructs irradiance before encoding the atlas.
 vec3 illumination(vec2 st){
-  vec3 c=texture(light,st).rgb;
-  vec2 extent=vec2(textureSize(light,0));
-  vec2 span=fwidth(st)*extent;
-  float under=smoothstep(1.,4.,max(span.x,span.y));
-  vec2 d=1.4/extent;
-  float exponent=curve>1.?10.:5.;
-  vec3 y=exp2(c*exponent)-1.;
-  vec3 sum=y;float total=1.;
-  for(int j=0;j<4;j++){
-    vec2 s=j<2?vec2(d.x,0.):vec2(0.,d.y);
-    vec3 p=exp2(texture(light,st+(j%2==0?s:-s)).rgb*exponent)-1.;
-    vec3 delta=(p-y)/(.036*max(1.,curve)+.17*y);
-    float w=mix(.8/(1.+dot(delta,delta)),.28,under*.48);
-    sum+=p*w;total+=w;
-  }
-  return sum/(total*max(curve,1.));
+  return (exp2(texture(light,st).rgb*10.)-1.)/curve;
 }

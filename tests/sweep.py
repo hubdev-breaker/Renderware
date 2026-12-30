@@ -1,6 +1,6 @@
 """Static regression against Cycles. Build folders contain standalone HTMLs.
 
-python tests/sweep.py /tmp/sweep ../standalone-317 ../standalone-319 ./standalone-320
+python tests/sweep.py /tmp/sweep ../standalone-319 ../standalone-320 ./standalone-321
 python tests/sweep.py /tmp/sweep --score-only
 """
 from pathlib import Path
@@ -10,8 +10,8 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter
 root=Path(__file__).resolve().parents[1]
 scenes={'Casa':'atrium/scene.blend','Aurea':'aurea/salon.blend'}
-runs={'static317':('3.17',0),'static319':('3.19',0),'static320':('3.20',0),
-      'ms319':('3.19',4),'ms320':('3.20',4)}
+runs={'static319':('3.19',0),'static320':('3.20',0),
+      'static321':('3.21',0),'ms321':('3.21',4),'ms320':('3.20',4)}
 
 def render(work,builds):
     def run(*cmd,**env):
@@ -54,7 +54,7 @@ def score(work):
         out['runs'][folder]=dict(version=version,msaa=msaa,mean=avg,frames=rows)
         print(version,msaa,len(rows),avg)
     for prefix in ('static','ms'):
-        a,b=[out['runs'][prefix+t]['frames'] for t in ('319','320')]
+        a,b=[out['runs'][prefix+t]['frames'] for t in ('320','321')]
         print(prefix,'lower MAE',sum(x['mae']<y['mae'] for x,y in zip(b,a)),
               'higher SSIM',sum(x['ssim']>y['ssim'] for x,y in zip(b,a)))
     (root/'docs/gi/static.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n')
@@ -66,6 +66,6 @@ if __name__=='__main__':
     parser.add_argument('--score-only',action='store_true')
     args=parser.parse_args()
     if not args.score_only:
-        if len(args.builds)!=3:parser.error('Provide build directories for 3.17, 3.19 and 3.20')
-        render(args.work.resolve(),dict(zip(['3.17','3.19','3.20'],[p.resolve() for p in args.builds])))
+        if len(args.builds)!=3:parser.error('Provide build directories for 3.19, 3.20 and 3.21')
+        render(args.work.resolve(),dict(zip(['3.19','3.20','3.21'],[p.resolve() for p in args.builds])))
     score(args.work.resolve())

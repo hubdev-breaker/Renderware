@@ -46,7 +46,7 @@ def describe(assets,lighting,aux,labels,recipes):
 
 def player(root=Path('.')):
     html=(root/'player.html').read_text()
-    for tag,file in [('HUD','visor.html'),('MOTION','motion.js'),('RUNTIME','runtime.js'),('VISOR','visor.js'),('GIZMO','gizmo.js'),('OUTLINE','outline.js'),('HYBRID','hybrid.js'),('LIGHTING','lighting.js')]:
+    for tag,file in [('HUD','visor.html'),('MOTION','motion.js'),('LOADER','loader.js'),('RUNTIME','runtime.js'),('VISOR','visor.js'),('GIZMO','gizmo.js'),('OUTLINE','outline.js'),('HYBRID','hybrid.js'),('LIGHTING','lighting.js')]:
         html=html.replace('__'+tag+'__',(root/file).read_text())
     return html
 

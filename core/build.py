@@ -18,12 +18,13 @@ side,files=prepare()
 Image.open(out/'view.png').convert('RGB').save(out/'view.png')
 buffers=pack()
 volume=json.loads((out/'volume.json').read_text())
-src=np.asarray(Image.open(out/'light.png'))
+from reconstruct import prepare_light
+lighting=json.loads((out/'lighting.json').read_text())
+src=prepare_light(out,lighting)
 n=len(src)
 if src.shape!=(n,n,3) or n%2 or n>4096:raise ValueError('Invalid transport size')
 half=n//2
-lighting=json.loads((out/'lighting.json').read_text())
-divider=25.5 if lighting.get('curve')==32 else 51.
+divider=25.5
 linear=np.exp2(np.arange(256,dtype='f')/divider)
 dst=np.zeros((half,half,3),'u1')
 for i in range(3):
@@ -43,8 +44,12 @@ assets=dict(draws=buffers['draws'],indexSize=buffers['indexSize'],pack=volume['p
     localMap=image('local.png') if local else None,studio=data('lab.html') if (out/'lab.html').exists() else None,
     radianceMiB=[round(radiance[key]/2**20,2) for key in ('direct_bytes','atlas_bytes')])
 for key,name in dict(lut='view',distance='distance',field='field',sun='sun',sunSmall='sun-small',
-    compactSun='visibility',compactSmall='visibility-small',mapSmall='light-small',map='light',
-    direct='direct',indirect='indirect',radiance='radiance').items():assets[key]=image(name+'.png')
+    compactSun='visibility',compactSmall='visibility-small',mapSmall='light-small',map='filtered',
+    direct='direct-view',indirect='indirect-view',radiance='radiance').items():assets[key]=image(name+'.png')
+# A non-solar rig has no directional visibility term, including in the visor.
+if not any(lighting['sun']['energy']):
+    Image.new('L',(1,1),255).save(out/'constant.png')
+    for key in ('sun','sunSmall','compactSun','compactSmall'):assets[key]=image('constant.png')
 from inspection import player,describe,surfaces,seam_patches
 from voxel import per_draw
 assets["occluders"]=per_draw(out,buffers,volume)

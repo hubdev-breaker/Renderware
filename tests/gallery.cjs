@@ -10,7 +10,7 @@ const app=vm.createContext({document:{createElement:make,getElementById:x=>els[x
 vm.runInContext(fs.readFileSync(folder+'data.js','utf8')+html.split('<script>')[1].split('</script>')[0],app);
 for(const name of ['Casa','Aurea']){
   const html=fs.readFileSync('dist/'+name+'.html','utf8');
-  const {catalog,lighting}=JSON.parse(html.split('Object.assign(assets,')[1].split(');\n')[0]);
+  const {catalog,lighting}=JSON.parse(html.split('const assets=')[1].split(';\n')[0]);
   els[name].onclick();
   for(const v of els.cases.children){
     v.onclick();

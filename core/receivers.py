@@ -86,7 +86,7 @@ def samples(out,assets,side=320):
             E=((np.exp2(direct.astype('f')/32)-1)+(np.exp2(indirect.astype('f')/32)-1))/32
             val=E[np.minimum(E.shape[0]-1,(a[:,7]*E.shape[0]).astype(int)),np.minimum(E.shape[1]-1,(a[:,6]*E.shape[1]).astype(int))]
         else:
-            img=np.asarray(Image.open(out/'light.png'))
+            img=np.asarray(Image.open(out/'filtered.png'))
             h,w=img.shape[:2]
             raw=img[np.clip((a[:,7]*h).astype(int),0,h-1),np.clip((a[:,6]*w).astype(int),0,w-1)].astype('f')
             curve=assets['lighting'].get('curve',1)

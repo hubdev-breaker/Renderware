@@ -7,6 +7,11 @@ for(const [name,c] of Object.entries(cases)){
   const a=JSON.parse(fs.readFileSync(stem+'.json','utf8'));
   const {occluders,lighting}=a;
   const solve=factory({...occluders,area:lighting.area,sun:lighting.sun});
+  if(process.env.WARM){
+    const start=performance.now();
+    solve({edits:[],lights:[]});
+    console.log(name,'prepare',Math.round(performance.now()-start),'ms')
+  }
   const i=a.catalog.findIndex(q=>q.label===c.object),pivot=a.draws[i].slice(2,5);
   const add=(v,s)=>v.map((n,k)=>n+s[k]);
   const lamps=lighting.area.map((q,source)=>({...q,source,gain:1}));

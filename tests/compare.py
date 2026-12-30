@@ -2,7 +2,7 @@
 
 python3 tests/compare.py OUT_DIR BUILD_DIR OLD_DIR
 BUILD_DIR contains standalone Casa.html and Aurea.html. OLD_DIR contains
-the 3.19 HTML files and its core/ directory. Existing frames can be scored
+the 3.20 HTML files and its core/ directory. Existing frames can be scored
 with --score-only. The generated PNGs are not filtered or resampled.
 """
 from pathlib import Path
@@ -83,7 +83,7 @@ def score(work,dest):
     for m in modes:
         print(m,'average image / delta',*(np.mean([r[m][k] for r in rows]) for k in ['image','delta']))
     for k in ['image','delta']:
-        print('3.20 improvements',k,*[sum(r['new'][k]<r[m][k] for r in rows) for m in modes[:-1]])
+        print('3.21 improvements',k,*[sum(r['new'][k]<r[m][k] for r in rows) for m in modes[:-1]])
     (dest/'data.js').write_text('const dataset='+json.dumps(result,ensure_ascii=False,indent=2)+';\n')
 
 if __name__=='__main__':

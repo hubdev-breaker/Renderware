@@ -13,11 +13,19 @@ function transportSolver(config){
     return ids.subarray(0,count)
   });
   const base=new Uint8Array(X*Y*Z);
-  for(const ids of points)for(const i of ids)base[i]=1;
-  function field(grid,lo,hi){
+  // One bit per half-cell. Combining casts is a union, even across draws.
+  const masks=config.masks.map(text=>atob(text));
+  function merge(grid,id){
+    const ids=points[id],bits=masks[id];
+    if(bits.length!==ids.length)throw Error('Invalid subcell mask');
+    for(let j=0;j<ids.length;j++)grid[ids[j]]|=bits.charCodeAt(j)
+  }
+  for(let id=0;id<points.length;id++)merge(base,id);
+  function field(grid,lo,hi,dims=dim){
+    const [X,Y]=dims;
     // Exact separable squared Euclidean distance transform. The halo keeps
     // unchanged occluders outside the upload region in the minimisation.
-    const a=lo.map(x=>Math.max(0,x-12)),[x,y,z]=hi.map((x,i)=>Math.min(x+12,dim[i])-a[i]);
+    const a=lo.map(x=>Math.max(0,x-12)),[x,y,z]=hi.map((x,i)=>Math.min(x+12,dims[i])-a[i]);
     const data=new Float32Array(x*y*z);
     for(let k=0,o=0;k<z;k++)for(let j=0;j<y;j++){
       let addr=((a[2]+k)*Y+a[1]+j)*X+a[0];
@@ -56,20 +64,24 @@ function transportSolver(config){
     const grid=new Uint8Array(base.length),moved=new Map(edits);
     for(const [id,ids] of points.entries()){
       const e=moved.get(id);
-      if(!e){for(const i of ids)grid[i]=1;continue}
+      if(!e){merge(grid,id);continue}
       if(e.hidden)continue;
       const {matrix:m,p,pivot}=e;
       const sx=Math.min(3,Math.ceil(Math.max(1,...[0,3,6].map(j=>Math.hypot(m[j],m[j+1],m[j+2])))-1e-6));
-      for(const i of ids){
-        const x=i%X,y=Math.floor(i/X)%Y,z=Math.floor(i/(X*Y));
-        for(let r=0;r<sx**3;r++){
-          const u=(x+(r%sx+.5)/sx)*cell+origin[0]-pivot[0];
-          const v=(y+(Math.floor(r/sx)%sx+.5)/sx)*cell+origin[1]-pivot[1];
-          const w=(z+(Math.floor(r/(sx*sx))+.5)/sx)*cell+origin[2]-pivot[2];
-          const a=Math.floor((p[0]-origin[0]+m[0]*u+m[3]*v+m[6]*w)/cell);
-          const b=Math.floor((p[1]-origin[1]+m[1]*u+m[4]*v+m[7]*w)/cell);
-          const c=Math.floor((p[2]-origin[2]+m[2]*u+m[5]*v+m[8]*w)/cell);
-          if(a>=0&&b>=0&&c>=0&&a<X&&b<Y&&c<Z)grid[(c*Y+b)*X+a]=1
+      for(let j=0;j<ids.length;j++){
+        const i=ids[j],x=i%X,y=Math.floor(i/X)%Y,z=Math.floor(i/(X*Y));
+        for(let bits=masks[id].charCodeAt(j);bits;bits&=bits-1){
+          const k=31-Math.clz32(bits&-bits);
+          for(let r=0;r<sx**3;r++){
+            const u=(x+.5*((k&1)+(r%sx+.5)/sx))*cell+origin[0]-pivot[0];
+            const v=(y+.5*(((k>>1)&1)+(Math.floor(r/sx)%sx+.5)/sx))*cell+origin[1]-pivot[1];
+            const w=(z+.5*((k>>2)+(Math.floor(r/(sx*sx))+.5)/sx))*cell+origin[2]-pivot[2];
+            const a=Math.floor(2*(p[0]-origin[0]+m[0]*u+m[3]*v+m[6]*w)/cell);
+            const b=Math.floor(2*(p[1]-origin[1]+m[1]*u+m[4]*v+m[7]*w)/cell);
+            const c=Math.floor(2*(p[2]-origin[2]+m[2]*u+m[5]*v+m[8]*w)/cell);
+            if(a>=0&&b>=0&&c>=0&&a<2*X&&b<2*Y&&c<2*Z)
+              grid[((c>>1)*Y+(b>>1))*X+(a>>1)]|=1<<((a&1)|((b&1)<<1)|((c&1)<<2))
+          }
         }
       }
     }
@@ -118,13 +130,30 @@ function transportSolver(config){
   unpack(surfaces.main,0,page);unpack(surfaces.aux,page,page/4);
   const stride=4,W=Math.ceil(X/stride),H=Math.ceil(Y/stride),D=Math.ceil(Z/stride);
   const samples=32;
-  // Voxels are sampled in world-space cells. Return the first occluder,
-  // never a receiver on the far side of an intervening wall.
-  function trace(g,x,y,z,u,v,w,end){
-    for(let s=.6;s<end;s+=.82){
+  // Conservative empty-space skipping. The EDT is rounded to 1/8 block.
+  // Subtract the rounding bound and both block radii before skipping samples.
+  const shape=dim.map(n=>Math.ceil(n/2)),[A,B,C]=shape;
+  function clearance(g){
+    const packed=new Uint8Array(A*B*C);
+    for(let z=0,j=0;z<Z;z++)for(let y=0;y<Y;y++){
+      const row=((z>>1)*B+(y>>1))*A;
+      for(let x=0;x<X;x++,j++)if(g[j])packed[row+(x>>1)]=1
+    }
+    const dist=field(packed,[0,0,0],shape,shape);
+    for(let j=0;j<dist.length;j++)dist[j]=Math.max(1,Math.ceil(((dist[j]-.5)*.25-3.465)/.82));
+    return dist
+  }
+  function trace(g,x,y,z,u,v,w,end,fine=false){
+    const skip=g.skip,step=fine ? .41 : .82;
+    for(let s=fine ? .3 : .6;s<end;){
       const a=x+u*s,b=y+v*s,c=z+w*s;
       if(a<0||b<0||c<0||a>=X||b>=Y||c>=Z)break;
-      if(g[((c|0)*Y+(b|0))*X+(a|0)])return (((c/stride)|0)*H+((b/stride)|0))*W+((a/stride)|0)
+      const n=skip[((c>>1)*B+(b>>1))*A+(a>>1)];
+      if(n>1){s+=n*.82;continue}
+      const mask=g[((c|0)*Y+(b|0))*X+(a|0)];
+      if(mask&&(!fine||(mask&(1<<(((2*a)&1)|(((2*b)&1)<<1)|(((2*c)&1)<<2))))))
+        return ((c>>2)*H+(b>>2))*W+(a>>2);
+      s+=step
     }
     return -1
   }
@@ -134,6 +163,7 @@ function transportSolver(config){
     return {U:s*Math.cos(angle),V:s*Math.sin(angle),N:Math.sqrt(1-f)}
   });
   function graph(grid,edits,region){
+    grid.skip=clearance(grid);
     const ref=edits.length?original:null,remap=ref?new Int32Array(ref.patches.length).fill(-1):null;
     const lo=region?.low?.slice()||dim.slice(),hi=region?.high?.slice()||[0,0,0];
     // Include changed receivers even when two meshes share occupied voxels.
@@ -287,7 +317,7 @@ function transportSolver(config){
         const p=patches[i],x=p.x,y=p.y,z=p.z,a=p.u,b=p.v,c=p.w;
         const facing=(x-px)*n[0]+(y-py)*n[1]+(z-pz)*n[2];
         if(facing<=0)continue;
-        const ox=x+.95*a,oy=y+.95*b,oz=z+.95*c;
+        const ox=x+.52*a,oy=y+.52*b,oz=z+.52*c;
         if(reuse&&p.source>=0){
           const xx=cx-ox,yy=cy-oy,zz=cz-oz,rx=px-ox,ry=py-oy,rz=pz-oz;
           const d=Math.max(0,Math.min(1,(xx*rx+yy*ry+zz*rz)/Math.max(1e-9,rx*rx+ry*ry+rz*rz)));
@@ -305,7 +335,7 @@ function transportSolver(config){
           const d2=dx*dx+dy*dy+dz*dz;
           // Bias only the ray origin. Keep the endpoint on the emitter.
           const hx=t[0]-ox,hy=t[1]-oy,hz=t[2]-oz,d=Math.sqrt(hx*hx+hy*hy+hz*hz);
-          if(d>.05&&trace(grid,ox,oy,oz,hx/d,hy/d,hz/d,d-.05)>=0)continue;
+          if(d>.05&&trace(grid,ox,oy,oz,hx/d,hy/d,hz/d,d-.05,true)>=0)continue;
           form+=receiver*facing/(d2*(d2+Math.abs(factor)*.35))
         }
         const energy=Math.min(Math.abs(factor)*form,q.gain??1)*sign;
@@ -335,7 +365,7 @@ function transportSolver(config){
     }
     return interpolate(G,E)
   }
-  let original,staticDirect,staticGI,geometry,previous='',region;
+  let original,staticDirect,staticGI,staticSolar,geometry,previous='',region;
   function solve(edits,lights){
     if(!original)original=graph(base,[]);
     const key=JSON.stringify(edits);
@@ -379,10 +409,14 @@ function transportSolver(config){
       const f=cache.get(key);
       for(let i=0;i<total;i++)for(let k=0;k<3;k++)delta[3*i+k]+=f[i]*power[k]
     }
+    const editsByDraw=new Map(edits);
     const solar=edits.length&&sun&&sun.energy.some(x=>x>0);
+    // A caster edit only affects a solar ray that crosses its swept bounds.
+    if(solar&&!staticSolar)staticSolar=new Int8Array(total).fill(-1);
+    const [cx,cy,cz]=geometry.center,radius2=(geometry.radius+1)**2;
     function disk(g,p,j){
       const [a,b,c]=sun.L,x=p[j+3],y=p[j+4],z=p[j+5];
-      return trace(g,p[j]+1.5*x,p[j+1]+1.5*y,p[j+2]+1.5*z,a,b,c,Math.max(X,Y,Z)*1.75)<0?1:0
+      return trace(g,p[j]+.52*x,p[j+1]+.52*y,p[j+2]+.52*z,a,b,c,Math.max(X,Y,Z)*1.75,true)<0?1:0
     }
     for(let i=0;i<total;i++){
       const b=ids[i],a=old[i];if(b<0||a<0)continue;
@@ -391,11 +425,17 @@ function transportSolver(config){
         const j=i*6,[x,y,z]=sun.L;
         const before=rest[j+3]*x+rest[j+4]*y+rest[j+5]*z,after=pos[j+3]*x+pos[j+4]*y+pos[j+5]*z;
         if(before>0||after>0){
-          const v=disk(base,rest,j),w=disk(grid,pos,j);
-          visibility[i]=w-v;sunDiff=(w*Math.max(0,after)-v*Math.max(0,before))/Math.PI;
-          if(sunDiff<0){
-            const e=-sunDiff*sun.energy[1],diffuse=staticGI[3*i+1]+staticDirect[3*i+1];
-            attenuation[i]=e/Math.max(.0001,baked[3*i+1],e+diffuse)
+          const same=!editsByDraw.has(owner[i]);
+          const dx=cx-rest[j],dy=cy-rest[j+1],dz=cz-rest[j+2];
+          const t=Math.max(0,dx*x+dy*y+dz*z);
+          if(!same||dx*dx+dy*dy+dz*dz-t*t<=radius2){
+            const v=staticSolar[i]<0?(staticSolar[i]=disk(base,rest,j)):staticSolar[i];
+            const w=disk(grid,pos,j);
+            visibility[i]=w-v;sunDiff=(w*Math.max(0,after)-v*Math.max(0,before))/Math.PI;
+            if(sunDiff<0){
+              const e=-sunDiff*sun.energy[1],diffuse=staticGI[3*i+1]+staticDirect[3*i+1];
+              attenuation[i]=e/Math.max(.0001,baked[3*i+1],e+diffuse)
+            }
           }
         }
       }
@@ -429,10 +469,10 @@ function transportSolver(config){
     // ownership of this buffer once. WebGL stores it in filterable RGBA16F.
     const pixels=new Float32Array(4*4*page);
     function write(start,width,layer){
-      const end=start+width*width;
+      const end=start+width*width,sums=new Float64Array(8);
       for(let i=start;i<end;i++){
         const x=(i-start)%width,y=((i-start)/width)|0,j=4*(layer*page+y*side+x);
-        const sums=[0,0,0,0,0,0,0,0];let count=0;
+        sums.fill(0);let count=0;
         for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){
           const t=i+b*width+a;
           if(x+a<0||x+a>=width||t<start||t>=end||ids[t]<0)continue;
@@ -461,7 +501,11 @@ function transportSolver(config){
 function startTransport(){
   let solve;
   self.onmessage=e=>{
-    if(e.data.config){solve=transportSolver(e.data.config);return}
+    if(e.data.config){
+      solve=transportSolver(e.data.config);
+      if(e.data.prime)solve({edits:[],lights:[]});
+      return
+    }
     const output=solve(e.data);
     self.postMessage({...output,id:e.data.id},[output.patch,output.rgb].filter(Boolean).map(x=>x.buffer))
   }
@@ -491,30 +535,35 @@ function createTransport(gl,config,notify){
     failed=true;worker?.terminate();worker=null;busy=false;queued=null;clear();notify()
   }
   function issue(job){busy=true;worker.postMessage(job)}
+  function start(prime){
+    const code=transportSolver.toString()+'\n('+startTransport.toString()+')()';
+    const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+    try{worker=new Worker(url)}finally{URL.revokeObjectURL(url)}
+    worker.onerror=fail;
+    worker.onmessage=({data:r})=>{
+      busy=false;
+      if(queued){const job=queued;queued=null;issue(job);return}
+      if(r.id!==latest){notify();return}
+      try{
+        patch=replace(patch,12,r.size,r.patch,gl.RG8,gl.RG);
+        if(patch)patch.lo=r.lo;
+        bounce=replace(bounce,13,r.shape,r.rgb,gl.RGBA16F,gl.RGBA,gl.FLOAT)
+      }catch{return fail()}
+      notify()
+    };
+    worker.postMessage({config,prime})
+  }
+  function warm(){
+    if(worker||failed)return;
+    try{start(true)}catch{fail()}
+  }
   function schedule(edits,lights){
     const id=++latest;
     queued=null;
     if(!edits.length&&!lights.length){clear();notify();return}
     if(failed)return;
     try{
-      if(!worker){
-        const code=transportSolver.toString()+'\n('+startTransport.toString()+')()';
-        const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
-        try{worker=new Worker(url)}finally{URL.revokeObjectURL(url)}
-        worker.onerror=fail;
-        worker.onmessage=({data:r})=>{
-          busy=false;
-          if(queued){const job=queued;queued=null;issue(job);return}
-          if(r.id!==latest){notify();return}
-          try{
-            patch=replace(patch,12,r.size,r.patch,gl.RG8,gl.RG);
-            if(patch)patch.lo=r.lo;
-            bounce=replace(bounce,13,r.shape,r.rgb,gl.RGBA16F,gl.RGBA,gl.FLOAT)
-          }catch{return fail()}
-          notify()
-        };
-        worker.postMessage({config})
-      }
+      if(!worker)start(false);
       const job={edits,lights,id};
       if(busy)queued=job;else issue(job)
     }catch{fail()}
@@ -525,6 +574,6 @@ function createTransport(gl,config,notify){
     if(patch){gl.uniform3fv(u.patchLo,patch.lo);gl.uniform3fv(u.patchSize,patch.size)}
     if(patch||bounce)gl.uniform4f(u.volumeInfo,...config.origin,config.cell)
   }
-  return {bind,schedule,active:()=>!!(patch||bounce),pending:()=>busy,status:()=>failed?'Prévia parcial · cálculo local indisponível':busy?'A atualizar a iluminação local…':
+  return {bind,schedule,warm,active:()=>!!(patch||bounce),pending:()=>busy,status:()=>failed?'Prévia parcial · cálculo local indisponível':busy?'A atualizar a iluminação local…':
     [patch?'Oclusão '+patch.size.join('×'):'',bounce?'3 ressaltos difusos':''].filter(Boolean).join(' · ')}
 }
