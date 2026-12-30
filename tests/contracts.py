@@ -19,6 +19,9 @@ bad=[{'title':' '},{'source':None},{'views':[]},
      {'render':{'reflectionPlane':False}},{'render':{'detail':-1}},
      {'render':{'reflectionPlane':float('inf')}},
      {'render':{'grain':'invalid'}}]
+validate({**spec,'render':{'pigmentContrast':{'0':0.,'1':1}}})
+bad.extend({'render':{'pigmentContrast':v}} for v in [
+    {'00':1},{'-1':.1},{'256':.5},{'0':float('nan')},{'0':False},{'0':-1},{'0':1.01},[]])
 bad.extend({'transport':v} for v in [
  {'grid':[1,25]},{'grid':[0,3]},{'grid':[2.5,3]},{'grid':[1,True]},
  {'ambient':[0,-1,0]},{'localProbe':[1,2]},{'height':1},{'unwrap':'no'}])
@@ -60,3 +63,36 @@ for bad_value in ([4,1,1],[1200,0,1,1],[0,0,2,0],[False,1,1,1],[0,1,float('nan')
     except ValueError:continue
     raise AssertionError(bad_value)
 print('PASS: surface detail inputs')
+
+from compiler.lighting.receivers import reflectance_map,texels
+from compiler.lighting.reconstruct import reconstruct
+from compiler.materials.layers import adjust_pigment
+from PIL import Image
+with tempfile.TemporaryDirectory() as directory:
+    out=Path(directory)
+    path=out/'layer0.png'
+    Image.frombytes('RGB',(128,128),bytes([0,0,0,255,255,255])*8192).save(path)
+    original=path.read_bytes()
+    for srgb,gamma in [(True,1),(False,2.2),(False,1)]:
+        np.testing.assert_allclose(reflectance_map(path,srgb,gamma),.5)
+    m=dict(gain=.8,offset=.4,tile=0)
+    adjust_pigment(out,[m],{'0':.25})
+    assert abs(m['gain']-.2)<1e-6 and abs(m['offset']-.7)<1e-6 and path.read_bytes()==original
+    for slot,material in [('0',dict(m,srgb=True)),('1',m),('0',dict(m,principled={}))]:
+        try:adjust_pigment(out,[material],{slot:.12})
+        except ValueError:pass
+        else:raise AssertionError('Invalid pigment binding')
+a=np.zeros((4,14),'f')
+a[:,:3]=np.array([1.81,-.68,.22])-[.27,.49,.71]
+a[:3,3:6]=np.eye(3)
+a[3,3:6]=1
+a[:,8:10]=[.8,.7]
+tex=np.repeat(np.arange(16).reshape(4,4,1),3,axis=-1)
+np.testing.assert_allclose(texels(tex,a,1)[:,0],[2,0,8,10/3],rtol=1e-6)
+np.testing.assert_allclose(texels(tex,a)[:,0],7)
+field=np.full((2048,48,3),117,dtype='u1')
+field[:,20]=63
+field[:,23:]=146
+filtered=reconstruct(field,32)
+assert np.array_equal(filtered,field)
+print('PASS: linear GI, mirror projection, pigment, one-texel contact preservation')

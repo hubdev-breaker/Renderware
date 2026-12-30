@@ -299,7 +299,7 @@ def view(name,x,y,z,a,b,*optics,face=None):
             if face:
                 rel=(X-x,Y-y,Z-z)
                 proj=lambda axis:sum(axis[j]*rel[j] for j in range(3))
-                if proj(face[0])+r<.03 or max(abs(proj(face[1])),abs(proj(face[2])))>proj(face[0])+1.415*r:continue
+                if proj(face[0])+r<0 or max(abs(proj(face[1])),abs(proj(face[2])))>proj(face[0])+1.415*r:continue
             if not face and not os.getenv('NO_CULL'):
                 if target<0 and stage!=1 and isinstance(gate,list) and y<gate[1] and (x-gate[0])*gate[2]<gate[3]*(gate[1]-y):continue
                 dx,dy,dz=X-x,Y-y,flip*(Z-z_eye)
@@ -355,6 +355,7 @@ def view(name,x,y,z,a,b,*optics,face=None):
     img.save(sys.argv[2]+str(name)+'.png')
     print(profile,name,img.size,round(np.asarray(img).mean(),2),flush=True)
 capture_stage=0
+all_rest=bool(os.getenv('ALL_REST')) or 'function touchesFace(' not in html
 def recapture():
     global target
     # Same orientations, capture radius and diffuse encoding as the player.
@@ -393,16 +394,28 @@ def recapture():
                               (b'restFace',14 if delta else 2),(b'deltaCount',len(job.get('lights',[])))]:
                 gl.glUniform1i(gl.glGetUniformLocation(shader,key),value)
     edited=target
+    rest_passes=0
+    def changed(i,face):
+        if edited<0:return False
+        if all_rest:return True
+        xyz=np.array(draws[edited][2:5])-probes[i]['p']
+        def intersects(p,r):
+            z,x,y=np.asarray(face)@p
+            return z+r>=0 and max(abs(x),abs(y))<=z+1.415*r
+        radius=draws[edited][5]
+        return intersects(xyz,radius) or (not job.get('remove') and intersects(xyz+offset3,radius*max(sizes)))
     for i in indices:
         for n,face in enumerate(frames):
-            if delta and edited>=0:
+            pair=delta and changed(i,face)
+            if pair:
+                rest_passes+=1
                 target=-1;mode(3)
                 view(None,*probes[i]['p'],0,0,face=face)
                 gl.glActiveTexture(33998)
                 ox,oy=(6*i+n)%12*side,(6*i+n)//12*side
                 gl.glCopyTexSubImage2D(3553,0,ox,oy,0,0,side,side)
                 target=edited
-            mode((4 if edited>=0 else 2) if delta else 1)
+            mode((4 if pair else 2) if delta else 1)
             view(None,*probes[i]['p'],0,0,face=face)
             gl.glActiveTexture(33994)
             gl.glCopyTexSubImage3D(35866,0,0,0,i*6+n,0,0,side,side)
@@ -413,7 +426,7 @@ def recapture():
     gl.glActiveTexture(33991);gl.glViewport(0,0,W,H)
     assert not gl.glGetError()
     return dict(probes=len(indices), faces=6*len(indices), side=side,
-                passes=6*len(indices)*(2 if delta and edited>=0 else 1))
+                passes=6*len(indices)+rest_passes, rest=rest_passes)
 if job and os.getenv('RECAPTURE'):
     if os.getenv('CAPTURE_STATS'):
         import time

@@ -5,7 +5,8 @@ vec3 faceLight(vec2 uv,int face,int id,float lod){
 #ifdef RW_HYBRID
   if(id>=24){
     e=(e*255.-128.)/127.;
-    return 64.*e*abs(e);
+    // Inverse of the signed ten-stop encoding in displayColor.
+    return sign(e)*(exp2(abs(e)*log2(1025.))-1.)/16.;
   }
 #endif
   return e*e*16.;
@@ -14,7 +15,7 @@ vec3 sampleLive(vec3 d,int id,float rough,vec3 rest){
   float side=float(textureSize(captures,0).x);
   float lod=clamp(rough*5.+log2(side/64.),0.,floor(log2(side)));
 #ifdef RW_HYBRID
-  if(id>=24)lod=min(log2(1.+side*rough*rough),floor(log2(side)));
+  if(id>=24)lod=clamp(log2(max(1.,side*rough*rough)),0.,floor(log2(side)));
 #endif
   vec3 a=abs(d);
   float peak=max(a.x,max(a.y,a.z));

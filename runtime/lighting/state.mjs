@@ -1,3 +1,4 @@
+import {touchesFace} from '../../contracts/capture.mjs';
 import {lightChanges,objectChanges} from './changes.mjs';
 import {unpackCorrection} from './correction.mjs';
 import {limit} from '../../contracts/rig.mjs';
@@ -98,6 +99,15 @@ export function createLighting(model,assets,output,invalidate,enabled=false,laun
     for(const [i,t] of transforms)affected([t.p,init.assets[i].p],Math.max(t.radius,assets.draws[i][5]));
     if(edits)affected(deltas.map(({q})=>q.p))
   }
+  // An edit changes visibility in a face only if the old or new bounds
+  // intersect it. Other faces still receive the full change in irradiance.
+  function geometryChanged(face){
+    for(const [i,t] of transforms){
+      if(touchesFace(face,...init.assets[i].p,assets.draws[i][5])||
+         (!t.hidden&&touchesFace(face,...t.p,t.radius)))return true
+    }
+    return false
+  }
   function next(){
     if(editing||running())return null;
     if(!active){
@@ -108,9 +118,10 @@ export function createLighting(model,assets,output,invalidate,enabled=false,laun
     const {i,f}=active,[F,R,U]=faces[f];
     const probe=model.state.probes[i];
     const relative=applied()&&probe.source>=0&&norm(sub(probe.p,init.probes[probe.source].p))<=.00001;
-    const stage=relative?(transforms.size?4:2):1;
+    const face={F,R,U,eye:probe.p};
+    const stage=relative?(geometryChanged(face)?4:2):1;
     tile=probe.source*6+f;
-    return {i,f,tile,F,R,U,eye:probe.p,stage,needsRest:stage===4&&!cached.has(tile)}
+    return {i,f,tile,...face,stage,needsRest:stage===4&&!cached.has(tile)}
   }
   // Immutable rest faces are keyed by original probe, not the current row.
   // The most expensive second pass is paid once per face and bake resolution.

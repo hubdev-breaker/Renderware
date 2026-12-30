@@ -1,4 +1,4 @@
-# Arquitetura da 3.24
+# Arquitetura da 3.25
 
 A compilação e a execução são independentes. `compile.py` produz os dados de uma cena. `runtime/engine.mjs` recebe dados compilados, um contexto WebGL 2 e funções para ler recursos. Quem usa o motor pode fornecer a própria câmara, o ciclo de atualização e a interface.
 
@@ -68,3 +68,9 @@ A [variante](VARIANTS.md) acrescenta uma descrição de edição e uma correçã
 5. O motor desenha as faces necessárias e publica o conjunto de capturas completo. O leitor apresenta o estado da operação e o inspetor traduz a amostra em percentagens.
 
 O ciclo de animação e os comandos do navegador ficam no leitor. Uma aplicação externa pode chamar o motor sem carregar os módulos do leitor ou do inspetor. Ver [PROGRAMMING.md](PROGRAMMING.md).
+
+## Visibilidade das sondas na 3.25
+
+O contrato puro em `contracts/capture.mjs` testa a esfera de cada desenho contra os quatro planos laterais e o ápice da face cúbica. O módulo de iluminação verifica os limites anterior e atual. A remoção só tem limites anteriores. A transformação inclui a maior escala do objeto.
+
+Numa sonda fixa, uma face que pode ver a silhueta requer a comparação entre a geometria original e a atual. Quando a visibilidade permanece igual, a face ainda recebe a diferença da iluminação e dos emissores. Uma sonda deslocada requer captura absoluta. O backend WebGL 2 guarda a referência por face e invalida-a quando muda a resolução do atlas. O inspector não calcula visibilidade nem gere o cache.

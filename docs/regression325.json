@@ -1,0 +1,948 @@
+{
+  "static": {
+    "Casa-0": {
+      "3.24": {
+        "image": 10.428867,
+        "ssim": 0.653347
+      },
+      "3.25": {
+        "image": 10.499132,
+        "ssim": 0.65583
+      }
+    },
+    "Casa-1": {
+      "3.24": {
+        "image": 9.38738,
+        "ssim": 0.711742
+      },
+      "3.25": {
+        "image": 9.420485,
+        "ssim": 0.712994
+      }
+    },
+    "Casa-2": {
+      "3.24": {
+        "image": 7.995314,
+        "ssim": 0.734476
+      },
+      "3.25": {
+        "image": 8.006036,
+        "ssim": 0.735571
+      }
+    },
+    "Casa-3": {
+      "3.24": {
+        "image": 7.673052,
+        "ssim": 0.749854
+      },
+      "3.25": {
+        "image": 7.663255,
+        "ssim": 0.751651
+      }
+    },
+    "Casa-4": {
+      "3.24": {
+        "image": 11.875003,
+        "ssim": 0.552924
+      },
+      "3.25": {
+        "image": 11.996023,
+        "ssim": 0.556128
+      }
+    },
+    "Casa-5": {
+      "3.24": {
+        "image": 7.257796,
+        "ssim": 0.74092
+      },
+      "3.25": {
+        "image": 7.269172,
+        "ssim": 0.74161
+      }
+    },
+    "Casa-6": {
+      "3.24": {
+        "image": 8.391852,
+        "ssim": 0.656724
+      },
+      "3.25": {
+        "image": 8.490706,
+        "ssim": 0.658141
+      }
+    },
+    "Casa-7": {
+      "3.24": {
+        "image": 9.782108,
+        "ssim": 0.621277
+      },
+      "3.25": {
+        "image": 9.781738,
+        "ssim": 0.623969
+      }
+    },
+    "Casa-8": {
+      "3.24": {
+        "image": 9.969835,
+        "ssim": 0.650186
+      },
+      "3.25": {
+        "image": 10.107836,
+        "ssim": 0.653142
+      }
+    },
+    "Casa-9": {
+      "3.24": {
+        "image": 9.235518,
+        "ssim": 0.695475
+      },
+      "3.25": {
+        "image": 9.222697,
+        "ssim": 0.697193
+      }
+    },
+    "Casa-10": {
+      "3.24": {
+        "image": 9.72149,
+        "ssim": 0.59547
+      },
+      "3.25": {
+        "image": 9.76925,
+        "ssim": 0.597464
+      }
+    },
+    "Casa-11": {
+      "3.24": {
+        "image": 8.947659,
+        "ssim": 0.71276
+      },
+      "3.25": {
+        "image": 8.96699,
+        "ssim": 0.714863
+      }
+    },
+    "Casa-12": {
+      "3.24": {
+        "image": 8.314436,
+        "ssim": 0.727952
+      },
+      "3.25": {
+        "image": 8.331211,
+        "ssim": 0.72899
+      }
+    },
+    "Casa-13": {
+      "3.24": {
+        "image": 8.151537,
+        "ssim": 0.704618
+      },
+      "3.25": {
+        "image": 8.173041,
+        "ssim": 0.705774
+      }
+    },
+    "Casa-14": {
+      "3.24": {
+        "image": 7.889621,
+        "ssim": 0.598219
+      },
+      "3.25": {
+        "image": 7.728845,
+        "ssim": 0.601746
+      }
+    },
+    "Casa-15": {
+      "3.24": {
+        "image": 8.872813,
+        "ssim": 0.582676
+      },
+      "3.25": {
+        "image": 8.772078,
+        "ssim": 0.584683
+      }
+    },
+    "Aurea-0": {
+      "3.24": {
+        "image": 10.42179,
+        "ssim": 0.705443
+      },
+      "3.25": {
+        "image": 10.41647,
+        "ssim": 0.705837
+      }
+    },
+    "Aurea-1": {
+      "3.24": {
+        "image": 11.382378,
+        "ssim": 0.647604
+      },
+      "3.25": {
+        "image": 11.417501,
+        "ssim": 0.646496
+      }
+    },
+    "Aurea-2": {
+      "3.24": {
+        "image": 11.705682,
+        "ssim": 0.730401
+      },
+      "3.25": {
+        "image": 11.71853,
+        "ssim": 0.730594
+      }
+    },
+    "Aurea-3": {
+      "3.24": {
+        "image": 14.484775,
+        "ssim": 0.693018
+      },
+      "3.25": {
+        "image": 14.509688,
+        "ssim": 0.692549
+      }
+    },
+    "Aurea-4": {
+      "3.24": {
+        "image": 13.276354,
+        "ssim": 0.617824
+      },
+      "3.25": {
+        "image": 13.2844,
+        "ssim": 0.617687
+      }
+    },
+    "Aurea-5": {
+      "3.24": {
+        "image": 10.048248,
+        "ssim": 0.664818
+      },
+      "3.25": {
+        "image": 10.034519,
+        "ssim": 0.665082
+      }
+    },
+    "Aurea-6": {
+      "3.24": {
+        "image": 8.954875,
+        "ssim": 0.771457
+      },
+      "3.25": {
+        "image": 8.972426,
+        "ssim": 0.770565
+      }
+    },
+    "Aurea-7": {
+      "3.24": {
+        "image": 8.509613,
+        "ssim": 0.798517
+      },
+      "3.25": {
+        "image": 8.500264,
+        "ssim": 0.799403
+      }
+    },
+    "Aurea-8": {
+      "3.24": {
+        "image": 9.227922,
+        "ssim": 0.734218
+      },
+      "3.25": {
+        "image": 9.137977,
+        "ssim": 0.736632
+      }
+    },
+    "Aurea-9": {
+      "3.24": {
+        "image": 9.371094,
+        "ssim": 0.720616
+      },
+      "3.25": {
+        "image": 9.378801,
+        "ssim": 0.721212
+      }
+    }
+  },
+  "edits": {
+    "Casa-off": {
+      "3.24": {
+        "image": 8.360948,
+        "delta": 4.763336
+      },
+      "3.25": {
+        "image": 8.679406,
+        "delta": 5.159383
+      },
+      "pre3.25": {
+        "image": 8.338833,
+        "delta": 6.895701
+      }
+    },
+    "Casa-color": {
+      "3.24": {
+        "image": 7.399594,
+        "delta": 2.249152
+      },
+      "3.25": {
+        "image": 7.511776,
+        "delta": 2.476156
+      },
+      "pre3.25": {
+        "image": 7.140184,
+        "delta": 4.423452
+      }
+    },
+    "Casa-light": {
+      "3.24": {
+        "image": 7.274343,
+        "delta": 1.697164
+      },
+      "3.25": {
+        "image": 7.302483,
+        "delta": 1.757823
+      },
+      "pre3.25": {
+        "image": 8.053151,
+        "delta": 4.987671
+      }
+    },
+    "Casa-move": {
+      "3.24": {
+        "image": 8.780382,
+        "delta": 4.790958,
+        "feetRegion": 12.738186,
+        "feetDelta": 13.426448
+      },
+      "3.25": {
+        "image": 8.802829,
+        "delta": 4.782277,
+        "feetRegion": 12.559155,
+        "feetDelta": 13.356554
+      },
+      "pre3.25": {
+        "image": 12.24447,
+        "delta": 9.13859,
+        "feetRegion": 39.777197,
+        "feetDelta": 40.970045
+      }
+    },
+    "Casa-remove": {
+      "3.24": {
+        "image": 7.473494,
+        "delta": 3.592563
+      },
+      "3.25": {
+        "image": 7.531687,
+        "delta": 3.617045
+      },
+      "pre3.25": {
+        "image": 14.011868,
+        "delta": 10.659319
+      }
+    },
+    "Aurea-off": {
+      "3.24": {
+        "image": 9.874057,
+        "delta": 5.310527
+      },
+      "3.25": {
+        "image": 9.695767,
+        "delta": 5.305966
+      },
+      "pre3.25": {
+        "image": 10.4263,
+        "delta": 8.745856
+      }
+    },
+    "Aurea-color": {
+      "3.24": {
+        "image": 9.4782,
+        "delta": 2.446835
+      },
+      "3.25": {
+        "image": 9.404883,
+        "delta": 2.516981
+      },
+      "pre3.25": {
+        "image": 10.153375,
+        "delta": 6.285112
+      }
+    },
+    "Aurea-light": {
+      "3.24": {
+        "image": 10.090607,
+        "delta": 3.862756
+      },
+      "3.25": {
+        "image": 9.922482,
+        "delta": 3.837992
+      },
+      "pre3.25": {
+        "image": 12.131626,
+        "delta": 7.86829
+      }
+    },
+    "Aurea-move": {
+      "3.24": {
+        "image": 9.922451,
+        "delta": 2.927205,
+        "feetRegion": 15.012515,
+        "feetDelta": 16.660409
+      },
+      "3.25": {
+        "image": 9.889177,
+        "delta": 2.901652,
+        "feetRegion": 15.014194,
+        "feetDelta": 16.699939
+      },
+      "pre3.25": {
+        "image": 11.213437,
+        "delta": 6.212124,
+        "feetRegion": 17.26511,
+        "feetDelta": 20.766789
+      }
+    },
+    "Aurea-remove": {
+      "3.24": {
+        "image": 10.037059,
+        "delta": 3.672679
+      },
+      "3.25": {
+        "image": 10.076131,
+        "delta": 3.75749
+      },
+      "pre3.25": {
+        "image": 12.684896,
+        "delta": 8.188995
+      }
+    }
+  },
+  "feetRegions": {
+    "Casa": [
+      161,
+      135,
+      260,
+      164
+    ],
+    "Aurea": [
+      0,
+      155,
+      112,
+      194
+    ]
+  },
+  "control": {
+    "Casa": {
+      "selectiveVsAll": 0.002455,
+      "peak": 2,
+      "allVsCycles": 8.802775
+    },
+    "Aurea": {
+      "selectiveVsAll": 0.00234,
+      "peak": 1,
+      "allVsCycles": 9.889665
+    }
+  },
+  "staticMean": {
+    "3.24": {
+      "image": 9.6645,
+      "ssim": 0.683559
+    },
+    "3.25": {
+      "image": 9.675733,
+      "ssim": 0.684839
+    }
+  },
+  "editMean": {
+    "3.24": {
+      "image": 8.869114,
+      "delta": 3.531318
+    },
+    "3.25": {
+      "image": 8.881662,
+      "delta": 3.611276
+    },
+    "pre3.25": {
+      "image": 10.639814,
+      "delta": 7.340511
+    }
+  },
+  "portrait": {
+    "regions": {
+      "left": [
+        104,
+        410,
+        224,
+        563
+      ],
+      "right": [
+        320,
+        399,
+        415,
+        577
+      ],
+      "ceiling": [
+        208,
+        169,
+        390,
+        227
+      ]
+    },
+    "render": {
+      "3.24": {
+        "left": 0.8702,
+        "right": 0.6748,
+        "ceiling": 1.28112,
+        "trimMeanGradient": 3.586711
+      },
+      "3.25": {
+        "left": 0.31443,
+        "right": 0.27238,
+        "ceiling": 0.84215,
+        "trimMeanGradient": 3.571909
+      }
+    },
+    "pigment": {
+      "3.24": {
+        "left": 1.42931,
+        "right": 1.45599,
+        "ceiling": 1.4329,
+        "trimMeanGradient": 2.090569
+      },
+      "3.25": {
+        "left": 0.46109,
+        "right": 0.46347,
+        "ceiling": 0.4755,
+        "trimMeanGradient": 1.250162
+      }
+    },
+    "light": {
+      "3.24": {
+        "left": 0.3789,
+        "right": 0.32767,
+        "ceiling": 0.73909,
+        "trimMeanGradient": 3.038824
+      },
+      "3.25": {
+        "left": 0.22181,
+        "right": 0.211,
+        "ceiling": 0.64793,
+        "trimMeanGradient": 3.135886
+      }
+    }
+  },
+  "angular": {
+    "64+": [
+      {
+        "mae": 0.0122189,
+        "seam": 0.0007843
+      },
+      {
+        "mae": 0.0091636,
+        "seam": 0.0
+      }
+    ],
+    "64-": [
+      {
+        "mae": 0.0131423,
+        "seam": 0.0
+      },
+      {
+        "mae": 0.0096359,
+        "seam": 0.0
+      }
+    ],
+    "96+": [
+      {
+        "mae": 0.0094674,
+        "seam": 0.0
+      },
+      {
+        "mae": 0.00528,
+        "seam": 0.0007843
+      }
+    ],
+    "96-": [
+      {
+        "mae": 0.0102238,
+        "seam": 0.0
+      },
+      {
+        "mae": 0.005864,
+        "seam": 0.0007843
+      }
+    ],
+    "128+": [
+      {
+        "mae": 0.0090715,
+        "seam": 0.0007843
+      },
+      {
+        "mae": 0.003866,
+        "seam": 0.0007843
+      }
+    ],
+    "128-": [
+      {
+        "mae": 0.0098911,
+        "seam": 0.0007843
+      },
+      {
+        "mae": 0.004341,
+        "seam": 0.0
+      }
+    ]
+  },
+  "captures": {
+    "hybrid-Casa-off": {
+      "probes": 15,
+      "faces": 90,
+      "side": 96,
+      "passes": 90,
+      "rest": 0,
+      "elapsedMs": 6076.77
+    },
+    "hybrid-Aurea-off": {
+      "probes": 9,
+      "faces": 54,
+      "side": 96,
+      "passes": 54,
+      "rest": 0,
+      "elapsedMs": 8835.74
+    },
+    "hybrid-Casa-color": {
+      "probes": 15,
+      "faces": 90,
+      "side": 96,
+      "passes": 90,
+      "rest": 0,
+      "elapsedMs": 4099.95
+    },
+    "hybrid-Aurea-color": {
+      "probes": 9,
+      "faces": 54,
+      "side": 96,
+      "passes": 54,
+      "rest": 0,
+      "elapsedMs": 5033.85
+    },
+    "hybrid-Casa-light": {
+      "probes": 15,
+      "faces": 90,
+      "side": 96,
+      "passes": 90,
+      "rest": 0,
+      "elapsedMs": 3191.89
+    },
+    "hybrid-Aurea-light": {
+      "probes": 9,
+      "faces": 54,
+      "side": 96,
+      "passes": 54,
+      "rest": 0,
+      "elapsedMs": 3847.98
+    },
+    "hybrid-Casa-move": {
+      "probes": 17,
+      "faces": 102,
+      "side": 96,
+      "passes": 129,
+      "rest": 27,
+      "elapsedMs": 6661.37
+    },
+    "hybrid-Aurea-move": {
+      "probes": 9,
+      "faces": 54,
+      "side": 96,
+      "passes": 73,
+      "rest": 19,
+      "elapsedMs": 11544.87
+    },
+    "hybrid-Casa-remove": {
+      "probes": 17,
+      "faces": 102,
+      "side": 96,
+      "passes": 128,
+      "rest": 26,
+      "elapsedMs": 4201.04
+    },
+    "hybrid-Aurea-remove": {
+      "probes": 9,
+      "faces": 54,
+      "side": 96,
+      "passes": 73,
+      "rest": 19,
+      "elapsedMs": 4418.95
+    },
+    "control-Casa-move": {
+      "probes": 17,
+      "faces": 102,
+      "side": 96,
+      "passes": 204,
+      "rest": 102,
+      "elapsedMs": 7566.21
+    },
+    "control-Aurea-move": {
+      "probes": 9,
+      "faces": 54,
+      "side": 96,
+      "passes": 108,
+      "rest": 54,
+      "elapsedMs": 5981.34
+    },
+    "fixed-Casa-off": {
+      "probes": 15,
+      "faces": 90,
+      "side": 96,
+      "passes": 90,
+      "rest": 0,
+      "elapsedMs": 5262.86
+    },
+    "fixed-Aurea-off": {
+      "probes": 9,
+      "faces": 54,
+      "side": 96,
+      "passes": 54,
+      "rest": 0,
+      "elapsedMs": 13393.95
+    },
+    "fixed-Casa-color": {
+      "probes": 15,
+      "faces": 90,
+      "side": 96,
+      "passes": 90,
+      "rest": 0,
+      "elapsedMs": 6417.06
+    },
+    "fixed-Aurea-color": {
+      "probes": 9,
+      "faces": 54,
+      "side": 96,
+      "passes": 54,
+      "rest": 0,
+      "elapsedMs": 4311.45
+    },
+    "fixed-Casa-light": {
+      "probes": 15,
+      "faces": 90,
+      "side": 96,
+      "passes": 90,
+      "rest": 0,
+      "elapsedMs": 4701.27
+    },
+    "fixed-Aurea-light": {
+      "probes": 9,
+      "faces": 54,
+      "side": 96,
+      "passes": 54,
+      "rest": 0,
+      "elapsedMs": 3472.48
+    },
+    "fixed-Casa-move": {
+      "probes": 17,
+      "faces": 102,
+      "side": 96,
+      "passes": 102,
+      "rest": 0,
+      "elapsedMs": 3912.99
+    },
+    "fixed-Aurea-move": {
+      "probes": 9,
+      "faces": 54,
+      "side": 96,
+      "passes": 54,
+      "rest": 0,
+      "elapsedMs": 3729.08
+    },
+    "fixed-Casa-remove": {
+      "probes": 17,
+      "faces": 102,
+      "side": 96,
+      "passes": 102,
+      "rest": 0,
+      "elapsedMs": 4971.39
+    },
+    "fixed-Aurea-remove": {
+      "probes": 9,
+      "faces": 54,
+      "side": 96,
+      "passes": 54,
+      "rest": 0,
+      "elapsedMs": 3685.34
+    }
+  },
+  "visibility": {
+    "Casa": {
+      "triangles": 345708,
+      "editedLight": {
+        "rays": 20396,
+        "previous": {
+          "errors": 968,
+          "leaks": 809,
+          "missedWithin12cm": 808,
+          "falseShadow": 159
+        },
+        "current": {
+          "errors": 638,
+          "leaks": 401,
+          "missedWithin12cm": 400,
+          "falseShadow": 237
+        }
+      },
+      "otherLights": {
+        "rays": 121470,
+        "previous": {
+          "errors": 5019,
+          "leaks": 3563,
+          "missedWithin12cm": 3543,
+          "falseShadow": 1456
+        },
+        "current": {
+          "errors": 3966,
+          "leaks": 2219,
+          "missedWithin12cm": 2202,
+          "falseShadow": 1747
+        }
+      },
+      "all": {
+        "rays": 141866,
+        "previous": {
+          "errors": 5987,
+          "leaks": 4372,
+          "missedWithin12cm": 4351,
+          "falseShadow": 1615
+        },
+        "current": {
+          "errors": 4604,
+          "leaks": 2620,
+          "missedWithin12cm": 2602,
+          "falseShadow": 1984
+        }
+      }
+    },
+    "Aurea": {
+      "triangles": 534944,
+      "editedLight": {
+        "rays": 20003,
+        "previous": {
+          "errors": 1779,
+          "leaks": 1222,
+          "missedWithin12cm": 1207,
+          "falseShadow": 557
+        },
+        "current": {
+          "errors": 1469,
+          "leaks": 866,
+          "missedWithin12cm": 860,
+          "falseShadow": 603
+        }
+      },
+      "otherLights": {
+        "rays": 91273,
+        "previous": {
+          "errors": 7778,
+          "leaks": 4958,
+          "missedWithin12cm": 4902,
+          "falseShadow": 2820
+        },
+        "current": {
+          "errors": 6975,
+          "leaks": 3739,
+          "missedWithin12cm": 3682,
+          "falseShadow": 3236
+        }
+      },
+      "all": {
+        "rays": 111276,
+        "previous": {
+          "errors": 9557,
+          "leaks": 6180,
+          "missedWithin12cm": 6109,
+          "falseShadow": 3377
+        },
+        "current": {
+          "errors": 8444,
+          "leaks": 4605,
+          "missedWithin12cm": 4542,
+          "falseShadow": 3839
+        }
+      }
+    }
+  },
+  "method": {
+    "previous": "3.24",
+    "current": "3.25",
+    "reference": "Cycles CPU",
+    "staticSpp": 96,
+    "editsSpp": 256,
+    "portraitSpp": 192,
+    "profile": "Medium",
+    "resolution": [
+      384,
+      256
+    ],
+    "msaa": 0,
+    "units": "RGB and delta MAE in code values 0..255, SSIM on luma, angular MAE 0..1",
+    "angularOrder": [
+      "3.24",
+      "3.25"
+    ],
+    "captureNote": "Single runs with concurrent work. Use latency for paired timings."
+  },
+  "latency": {
+    "Casa": {
+      "full": {
+        "probes": 17,
+        "faces": 102,
+        "side": 96,
+        "passes": 204,
+        "rest": 102,
+        "ms": [
+          5795.12,
+          7176.75,
+          6931.73
+        ],
+        "medianMs": 6931.73
+      },
+      "selective": {
+        "probes": 17,
+        "faces": 102,
+        "side": 96,
+        "passes": 129,
+        "rest": 27,
+        "ms": [
+          6109.5,
+          5766.69,
+          4207.52
+        ],
+        "medianMs": 5766.69
+      }
+    },
+    "Aurea": {
+      "full": {
+        "probes": 9,
+        "faces": 54,
+        "side": 96,
+        "passes": 108,
+        "rest": 54,
+        "ms": [
+          4961.92,
+          5036.27,
+          4883.33
+        ],
+        "medianMs": 4961.92
+      },
+      "selective": {
+        "probes": 9,
+        "faces": 54,
+        "side": 96,
+        "passes": 73,
+        "rest": 19,
+        "ms": [
+          5206.23,
+          3303.61,
+          3439.97
+        ],
+        "medianMs": 3439.97
+      }
+    }
+  }
+}

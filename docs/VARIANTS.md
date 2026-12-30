@@ -1,4 +1,4 @@
-# Reutilizar iluminação na 3.24
+# Reutilizar iluminação na 3.25
 
 Uma sala com todas as fontes de luz, objetos e sondas pode mudar de origem e orientação. O que impede a reutilização direta de um bake é a mudança das relações entre as superfícies, os emissores e o exterior. A 3.24 permite guardar alterações a essas relações como uma correção independente.
 
@@ -10,7 +10,7 @@ Uma sala com todas as fontes de luz, objetos e sondas pode mudar de origem e ori
 | Mudar apenas sondas | `variant` | Reavaliar influências e capturar sondas novas ou deslocadas. Sem cálculo difuso |
 | Mudar a malha, UV, materiais, Sol independente ou ambiente, ou sair da grelha | Recompilar a cena de autoria | Um bake novo estabelece a referência física |
 
-Uma cena já publicada continua a funcionar sem as novas chaves. O leitor da 3.23 desconhece os manifestos estendidos. Usa o publicador 3.24 para estes ficheiros.
+Uma cena já publicada continua a funcionar sem as novas chaves. O leitor da 3.23 desconhece os manifestos estendidos. Usa o publicador da versão que produziu os ficheiros.
 
 ## Teste imediato
 

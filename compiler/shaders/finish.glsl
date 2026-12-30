@@ -18,7 +18,9 @@
       bump=t*(2.*texel.x-1.)-cross(n,t)*(2.*texel.y-1.);
     }
     n=normalize(n+bump-n*dot(bump,n));
-    s.x=clamp(s.x+texel.b-.5,.06,1.);
+    // Perturb the remaining smoothness. An additive roughness offset
+    // overwhelms the weak specular response of very matte surfaces.
+    s.x=clamp(s.x+(texel.b-.5)*(1.-s.x),.06,1.);
     band=roughBand(s.x);
     base*=texel.a;
   }

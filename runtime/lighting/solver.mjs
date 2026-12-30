@@ -147,7 +147,9 @@ export function transportSolver(config){
   }
   function trace(g,x,y,z,u,v,w,end,fine=false){
     const skip=g.skip,step=fine ? .41 : .82;
-    for(let s=fine ? .3 : .6;s<end;){
+    // The origin is already one half-cell off the surface. Start within
+    // the adjacent subcell instead of jumping through a second thin layer.
+    for(let s=fine ? .125 : .6;s<end;){
       const a=x+u*s,b=y+v*s,c=z+w*s;
       if(a<0||b<0||c<0||a>=X||b>=Y||c>=Z)break;
       const n=skip[((c>>1)*B+(b>>1))*A+(a>>1)];
@@ -319,7 +321,7 @@ export function transportSolver(config){
         const p=patches[i],x=p.x,y=p.y,z=p.z,a=p.u,b=p.v,c=p.w;
         const facing=(x-px)*n[0]+(y-py)*n[1]+(z-pz)*n[2];
         if(facing<=0)continue;
-        const ox=x+.52*a,oy=y+.52*b,oz=z+.52*c;
+        const ox=x+.5*a,oy=y+.5*b,oz=z+.5*c;
         if(reuse&&p.source>=0){
           const xx=cx-ox,yy=cy-oy,zz=cz-oz,rx=px-ox,ry=py-oy,rz=pz-oz;
           const d=Math.max(0,Math.min(1,(xx*rx+yy*ry+zz*rz)/Math.max(1e-9,rx*rx+ry*ry+rz*rz)));
@@ -419,7 +421,7 @@ export function transportSolver(config){
     const [cx,cy,cz]=geometry.center,radius2=(geometry.radius+1)**2;
     function disk(g,p,j){
       const [a,b,c]=sun.L,x=p[j+3],y=p[j+4],z=p[j+5];
-      return trace(g,p[j]+.52*x,p[j+1]+.52*y,p[j+2]+.52*z,a,b,c,Math.max(X,Y,Z)*1.75,true)<0?1:0
+      return trace(g,p[j]+.5*x,p[j+1]+.5*y,p[j+2]+.5*z,a,b,c,Math.max(X,Y,Z)*1.75,true)<0?1:0
     }
     for(let i=0;i<total;i++){
       const b=ids[i],a=old[i];if(b<0||a<0)continue;

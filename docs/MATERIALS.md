@@ -26,3 +26,21 @@ Cada material é guardado com identidade própria. As imagens ligam-se pelo cont
 Os acabamentos `grain`, `woven`, `mineral` e `pebble` produzem padrões periódicos determinísticos de relevo, variação de rugosidade e oclusão de microdetalhe. Há restrições de combinação com mapas tangentes. O compilador rejeita combinações incompatíveis. Uma textura periódica por si só não resolve descontinuidades de escala ou orientação entre superfícies.
 
 A 3.23 preserva o mesmo subconjunto de materiais. Malhas avaliadas ficam estáticas. Grafos arbitrários do Blender e alterações procedurais contínuas em runtime exigem preparação adicional.
+
+## Pigmento, rugosidade e transporte na 3.25
+
+Um mapa em tons de cinzento pode controlar a cor e a altura da mesma superfície. No manifesto de autoria, `render.pigmentContrast` permite regular apenas a primeira contribuição.
+
+```json
+{
+  "render": {
+    "pigmentContrast": {"0": 0.32}
+  }
+}
+```
+
+A chave identifica o índice do material na tabela principal. O intervalo vai de 0 a 1 e o valor omitido é 1. O compilador multiplica o ganho do mapa pelo contraste e compensa a diferença no termo constante usando a luminância média do mapa. O valor zero conserva a média e elimina a modulação do pigmento. O mapa de relevo, o ficheiro original e outros materiais que usam a mesma imagem ficam intactos. Uma textura sRGB, uma curva gama, um material Principled ou um índice inválido originam um erro explícito.
+
+Os acabamentos procedurais variam a rugosidade em proporção à suavidade disponível. Os mapas PBR em G e B continuam lineares. Nos metais, o reflexo especular conserva a cor do material. O cálculo difuso das sondas desconta a fração metálica e a transmitida para evitar que reapareçam como luz difusa.
+
+O transporte usa aproximações de 64 × 64 texéis por mapa. As texturas de cor são descodificadas antes da redução. A projeção triplanar usa a posição de repouso, as mesmas coordenadas espelhadas e os mesmos pesos por normal que o shader. Para os restantes mapas mantém-se a transformação UV. O solver difuso não integra uma distribuição especular completa a cada ressalto.

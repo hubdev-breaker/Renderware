@@ -4,7 +4,9 @@ vec3 meshSurface(vec3 modulation,vec3 n,vec3 v,vec3 irradiance,vec3 dx,vec3 dy,v
     vec4 props=optics[k],top=finish[k],scatter=medium[k],volume=attenuation[k];
     vec3 base=pigment[k].rgb*modulation;
     float metal=pigment[k].a;
-    if(diffuseOnly)return base*irradiance;
+    // Probe passes collect the diffuse return. Do not count the same
+    // reflected/transmitted energy again as Lambertian illumination.
+    if(diffuseOnly)return base*irradiance*(captureMode==0?1.:(1.-metal)*(1.-props.y));
     vec3 t=dx*dv.y-dy*du.y;
     t-=dot(n,t)*n;
     if(dot(t,t)<1.e-18)t=cross(abs(n.z)<.95?vec3(0,0,1):vec3(1,0,0),n);

@@ -1,4 +1,4 @@
-# Biblioteca de recursos da 3.24
+# Biblioteca de recursos da 3.25
 
 O manifesto de autoria descreve o projeto Blender. O ficheiro `.rw` identifica uma cena compilada. A pasta `objects/` ao lado dos manifestos guarda os recursos partilhados. Uma cópia completa desse diretório de trabalho pode alimentar vários leitores. A distribuição para o navegador é gerada numa pasta separada.
 

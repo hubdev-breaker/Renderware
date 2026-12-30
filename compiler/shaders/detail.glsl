@@ -32,7 +32,7 @@ float microHeight(vec3 p,float footprint,float density){
     float mid=1.-smoothstep(.004,.014,footprint);
     if(density==0.){
         float d=grain3(p*17.);
-        float mineral=.31*grain3(p*vec3(4.,4.,9.))+.28*d;
+        float mineral=.11*grain3(p*vec3(4.,4.,9.))+.12*d;
         mineral+=mid*.63*grain3(p*103.+d)+fine*.88*grain3(p*297.);
         return mineral;
     }

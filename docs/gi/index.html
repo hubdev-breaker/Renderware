@@ -2,7 +2,7 @@
 <html lang="pt">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Renderware 3.24 · Estudo de iluminação</title>
+<title>Renderware 3.25 · Estudo de iluminação</title>
 <style>
 *{box-sizing:border-box}html{background:#111513;color:#eff1ea;color-scheme:dark;font:15px/1.5 system-ui,-apple-system,sans-serif}
 body{margin:0;background:radial-gradient(ellipse at 20% -10%,#29312a55,transparent 60%)}main{max-width:1250px;padding:22px clamp(14px,4vw,62px) 44px;margin:auto}
@@ -29,7 +29,7 @@ label,small,.meta,p{color:#abb6ae}label{display:flex;align-items:center;font-siz
 .meta{font-size:12px;margin-top:9px;flex-wrap:wrap}aside{padding:20px;background:#1c221f;border:1px solid #313b34;border-radius:13px}
 small,.eyebrow{font:11px ui-monospace,monospace;color:#a2f4c7;letter-spacing:.09em}p{line-height:1.5;margin:8px 0 16px;font-size:14px}
 table{width:100%;border-collapse:collapse;margin-bottom:12px;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:9px 1px;font-weight:400;border-bottom:1px solid #ffffff14;font-size:14px}th{font-size:12px;color:#adb9af}
-td:first-child,th:first-child{text-align:left}tr:last-child td{color:#a2f4c7}
+td:first-child,th:first-child{text-align:left}#scores tr:first-child td{color:#a2f4c7}
 .primary{display:block;text-align:center;margin-top:18px;font-weight:550}.primary:hover{background:#c8ffdd}
 summary{cursor:pointer;color:#d1d9d0}details{margin:24px 0 0;padding:18px 0 0;border-top:1px solid #343c36}
 details p{max-width:900px}details a{color:#a2f4c7;text-decoration:underline;text-underline-offset:3px}details table{max-width:680px}#hint{font-size:13px;margin-bottom:0}
@@ -40,7 +40,7 @@ details p{max-width:900px}details a{color:#a2f4c7;text-decoration:underline;text
 .portraits a{font:13px/1.5 system-ui;color:#d7e2db;text-decoration:none}
 </style>
 <main>
-<header><div class="brand"><svg width="26" height="29" viewBox="0 0 32 34" fill="none" stroke="#a2f4c7" stroke-width="1.7"><path d="M16 1 30 9v16l-14 8L2 25V9Z M2 9l14 8 14-8M16 17v16M9 29V13L23 5"/></svg>Renderware <span class="tag">3.24</span></div><a href="../../index.html">← Cenas</a></header>
+<header><div class="brand"><svg width="26" height="29" viewBox="0 0 32 34" fill="none" stroke="#a2f4c7" stroke-width="1.7"><path d="M16 1 30 9v16l-14 8L2 25V9Z M2 9l14 8 14-8M16 17v16M9 29V13L23 5"/></svg>Renderware <span class="tag">3.25</span></div><a href="../../index.html">← Cenas</a></header>
 <div class="row title"><h1>Iluminação</h1><div class="tabs"><button id="Casa">Casa</button><button id="Aurea">Áurea</button></div></div>
 <div class="cases" id="cases" role="group" aria-label="Alteração"></div>
 <section>
@@ -62,21 +62,25 @@ details p{max-width:900px}details a{color:#a2f4c7;text-decoration:underline;text
 </section>
 <details open><summary>Testar as correções pré-calculadas</summary>
 <p>Abre a <a href="../../dist/Casa-move.html?view=2#menu">Casa com a poltrona deslocada</a> ou a <a href="../../dist/Aurea-move.html?view=0#menu">Áurea com o cadeirão deslocado</a>. A correção já está guardada. Aguarda que as sondas terminem, depois usa <b>B</b> para comparar a luz indireta com a original.</p>
-<p>Na 3.24, o erro médio das dez edições passou de 8,91 para 8,87 na imagem e de 3,57 para 3,53 na variação. Os números são médias. Seleciona cada edição para examinar os casos em que a 3.23 ficou mais perto do Cycles.</p>
+<p>Compara a 3.25 com o Cycles ou seleciona a 3.24 para ver a diferença. O botão de teste abre a versão 3.25 no modo escolhido à esquerda. Para mover um objeto, compara também a sombra na posição que ficou livre.</p>
+</details>
+<details><summary>Resultados das duas cenas · 3.25</summary>
+<p>Em dez edições o erro médio da imagem passou de 8,869 para 8,882 em 255 face ao Cycles. A maior regressão ocorreu ao desligar a luz na Casa. Nas 26 vistas estáticas o índice de semelhança estrutural subiu de 0,6836 para 0,6848.</p>
+<p>Ao deslocar o cadeirão foram necessárias 129 passagens em vez de 204 na Casa e 73 em vez de 108 na Áurea. Todas as faces afetadas continuam a receber a correção de luz. O teste geométrico registou menos fugas de luz e mais falsas sombras.</p>
 </details>
 <details><summary>Como interpretar os resultados</summary>
 <p><b>Imagem</b> mede a diferença absoluta média em todos os píxeis. <b>Variação</b> mede o erro na resposta à edição. Em cada motor, subtraímos a imagem original à imagem editada e comparamos as diferenças. As duas métricas usam os canais RGB apresentados no ecrã. O ruído do Cycles também entra no erro.</p>
 <p>As imagens usam a mesma câmara e 384 × 256 píxeis. O Cycles usa 256 amostras por píxel e a transformação de cor do ficheiro Blender. As capturas do Renderware foram calculadas com os shaders WebGL 2 em Mesa GLES, perfil Medium, com as sondas próximas atualizadas. As imagens podem ser ampliadas pelo navegador.</p>
-<p>A pré-híbrida preserva a iluminação indireta original. A híbrida estima três ressaltos difusos e atualiza a visibilidade. Na 3.21, as sondas fixas aplicam diferenças de radiância ao reflexo pré-calculado. Persistem limitações em sombras finas, reflexos e materiais muito brilhantes. Cada versão é comparada com a sua própria imagem inicial.</p>
+<p>A pré-híbrida preserva a iluminação indireta original. A híbrida estima três ressaltos difusos e atualiza a visibilidade. Desde a 3.21, as sondas fixas aplicam diferenças de radiância ao reflexo pré-calculado. Persistem limitações em sombras finas, reflexos e materiais muito brilhantes. Cada versão é comparada com a sua própria imagem inicial.</p>
 </details>
 <details><summary>Manchas no corredor da Casa</summary>
-<p>A mesma câmara em três versões. Abre uma imagem para ver os 451 × 768 píxeis. A referência Cycles usa 192 amostras por píxel sem remoção de ruído. O enquadramento aproxima o canto observado no telemóvel.</p>
+<p>A mesma câmara na 3.24, na 3.25 e no Cycles. Abre uma imagem para ver os 451 × 768 píxeis. A referência Cycles usa 192 amostras por píxel sem remoção de ruído. O enquadramento aproxima o canto observado no telemóvel.</p>
 <div class="portraits">
-<a href="render320-portrait.png">3.20<img loading="lazy" alt="Reboco com manchas nas sombras" src="render320-portrait.png"></a>
-<a href="render321-portrait.png">3.21<img loading="lazy" alt="Resultado com a nova reconstrução da luz" src="render321-portrait.png"></a>
+<a href="render324-portrait.png">3.24<img loading="lazy" alt="Parede e cornija na versão anterior" src="render324-portrait.png"></a>
+<a href="render325-portrait.png">3.25<img loading="lazy" alt="Parede e cornija com revisão da luz e rugosidade" src="render325-portrait.png"></a>
 <a href="cycles-portrait.png">Cycles<img loading="lazy" alt="Referência renderizada no Blender" src="cycles-portrait.png"></a>
 </div>
-<p>O passe <a href="light320-portrait.png">Só luz da 3.20</a> já mostra as manchas. Na <a href="light321-portrait.png">3.21</a> tratámos a iluminação antes do empacotamento. No resultado completo, a <a href="portrait.json">variação local medida</a> caiu 37% à esquerda, 43% à direita e 22% no teto. O canto mantém uma faixa mais escura do que a referência. O acabamento do reboco conserva a sua textura.</p>
+<p>O <a href="light325-portrait.png">passe de luz</a> permite distinguir ruído de iluminação e variação do <a href="pigment325-portrait.png">albedo</a>. A rugosidade também modulava os reflexos do teto. O contraste do relevo e o da cor são regulados separadamente.</p>
 </details>
 <details><summary>Resultados das duas cenas · 3.21</summary>
 <p>A híbrida 3.21 aproximou a imagem final do Cycles em oito das dez edições face à 3.20. Na Áurea, deslocar a luz e remover o cadeirão deram erros ligeiramente maiores. O erro da variação desceu em cinco edições face à híbrida anterior e em todas face à pré-híbrida atual.</p>
@@ -97,10 +101,10 @@ details p{max-width:900px}details a{color:#a2f4c7;text-decoration:underline;text
 <script>
 const el=id=>document.getElementById(id);
 const tests={base:'Original',off:'Desligar luz',color:'Alterar cor',light:'Mover luz',move:'Mover objeto',remove:'Remover objeto'};
-const modes={current:'Híbrida 3.24',new:'Híbrida 3.23',ref:'Cycles',pre:'Pré-híbrida',legacy:'Híbrida 3.20'};
+const modes={quality:'Híbrida 3.25',fixed:'Pré-híbrida 3.25',current:'Híbrida 3.24',new:'Híbrida 3.23',ref:'Cycles',pre:'Pré-híbrida 3.21',legacy:'Híbrida 3.20'};
 let [scene,job]=location.hash.slice(1).split('-');
 if(!Object.hasOwn(dataset,scene))scene='Casa';
-if(!Object.hasOwn(tests,job))job='remove';
+if(!Object.hasOwn(tests,job))job='move';
 for(const [k,label] of Object.entries(tests)){
  const btn=document.createElement('button');btn.id='case-'+k;btn.textContent=label;
  btn.onclick=()=>{job=k;render()};el('cases').append(btn)
@@ -119,16 +123,18 @@ function render(){
  el('case-'+job).scrollIntoView({block:'nearest',inline:'nearest'});
  for(const [id,name,select] of [['left','labelA','a'],['right','labelB','b']]){
    const mode=el(select).value;
-   el(id).src=scene+'-'+job+'-'+(job==='base'&&(mode==='pre'||mode==='current')?'new':mode)+'.png';
+   const base={pre:'new',current:'new',fixed:'quality'};
+   const frame=job==='base'?(base[mode]||mode):mode;
+   el(id).src=scene+'-'+job+'-'+frame+'.png';
    el(id).alt=el(name).textContent=modes[mode]
  }
  el('scene').textContent=(scene==='Casa'?'CASA':'ÁUREA')+'   /   '+d.camera.toUpperCase();
  el('name').textContent=tests[job];el('action').textContent=v.caption;
- const hybrid=el('a').value!=='pre';
- el('play').textContent='Testar '+(hybrid?'híbrida':'pré-híbrida')+' 3.24 ↗';
+ const hybrid=!['pre','fixed'].includes(el('a').value);
+ el('play').textContent='Testar '+(hybrid?'híbrida':'pré-híbrida')+' 3.25 ↗';
  el('play').href='../../dist/'+scene+'.html?view='+d.view+(hybrid?'&gi=hybrid':'')+(v.change?'&edit='+encodeURIComponent(JSON.stringify(v.change)):'')+'#menu';
  el('scores').replaceChildren();
- for(const k of ['pre','legacy','new','current']){
+ for(const k of ['quality','fixed','current','new','pre','legacy']){
   const row=document.createElement('tr');
   for(const x of [modes[k],number(v[k].image),job==='base'?'—':number(v[k].delta)]){
    const td=document.createElement('td');td.textContent=x;row.append(td)

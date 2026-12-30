@@ -1,3 +1,114 @@
+# Renderware 3.25 · Verificação de luz e materiais
+
+[Comparação visual](gi/index.html) · [Medições em JSON](regression325.json) · [Base 3.24](https://github.com/hubdev-breaker/Renderware/tree/release/3.24)
+
+## Resultado frente ao Cycles
+
+A 3.25 reduziu as manchas no reboco e o erro de visibilidade geométrica. A grandeza das alterações de luz ainda tem erros, em particular na Casa. O modo inicial continua a ser pré-híbrido. A tabela usa os shaders reais em Mesa GLES por software, 384 × 256, Medium, sem MSAA. As capturas editadas incluem a atualização das sondas. O erro de imagem é a média das diferenças absolutas dos canais RGB em 255. Para medir a resposta, primeiro subtraímos a imagem estática à editada em cada motor. A coluna de variação mede o erro entre essas diferenças. Quanto menor, melhor.
+
+As 26 câmaras estáticas usam novas referências do Blender 4.3.2 em CPU com 96 amostras por píxel, semente 320 e sem redução de ruído. Os 12 estados da galeria usam as referências conservadas de 256 amostras. A referência vertical usa 192. Mantivemos as imagens anteriores para que a comparação seja reproduzível.
+
+| Vista estática | Erro 3.24 | Erro 3.25 | SSIM 3.24 | SSIM 3.25 |
+| --- | ---: | ---: | ---: | ---: |
+| Casa · 16 vistas | 8,9934 | 9,0124 | 0,66804 | 0,66998 |
+| Áurea · 10 vistas | 10,7383 | 10,7371 | 0,70839 | 0,70861 |
+| Média de 26 vistas | 9,6645 | 9,6757 | 0,68356 | 0,68484 |
+
+O SSIM mede a semelhança estrutural da luminância. Subiu ligeiramente nas duas cenas. A média do erro de cor aumentou 0,011 em 255. Uma melhoria local não implica melhor correspondência global.
+
+| Edição híbrida | Imagem 3.24 | Imagem 3.25 | Variação 3.24 | Variação 3.25 |
+| --- | ---: | ---: | ---: | ---: |
+| Casa · desligar luz | 8,361 | 8,679 | 4,763 | 5,159 |
+| Casa · alterar cor | 7,400 | 7,512 | 2,249 | 2,476 |
+| Casa · deslocar luz | 7,274 | 7,302 | 1,697 | 1,758 |
+| Casa · deslocar cadeirão | 8,780 | 8,803 | 4,791 | 4,782 |
+| Casa · remover cadeirão | 7,473 | 7,532 | 3,593 | 3,617 |
+| Áurea · desligar luz | 9,874 | 9,696 | 5,311 | 5,306 |
+| Áurea · alterar cor | 9,478 | 9,405 | 2,447 | 2,517 |
+| Áurea · deslocar luz | 10,091 | 9,922 | 3,863 | 3,838 |
+| Áurea · deslocar cadeirão | 9,922 | 9,889 | 2,927 | 2,902 |
+| Áurea · remover cadeirão | 10,037 | 10,076 | 3,673 | 3,757 |
+| **Média** | 8,869 | 8,882 | 3,531 | 3,611 |
+
+A pré-híbrida 3.25 obteve 10,640 na imagem e 7,341 na resposta. A híbrida 3.25 aproxima-se mais do Cycles em média que a pré-híbrida. Contra a híbrida 3.24, a imagem melhorou em quatro das dez edições. O maior desvio foi desligar a luz na Casa. A poltrona ainda recebe demasiada luz nessa vista.
+
+## Contacto e elementos finos
+
+O teste recolheu um em cada 13 raios elegíveis entre superfícies e amostras das luzes retangulares, incluindo a fonte deslocada e as restantes luzes. Os dois solvers receberam os mesmos pontos, normais e alvos. O Blender avaliou as malhas com os modificadores, 345 708 triângulos na Casa e 534 944 na Áurea. O teste usa o primeiro impacto opaco e uma margem de 1 mm nas extremidades. Não mede transmissão, sombras solares nem o próprio aspeto da penumbra.
+
+| Visibilidade | 3.24 | 3.25 |
+| --- | ---: | ---: |
+| Erros na Casa · 141 866 raios | 5 987 | 4 604 |
+| Erros na Áurea · 111 276 raios | 9 557 | 8 444 |
+| Erros totais · 253 142 raios | 15 544 | 13 048 |
+| Fugas de luz | 10 552 | 7 225 |
+| Dessas fugas, obstáculo a menos de 12 cm | 10 460 | 7 144 |
+| Falsas sombras | 4 992 | 5 823 |
+
+A origem do raio direto avança meia célula ao longo da normal e a primeira amostra avança um oitavo de célula na direção do raio. Um ensaio mais agressivo de 0,04 células baixou o erro binário total para 12 209, mas produziu 6 289 falsas sombras e piorou a resposta na Casa. A grelha de ocupação ainda não resolve todos os elementos menores que uma subcélula.
+
+Na zona dos pés, o erro de imagem com a poltrona deslocada passou de 12,738 para 12,559 na Casa e de 15,013 para 15,014 na Áurea. Os retângulos incluem o chão e parte da mobília. A prova geométrica tem mais alcance que estas duas regiões mas mede outra grandeza.
+
+## Reboco e materiais
+
+Avaliámos o mesmo recorte vertical a 451 × 768. A medida é o desvio padrão da diferença entre duas filtragens gaussianas da luminância, com desvios de 2 e 11 píxeis, apenas para análise. As coordenadas das três regiões constam do JSON. A medida inclui variação real do material, pelo que não permite declarar eliminado todo o ruído.
+
+| Região | Composição 3.24 | Composição 3.25 | Só luz 3.24 | Só luz 3.25 |
+| --- | ---: | ---: | ---: | ---: |
+| Parede esquerda | 0,870 | 0,314 | 0,379 | 0,222 |
+| Parede direita | 0,675 | 0,272 | 0,328 | 0,211 |
+| Teto | 1,281 | 0,842 | 0,739 | 0,648 |
+
+A média do gradiente vertical absoluto na região da cornija passou de 3,587 para 3,572. O teste sintético preservou uma sombra de um texel. A filtragem de baixa variância corre na compilação. Há proteção adicional nos extremos locais e a cena mantém a textura de relevo. Consulta [Materiais](MATERIALS.md) para a descodificação linear, projeção triplanar, rugosidade e resposta dos metais.
+
+## Reflexos e atualização
+
+O teste angular envia uma função conhecida pelo amostrador GLSL de duas faces adjacentes, com rugosidade 0,04, sinais positivo e negativo e 10 240 direções por sinal. Mede o erro absoluto médio em 0 a 1 do sinal reconstruído. O resultado é específico desse sinal e dessa rugosidade. Não equivale a uma percentagem de melhoria visual da cena.
+
+| Lado da face | 3.24 | 3.25 | Redução |
+| --- | ---: | ---: | ---: |
+| 64 | 0,012681 | 0,009400 | 25,9% |
+| 96 | 0,009846 | 0,005572 | 43,4% |
+| 128 | 0,009481 | 0,004104 | 56,7% |
+
+O armazenamento usa o mesmo número de texéis, com zero exato no código 128. A diferença de radiância usa codificação logarítmica com sinal e o nível de detalhe varia com a abertura estimada do reflexo. As sondas ainda aproximam os reflexos entre pontos de captura. Nos níveis de detalhe reduzidos o hardware interpola códigos, o que não reproduz uma convolução GGX integral em radiância linear.
+
+Para o cadeirão deslocado, a Casa atualizou 102 faces e exigiu 27 capturas originais. A Áurea atualizou 54 faces e exigiu 19 originais. A diferença média face à recaptura completa da própria 3.25 ficou em 0,002455 e 0,002340 em 255, com máximos de 2 e 1. O custo poupado diz respeito à primeira atualização de geometria sem uma face de referência em cache. Mudar apenas a luz já dispensava essa captura.
+
+| Cena | Passagens completas | Seletivas | Integral em ms | Seletiva em ms | Variação |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Casa | 204 | 129 | 6931,7 | 5766,7 | -16,8% |
+| Áurea | 108 | 73 | 4961,9 | 3440,0 | -30,7% |
+
+Medianas de três pares alternados após um par de aquecimento, com a mesma compilação, recaptura a 96 × 96, Mesa por software e três threads. O relógio inclui a alocação dos alvos, o desenho das faces e os mipmaps, com sincronização de GPU, e exclui a preparação do solver e o carregamento do HTML. Os tempos brutos de capturas individuais em paralelo com outras tarefas não servem de base à tabela. Estes números não são uma previsão de FPS ou latência num telemóvel.
+
+## Reproduzir
+
+Usa os HTML internos produzidos por `make portable` nas duas versões. Em `old` coloca a pasta da publicação 3.24, com o seu próprio `build`. Executa na raiz da 3.25. O último comando só atualiza a galeria se receber `--gallery`.
+
+```sh
+make portable variants
+make audit
+old=../Renderware-3.24
+out=build/quality325
+mkdir -p "$out/ref"
+for src in examples/atrium/scene.blend examples/aurea/salon.blend
+do
+  ALL_VIEWS=1 SPP=96 blender -b "$src" -t 4 --python-exit-code 1 -P tests/cycles_edits.py -- "$out/ref"
+done
+python3 tests/quality.py "$old/build" build "$out"
+node tests/shadow_rays.cjs "$out/jobs" "$out/rays" "$old/runtime/lighting/solver.mjs"
+node tests/shadow_rays.cjs "$out/jobs" "$out/rays2"
+blender -b -t 2 --python-exit-code 1 -P tests/shadow_reference.py -- "$out/rays" "$out/rays2"
+python3 tests/variants.py "$out/jobs"
+python3 tests/capture_cost.py build "$out" 3
+python3 tests/quality_score.py "$out"
+```
+
+A verificação inclui compilação isolada, reaproveitamento numa terceira cena, validação de dependências e contratos, 12 combinações de perfil e armazenamento por cena, abertura sem inspector, erros simulados de carregamento, cancelamento e restauro, 10 correções preparadas comparadas com o solver ao vivo e 14 manifestos exportados. Os controlos Web foram executados com Node e os shaders com GLES. Faltam medições em navegadores de dispositivos físicos Android e Windows.
+
+---
+
 # Verificação da 3.24
 
 A referência de regressão é a [3.23 publicada](https://github.com/hubdev-breaker/Renderware/tree/7214a4d21d92fe9ac118ede531d19ea37e50ad28). A referência de fidelidade são as imagens Cycles arquivadas. Os [dados por caso](regression324.json) e a [galeria](gi/index.html) permitem verificar os resultados.

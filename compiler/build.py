@@ -4,7 +4,7 @@ from PIL import Image
 import json,sys
 from assets.scene import write_scene
 from assets.store import Store
-from compiler.materials.layers import prepare
+from compiler.materials.layers import prepare, adjust_pigment
 from compiler.geometry.compact_mesh import pack
 from compiler.lighting.radiance_atlas import bake
 from compiler.lighting.adaptive import bake_visibility
@@ -50,6 +50,7 @@ def main():
         for key in ('sun','sunSmall','compactSun','compactSmall'):assets[key]=image('constant.png')
     assets["occluders"]=per_draw(out,buffers,volume)
     materials=lighting.pop('materials')
+    adjust_pigment(out,materials,assets["render"].get("pigmentContrast",{}))
     assign_recipes(materials,spec.get('render',{}).get('finishes',{}))
     mesh_info=describe(assets,json.loads((out/'labels.json').read_text()))
     assets.update(catalog=mesh_info['catalog'],lighting=lighting,

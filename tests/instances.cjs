@@ -79,6 +79,25 @@ for(const [name,c] of Object.entries(require('./edits.json'))){
       assert.equal(live.controls.status().state,'active');
       assert.deepEqual(written.rgb,resolved.rgb);assert.deepEqual(written.patch,resolved.patch);
       for(const k of ['lo','size','shape'])assert.deepEqual(written[k]??null,resolved[k]??null);
+      // Cache only faces requiring a visibility pair. Saved and live
+      // changes must render exactly the same sequence, even on removal.
+      function phases(lighting){
+        const list=[];
+        for(let tile;(tile=lighting.next());){
+          assert.equal(tile.needsRest,tile.stage===4);
+          list.push([tile.i,tile.f,tile.stage]);
+          if(tile.needsRest)lighting.rememberRest(tile.tile);
+          lighting.end(tile);
+          assert(list.length<=6*base.probes.length)
+        }
+        assert(list.length>0 && list.length%6===0);
+        return list
+      }
+      const faces=phases(saved.lighting);
+      assert.deepEqual(faces,phases(live.lighting));
+      assert(faces.some(t=>t[2]===2));
+      assert.equal(faces.some(t=>t[2]===4),geom);
+      console.log(name,key,'probe faces',faces.length,'reference passes',faces.filter(t=>t[2]===4).length);
       const reference=JSON.parse(fs.readFileSync(root+'-'+key+'.job','utf8'));
       assert.equal(Buffer.from(resolved.rgb.buffer).toString('base64'),reference.rgb);
       if(geom)assert.equal(Buffer.from(resolved.patch).toString('base64'),reference.patch);

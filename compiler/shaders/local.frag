@@ -56,7 +56,10 @@ void main(){
     if(editCount>0 && component!=2)lightIn=max(vec3(0.),lightIn+changes(n));
     if(inspect(base,n,top.x,lightIn))return;
     vec3 diffuse=lightIn*base;
-    if(diffuseOnly){pixel=vec4(displayColor(diffuse),1);return;}
+    if(diffuseOnly){
+        if(captureMode!=0)diffuse*=(1.-metal)*(1.-absorb.w);
+        pixel=vec4(displayColor(diffuse),1);return;
+    }
     vec3 reflection=sky(ray,top.x);
     if(axis[k].x>0.){
         vec3 t=dx*dv.y-dy*du.y;

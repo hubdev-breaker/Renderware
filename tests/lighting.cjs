@@ -81,3 +81,33 @@ move(.1);phase('pending');const last=sent.at(-1);reset();done(last);phase('baked
 move(.6);worker.onerror();phase('partial');assert(!model.applied());
 model.select(false);phase('off');
 console.log('PASS: both launch links, default, drag, cancellation, cache, revisions, GI failure and recovery to pre');
+const {touchesFace}=require('../contracts/capture.mjs');
+const face={eye:[1,-5,3],F:[1,0,0],R:[0,-1,0],U:[0,0,1]};
+assert(touchesFace(face,1,-5,3,0));
+assert(touchesFace(face,5,-1,7,0));
+assert(touchesFace(face,5,.41,3,1));
+assert(!touchesFace(face,5,.42,3,1));
+assert(!touchesFace(face,-.1,-5,3,1));
+assert(!touchesFace(face,5,-5,-3,1));
+// A narrow caster moves between opposite faces, then across a cube seam.
+// Hiding it must account for the old silhouette but not the hidden bounds.
+for(const [p,hide,stages] of [
+  [[-3,0,1],false,[4,4,2,2,2,2]],
+  [[-3,0,1],true,[4,2,2,2,2,2]],
+  [[0,2,3],false,[4,2,4,2,4,2]]
+]){
+  const data={...scene,draws:[[0,3,3,0,1,.08]]};
+  const {lighting,controls}=createSession(data,createLightTextures(gl,data,64),noop,true,()=>new TestWorker());
+  const rig=controls.scene.exportRig();
+  rig.objects=[{name:'unit',pivot:[3,0,1],p,scale:[1,1,1],rotation:[0,0,0],...(hide?{hidden:true}:{})}];
+  controls.scene.importRig(rig);
+  done(sent.at(-1));
+  for(const stage of stages){
+    const f=lighting.next();
+    assert.equal(f.stage,stage);
+    assert.equal(f.needsRest,stage===4);
+    lighting.end(f)
+  }
+  assert.equal(lighting.next(),null)
+}
+console.log('PASS: opposite faces, removal and cube seam')

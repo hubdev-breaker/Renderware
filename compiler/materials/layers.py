@@ -19,3 +19,20 @@ def prepare():
             im.convert('RGB').resize((side,side),Image.Resampling.LANCZOS).save(dest,compress_level=2)
         else:files.append((dest.name,'png'))
     return side,files
+
+
+def adjust_pigment(out, materials, contrast):
+    """Scale the colour influence of a height texture about its linear mean.
+    Leave the relief, physical tile and material slot shared by other uses intact.
+    """
+    from PIL import ImageStat
+    for key, amount in contrast.items():
+        if int(key) >= len(materials):
+            raise ValueError('Unknown pigment material')
+        m = materials[int(key)]
+        if m.get('gamma') or m.get('srgb') or not m.get('gain') or 'principled' in m:
+            raise ValueError('Pigment contrast requires a scalar modulation map')
+        with Image.open(out / f"layer{m['tile']}.png") as image:
+            mean = sum(x*w for x,w in zip(ImageStat.Stat(image).mean, (.2126,.7152,.0722))) / 255
+        m['offset'] += mean*m['gain']*(1-amount)
+        m['gain'] *= amount

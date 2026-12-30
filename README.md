@@ -1,16 +1,16 @@
-# Renderware 3.24 · Iluminação em espaços reutilizáveis
+# Renderware 3.25 · Sombras, reflexos e materiais
 
-[Descarregar as duas cenas](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/download/3.24.zip) · [Projeto completo](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/release/3.24.zip) · [Versão 3.23](https://github.com/hubdev-breaker/Renderware/tree/release/3.23)
+[Descarregar as duas cenas](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/download/3.25.zip) · [Projeto completo](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/release/3.25.zip) · [Versão 3.24](https://github.com/hubdev-breaker/Renderware/tree/release/3.24)
 
 Extrai o ZIP e abre `index.html`. Escolhe a Casa ou a Áurea. Mantém os HTML e a pasta partilhada `dist/parts/` juntos. O leitor usa WebGL 2. Cada edição portátil também pode ser aberta individualmente.
 
-## O que muda na 3.24
+## O que muda na 3.25
 
-Uma sala completa pode mudar de posição e rodar à volta do eixo vertical sem duplicar o bake. Alterações locais de objetos e luzes podem ser preparadas antes da publicação. A correção referencia a iluminação original e guarda apenas os valores necessários. O visor continua a permitir novas edições. Há [exemplos e limites de utilização](docs/VARIANTS.md).
+As sombras de contacto usam uma primeira amostra mais próxima da superfície. As sondas preservam melhor as mudanças de radiância nos reflexos e só precisam de duas capturas nas faces que podem ver a silhueta deslocada. O compilador separa o contraste do pigmento do relevo e calcula a cor devolvida à iluminação indireta em espaço linear.
 
-Para experimentar, abre **Iluminação · teste A/B** e escolhe uma das duas correções pré-calculadas. Há um [exemplo na Casa](dist/Casa-move.html?view=2#menu) e [outro na Áurea](dist/Aurea-move.html?view=0#menu). Só as variantes editadas arrancam diretamente em modo híbrido. Usa **B** para comparar a luz indireta e aguarda o fim da atualização das sondas.
+Para comparar, abre **[Iluminação · teste A/B](docs/gi/index.html)**. Escolhe a Casa ou a Áurea, a ação e as duas imagens. O ensaio inclui a 3.24 e o Cycles. A secção sobre o corredor mostra o efeito nas paredes e no teto. As cenas normais arrancam no modo pré-híbrido. Usa **B** para alternar e espera que termine a atualização das sondas. Os dois exemplos com o cadeirão deslocado arrancam com a correção híbrida preparada.
 
-A verificação preservou 124 imagens sem edições. Nas dez edições o erro médio RGB em 255 face ao Cycles passou de 8,910 para 8,869. Houve duas regressões pequenas na Áurea. Consulta os [resultados por situação](docs/BENCHMARKS.md).
+Nos testes com as superfícies do Blender, os erros de visibilidade desceram de 6,14% para 5,15%. Houve menos fugas de luz e mais falsas sombras. A média das dez imagens editadas face ao Cycles passou de 8,869 para 8,882 em 255. Na Casa, desligar a luz continua a exigir atenção. Consulta as [medições por situação](docs/BENCHMARKS.md) e os [limites das variantes](docs/VARIANTS.md).
 
 ## Começar a desenvolver
 
@@ -19,7 +19,7 @@ A geometria, os materiais PBR, as receitas procedurais e a iluminação compilad
 - [Biblioteca e exemplos de reutilização](docs/ASSETS.md) · [Programar para o Renderware](docs/PROGRAMMING.md)
 - [Responsabilidades](docs/ARCHITECTURE.md) · [Dependências permitidas](docs/DEPENDENCIES.md)
 - [Contrato de execução](docs/CONTRACT.md) · [Materiais](docs/MATERIALS.md) · [Migração da 3.22](docs/COMPATIBILITY.md)
-- [Relatório de verificação](docs/BENCHMARKS.md) · [Resultados](docs/regression324.json)
+- [Relatório de verificação](docs/BENCHMARKS.md) · [Resultados](docs/regression325.json)
 
 Na raiz do projeto completo, instala as dependências descritas no guia. Os comandos seguintes restauram as fontes, compilam os dois manifestos e publicam os leitores.
 

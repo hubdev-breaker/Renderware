@@ -1,4 +1,4 @@
-"""Renderware 3.24. Compile a .rw asset library or derive a JSON or HTML export."""
+"""Renderware 3.25. Compile a .rw asset library or derive a JSON or HTML export."""
 from pathlib import Path
 import argparse,json,tempfile
 from assets.scene import load_scene

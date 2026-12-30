@@ -89,7 +89,9 @@ vec3 displayColor(vec3 linearRGB){
       linearRGB=(now-old)*(now+old)*64.;
     }
     if(captureMode>=2){
-      return (128.+127.*sign(linearRGB)*sqrt(min(abs(linearRGB)/64.,vec3(1.))))/255.;
+      // Keep byte 128 exactly neutral and spend more codes on dim changes.
+      vec3 code=log2(1.+16.*min(abs(linearRGB),vec3(64.)))/log2(1025.);
+      return (128.+127.*sign(linearRGB)*code)/255.;
     }
   }
 #endif
@@ -241,7 +243,6 @@ float openCone(vec3 ray,vec3 normal,float r){
   }
   return ao;
 }
-float schlick(float f,float c){return f+(1.-f)*pow(1.-clamp(c,0.,1.),5.);}
 // R8 header stores (column,row) bytes. Gutters keep bilinear taps in one page.
 float bakedDisk(vec2 coord){
 #if CELL == 0
@@ -266,7 +267,7 @@ float diskVisibility(vec2 coord){
 #endif
   return v;
 }
-vec3 solar(vec3 N,vec3 V,float NoV,float r,float f0){
+vec3 solar(vec3 N,vec3 V,float NoV,float r,vec3 f0){
   float nl=dot(N,sunL);
   if(!any(greaterThan(sunEnergy,vec3(0.)))||nl<=0.)return vec3(0.);
   float visible=diskVisibility(lm);
@@ -277,7 +278,7 @@ vec3 solar(vec3 N,vec3 V,float NoV,float r,float f0){
   float q=nh*nh*(a2-1.)+1.;
   float D=a2/(PI*q*q);
   float G=.5/max(.0001,nl*sqrt(NoV*NoV*(1.-a2)+a2)+NoV*sqrt(nl*nl*(1.-a2)+a2));
-  return sunEnergy*(D*G*schlick(f0,dot(V,H))*nl*visible);
+  return sunEnergy*(D*G*mix(f0,vec3(1.),pow(1.-clamp(dot(V,H),0.,1.),5.))*nl*visible);
 }
 #define VOLUME_TRACE
 const float blockedField=.14;
@@ -368,6 +369,7 @@ void main(){
   float band=bands[k];
   vec2 du=dFdx(uv),dv=dFdy(uv);
   vec2 maps=detailMaps[k];
+  vec3 specColor=vec3(s.y);
   if(maps.x>=0.){
     vec2 st=vec2(uv.x,1.-uv.y),gx=du*vec2(1,-1),gy=dv*vec2(1,-1);
     vec2 rm=textureGrad(grain,vec3(st,maps.x),gx,gy).gb;
@@ -378,7 +380,8 @@ void main(){
     if(dot(t,t)>1e-20&&dot(b,b)>1e-20)
       n=normalize(n*nm.z+handed*(normalize(t)*nm.x+normalize(b)*nm.y));
     s.x=clamp(rm.x,.08,1.);
-    s.y=mix(s.y,dot(base,vec3(.2126,.7152,.0722)),rm.y);
+    // Preserve wavelength-dependent F0 on packed metallic surfaces.
+    specColor=mix(specColor,base,rm.y);
     base*=1.-rm.y;
     band=roughBand(s.x);
   }
@@ -406,7 +409,8 @@ void main(){
     float F=clamp(s.y*ab.x+ab.y,0.,1.);
     vec3 ray=reflect(-v,n);
     vec3 env=F>0.?incidentLight(ray,n,band,r,irradiance):vec3(0.);
-    rgb=rgb*diffuseWeight(F,s.y)+F*env+solar(n,v,nv,r,s.y);
+    vec3 response=maps.x>=0.?conductorEnergy(specColor,ab):vec3(F);
+    rgb=rgb*diffuseWeight(F,s.y)+response*env+solar(n,v,nv,r,specColor);
   }
   pixel=vec4(displayColor(rgb),1.);
 }

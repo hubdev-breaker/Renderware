@@ -1,9 +1,10 @@
 # Compatibilidade e migração
 
-| Fluxo anterior | Na 3.24 |
+| Fluxo anterior | Na 3.25 |
 | --- | --- |
 | Manifesto v1 da 3.23 | Aceite diretamente. Recompila com `--cached` para atualizar o albedo do transporte |
-| Variantes da 3.24 | Usam chaves opcionais e exigem o leitor da 3.24 |
+| Variantes da 3.24 | Continuam a representar a solução que foi calculada nessa versão. Para adotar o novo cálculo, recompila a cena e prepara novamente cada variante |
+| Receitas e shaders | A leitura de uma cena já compilada preserva os shaders nela contidos. A 3.25 mantém o formato dos recursos. Publicar de novo sem recompilar não aplica o novo filtro |
 | `python3 compile.py cena.json Cena.html` | Mantém a interface, incluindo `--cached`, `--rig` e `--selective` |
 | Recurso persistente | `python3 compile.py cena.json build/Cena.rw --cached` quando existe cache compatível |
 | Publicação a partir de HTML | A entrada agora é `.rw` ou JSON de execução v1. Usa `python3 -m distribution.web_package build/Cena.rw dist` |

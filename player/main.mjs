@@ -112,7 +112,7 @@ export function start(assets,createInspector){
       el('bake').setAttribute('aria-pressed',String(only));
     };
     addEventListener('resize',resize);
-    document.title=assets.title+' · Renderware 3.24';
+    document.title=assets.title+' · Renderware 3.25';
     setupComparison({el,views:assets.views,refs:assets.refs,studio:assets.studio,source:resources.source,notice,nav,blocked,layer,study:v=>{study=v},invalidate});
     el('tools').onclick=()=>{
       const quiet=document.body.classList.toggle('quiet');

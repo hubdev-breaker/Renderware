@@ -1,3 +1,4 @@
+import {touchesFace} from '../../../contracts/capture.mjs';
 import {createPrograms} from './programs.mjs';
 import {uploadGeometry} from './geometry.mjs';
 import {uploadTextures} from './textures.mjs';
@@ -93,11 +94,7 @@ export async function createWebGL2(gl,assets,resources,progress,notice){
           if(depth+r<.03)continue;
           if(Math.abs(c*dx-s*dy)>Math.max(0,depth)*tanX+r*Math.hypot(1,tanX))continue;
           if(Math.abs(h*dz-v*along)>Math.max(0,depth)*tanY+r*Math.hypot(1,tanY))continue;
-        }else{
-          const rel=[x-face.eye[0],y-face.eye[1],z-face.eye[2]];
-          const dot=b=>rel.reduce((sum,n,i)=>sum+n*b[i],0);
-          if(dot(face.F)+r<.03||Math.max(Math.abs(dot(face.R)),Math.abs(dot(face.U)))>dot(face.F)+r*1.415)continue
-        }
+        }else if(!touchesFace(face,x,y,z,r))continue;
         // Local draws are contiguous and last. Skip the extra program outside the frustum.
         if(gate==='local'&&!switched){
           const local=programFor('local',false,false),u=local.locations;

@@ -684,6 +684,7 @@
     ]
   },
   "render": {
+    "pigmentContrast": {"0": 0.32},
     "finishes": {"0":"mineral","1":"grain","2":"mineral","3":"pebble","4":"woven"},
     "triplanar": {
       "0": 0.72,
