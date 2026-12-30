@@ -1,6 +1,6 @@
 # Dependências e verificação
 
-A política executável vive em [tests/architecture.py](../tests/architecture.py). Executa `make audit` sobre uma cópia que contenha as duas cenas publicadas. A auditoria lê as importações Python com AST e percorre os dois grafos de módulos JavaScript. O empacotador valida os nomes importados e recusa ciclos. Todos os módulos ativos têm de ser alcançáveis a partir de uma das entradas.
+A política executável vive em [tests/architecture.py](../tests/architecture.py). Executa `make audit` sobre uma cópia que contenha as duas cenas publicadas. A auditoria lê as importações Python com AST e percorre os dois grafos de navegador e a entrada de preparação offline. O empacotador valida os nomes importados e recusa ciclos. Todos os módulos ativos têm de ser alcançáveis a partir de uma das entradas.
 
 ## Importações internas diretas
 
@@ -9,10 +9,11 @@ Cada linha permite referências dentro do próprio componente. A tabela indica a
 | Consumidor | Fornecedores permitidos |
 | --- | --- |
 | Contratos, recursos, projeção | Nenhum módulo de outra área |
-| Cena e iluminação | Contratos |
+| Cena e iluminação | Contratos. Apenas o leitor de correções usa também o descodificador binário de recursos |
 | Backend WebGL 2 | Contratos e recursos |
 | Sessão | Cena e iluminação |
-| Motor | Sessão e backend WebGL 2 |
+| Motor | Sessão, composição de partes e backend WebGL 2 |
+| Preparação offline de variantes | Biblioteca em Python, cena e iluminação em JavaScript |
 | Inspetor | Apenas a matemática partilhada em `contracts/math.mjs` |
 | Leitor | Contratos, motor, projeção e recursos |
 | Entrada `player/inspect.mjs` | Leitor e inspetor |

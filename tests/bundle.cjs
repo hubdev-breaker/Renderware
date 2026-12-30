@@ -5,7 +5,7 @@ async function run(name,launch=false,fault="",root="dist",sample=false){
  const html=fs.readFileSync((process.env.VIEWER||process.env.PORTABLE||root)+'/'+name+'.html','utf8'),els={},noop=()=>{};
  const files=[],listeners={};
  let failures=0,images=0,peak=0,total=html.length;
- let hybrid=0,correction=0,frames=[],pick=0,draws=0,transformed=0,method=0;
+ let workers=0,hybrid=0,correction=0,frames=[],pick=0,draws=0,transformed=0,method=0;
  const gl=new Proxy({getError:()=>0,NO_ERROR:0,checkFramebufferStatus:()=>1,FRAMEBUFFER_COMPLETE:1,
    shaderSource:(_,source)=>{if(source.includes('#define RW_HYBRID'))hybrid++},
    createTexture:()=>({}),createProgram:()=>({}),getParameter:()=>fault==="unsupported"?128:8192,getShaderParameter:()=>true,
@@ -61,6 +61,7 @@ async function run(name,launch=false,fault="",root="dist",sample=false){
    URL:{createObjectURL:b=>b.source,revokeObjectURL:noop},
    Worker:class{
      constructor(source){
+       workers++;
        this.scope={atob,postMessage:data=>this.onmessage({data})};
        vm.runInNewContext(source,{self:this.scope,atob})
      }
@@ -94,6 +95,18 @@ async function run(name,launch=false,fault="",root="dist",sample=false){
    assert(el('status').textContent&&el('retry').onclick&&el('lightBoot').onclick);
    if(fault==='missing')assert.equal(failures,2);
    console.log(name,fault,'recovery PASS',el('status').textContent);return
+ }
+ if(process.env.VARIANT){
+   assert(el('recovery').hidden&&draws>0,el('status').textContent);
+   assert.equal(el('worldState')['data-gi'],'active');
+   assert(hybrid&&correction&&transformed);
+   assert.equal(workers,0);
+   el('worldPre').onclick();frames.shift()(100);
+   assert.equal(el('worldState')['data-gi'],'off');
+   el('worldNew').onclick();frames.shift()(200);
+   assert.equal(el('worldState')['data-gi'],'active');assert.equal(workers,0);
+   console.log(name,'prepared variant PASS, no worker on launch or toggle');
+   return
  }
  if(process.env.VIEWER){
    assert(el('recovery').hidden&&draws>0,el('status').textContent);
@@ -192,7 +205,8 @@ async function compareDispatch(root){
 (async()=>{
   if(process.env.BASELINE)return compareDispatch(process.env.BASELINE);
   for(const n of ['Casa','Aurea']){
-    if(process.argv.includes('--faults')){
+    if(process.env.VARIANT)await run(n+'-move',false,'',process.env.VARIANT);
+    else if(process.argv.includes('--faults')){
       for(const f of ['missing','unsupported','memory','image','retry','corrupt','light'])await run(n,false,f)
     }else{
       await run(n);await run(n,true)

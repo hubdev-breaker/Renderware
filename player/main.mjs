@@ -49,7 +49,8 @@ export function start(assets,createInspector){
       else if(saved==='max')initial='maximum'
     } catch {}
     if(safe)initial='light';
-    const hybrid=new URLSearchParams(location.search).get('gi')==='hybrid';
+    const gi=new URLSearchParams(location.search).get('gi');
+    const hybrid=gi==='hybrid'||(gi!=='pre'&&!!assets.variant);
     const engine=await createEngine(gl,assets,resources,{initial,hybrid,progress,notice});
     const {controls,quality}=engine;
     const {scene,status,setHybrid,recapture}=controls;
@@ -111,7 +112,7 @@ export function start(assets,createInspector){
       el('bake').setAttribute('aria-pressed',String(only));
     };
     addEventListener('resize',resize);
-    document.title=assets.title+' · Renderware 3.23';
+    document.title=assets.title+' · Renderware 3.24';
     setupComparison({el,views:assets.views,refs:assets.refs,studio:assets.studio,source:resources.source,notice,nav,blocked,layer,study:v=>{study=v},invalidate});
     el('tools').onclick=()=>{
       const quiet=document.body.classList.toggle('quiet');

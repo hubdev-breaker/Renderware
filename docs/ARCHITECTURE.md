@@ -1,6 +1,6 @@
-# Arquitetura da 3.23
+# Arquitetura da 3.24
 
-Há duas entradas independentes. `compile.py` produz os dados de uma cena. `runtime/engine.mjs` recebe dados compilados, um contexto WebGL 2 e funções para ler recursos. Quem usa o motor pode fornecer a própria câmara, o ciclo de atualização e a interface.
+A compilação e a execução são independentes. `compile.py` produz os dados de uma cena. `runtime/engine.mjs` recebe dados compilados, um contexto WebGL 2 e funções para ler recursos. Quem usa o motor pode fornecer a própria câmara, o ciclo de atualização e a interface.
 
 ## Do Blender ao navegador
 
@@ -9,6 +9,8 @@ flowchart TD
   A["Manifesto e ficheiro Blender"] --> B["Compilador"]
   B --> C["Manifestos e recursos partilhados"]
   C --> D["Publicação web"]
+  C --> V["Preparação opcional de variantes"]
+  V -->|"Correção local"| D
   C --> X["Reutilização no Blender"]
   E["Referências e laboratório"] --> D
   D --> F["Leitor"]
@@ -44,6 +46,7 @@ As setas mostram o fluxo de dados. As importações permitidas constam em [DEPEN
 | `runtime/session.mjs` | Liga a cena ao cálculo da luz | Comandos públicos e estado técnico privado |
 | `runtime/engine.mjs` | Ordem de cada atualização e publicação dos perfis | Uma função de desenho sem ciclo próprio |
 | `player/` | Navegador, entrada, navegação, relógio, estados visíveis e perfil escolhido | Aplicação web com ou sem o inspetor |
+| `tools/variants/` | Preparação offline com o mesmo cálculo de diferenças e solver da execução | Variante e correção opcionais |
 | `tools/inspector/` | Seleção, campos, gestos, desenho SVG e apresentação dos materiais | Intenções do utilizador e opções de diagnóstico |
 | `examples/` | Dados específicos de cada cena, referências e recursos de autoria | Entradas para o compilador |
 | `tests/` | Casos reproduzíveis e verificações cruzadas | Evidência de integração e regressões |
@@ -53,6 +56,8 @@ As setas mostram o fluxo de dados. As importações permitidas constam em [DEPEN
 O compilador escreve recursos binários. As tabelas de materiais, UV de atlas e bandas de reflexão são ligadas no carregamento da biblioteca. A aplicação não volta a interpretar um HTML para recuperar dados. O formato de autor, a biblioteca compilada e a edição para o navegador são três etapas com responsabilidades distintas.
 
 No navegador, o motor lê os dados de entrada sem apagar campos. Duas sessões podem partilhar a mesma descrição. Cada sessão mantém a sua própria memória gráfica, fila de atualizações e histórico. Só o leitor autónomo pode libertar as secções de arranque do seu HTML depois do primeiro carregamento.
+
+A [variante](VARIANTS.md) acrescenta uma descrição de edição e uma correção ligada por identidade. O proprietário das coordenadas é a cena. O motor converte a câmara externa à entrada. A iluminação escolhe entre uma correção preparada e o cálculo da edição. O backend recebe o mesmo contrato nos dois percursos.
 
 ## Exemplo de edição
 

@@ -11,5 +11,5 @@ PROGRAMS = ('vs', 'fs', 'compactFS', 'adaptiveFS', 'combinedFS', 'localFS', 'pro
 LIGHT_MAPS = ('distance', 'field', 'sun', 'sunSmall', 'compactSun', 'compactSmall',
               'mapSmall', 'map', 'direct', 'indirect', 'radiance', 'localMap')
 MATERIAL_MAPS = ('tile', 'normalTile', 'rmTile')
-BINARY = {'vertices', 'indices', 'uv', 'png', 'jpeg', 'rgba8', 'samples', 'cells', 'patch'}
-RECORDS = {'geometry', 'material', 'recipe', 'lighting', 'programs', 'volume', 'placement'}
+BINARY = {'vertices', 'indices', 'uv', 'png', 'jpeg', 'rgba8', 'samples', 'cells', 'patch', 'delta'}
+RECORDS = {'geometry', 'material', 'recipe', 'lighting', 'programs', 'volume', 'placement', 'variant', 'correction'}

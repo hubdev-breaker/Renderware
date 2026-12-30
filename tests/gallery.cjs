@@ -9,12 +9,13 @@ const app=vm.createContext({document:{createElement:make,getElementById:x=>els[x
   Option:class{constructor(name,value){this.value=value}}});
 vm.runInContext(fs.readFileSync(folder+'data.js','utf8')+html.split('<script>')[1].split('</script>')[0],app);
 for(const name of ['Casa','Aurea']){
-  const html=fs.readFileSync('dist/'+name+'.html','utf8');
-  const {catalog,lighting}=JSON.parse(html.split('const assets=')[1].split(';\n')[0]);
+  const demo=fs.readFileSync('dist/'+name+'.html','utf8');
+  const {catalog,lighting}=JSON.parse(demo.split('const assets=')[1].split(';\n')[0]);
+  assert(html.includes('../dist/'+name+'-move.html?view='));
   els[name].onclick();
   for(const v of els.cases.children){
     v.onclick();
-    for(const mode of ['pre','legacy','new','ref']){
+    for(const mode of ['pre','legacy','new','current','ref']){
       els.a.value=mode;els.a.onchange();
       const launch=new URL(els.play.href,'https://example.org/docs/gi/index.html');
       assert.equal(launch.searchParams.get('gi'),mode==='pre'?null:'hybrid');
@@ -27,7 +28,7 @@ for(const name of ['Casa','Aurea']){
     const change=JSON.parse(url.searchParams.get('edit'));
     if(change.object)assert(catalog.some(q=>q.label===change.object.name));
     else assert(lighting.area[change.light.source]);
-    assert.equal(els.scores.children.length,3);
+    assert.equal(els.scores.children.length,4);
   }
 }
 console.log('PASS: both cameras, all ten edits, gallery images, launch data and mode switches')

@@ -103,7 +103,7 @@ class Store:
             seen[ref] = path.stat().st_size
             for child in references(data):
                 visit(child)
-            if target is not None and target.put(kind, data) != ref:
+            if target is not None and self.root != target.root and target.put(kind, data) != ref:
                 raise ValueError('Resource changed while copying')
         if isinstance(root, str):
             visit(root)

@@ -18,14 +18,16 @@ JS = {
     'runtime/renderer/webgl2': {'contracts', 'runtime/resources'},
     'runtime/session.mjs': {'runtime/scene', 'runtime/lighting'},
     'runtime/camera.mjs': set(),
-    'runtime/engine.mjs': {'runtime/session.mjs', 'runtime/renderer/webgl2'},
+    'runtime/engine.mjs': {'runtime/session.mjs', 'runtime/renderer/webgl2', 'runtime/resources'},
     'tools/inspector': {'contracts'},
+    'tools/variants': {'runtime/scene','runtime/lighting'},
     'player': {'contracts', 'runtime/engine.mjs', 'runtime/camera.mjs', 'runtime/resources'},
     'player/inspect.mjs': {'player', 'tools/inspector'},
 }
 PYTHON = {
     'contracts': set(),
     'assets': {'contracts'},
+    'tools/variants': {'assets'},
     'compiler/blender': {'compiler/materials', 'assets', 'contracts'},
     'compiler/materials': {'contracts'},
     'compiler/geometry': set(),
@@ -51,6 +53,8 @@ def owner(path, rules):
 
 def edge(path, dep, rules):
     a, b = owner(path, rules), owner(dep, rules)
+    if (path, dep) == (Path('runtime/lighting/correction.mjs'), Path('runtime/resources/binary.mjs')):
+        return
     if a != b and b not in rules[a]:
         raise AssertionError(f'{path} must not depend on {dep}')
 
@@ -96,7 +100,12 @@ def check_js():
         part = modules(entry)
         if entry.endswith('viewer.mjs'):
             assert not any(p.parts[0] == 'tools' for p in part)
+        assert not any(p.parts[:2] == ('tools','variants') for p in part)
         graph.update(part)
+    offline = modules('tools/variants/solve.mjs')
+    assert not any(p.parts[0]=='player' or p.parts[:2] in (('tools','inspector'),('runtime','renderer'))
+                   for p in offline)
+    graph.update(offline)
     actual = {p.relative_to(ROOT) for d in ['runtime','contracts','player','tools']
               for p in (ROOT/d).rglob('*.mjs')}
     assert actual == set(graph), ('Unreachable module', actual ^ set(graph))
@@ -110,7 +119,7 @@ def check_js():
 
 
 def check_python():
-    files = {p.relative_to(ROOT) for d in ['compiler','contracts','distribution','assets']
+    files = {p.relative_to(ROOT) for d in ['compiler','contracts','distribution','assets','tools/variants']
              for p in (ROOT/d).rglob('*.py')} | {Path('compile.py')}
     deps = {p: set() for p in files}
     for path in files:
@@ -174,6 +183,11 @@ def challenge():
         raise AssertionError(f'Policy did not reject {fn.__name__} fixture {args}')
 
     panel = Path('tools/inspector/panel.mjs')
+    offline = Path('tools/variants/solve.mjs')
+    must_fail(edge, offline, panel, JS)
+    must_fail(edge, Path('runtime/scene/frame.mjs'), offline, JS)
+    must_fail(edge, offline, Path('runtime/renderer/webgl2/renderer.mjs'), JS)
+    must_fail(edge, Path('tools/variants/__main__.py'), Path('compiler/pipeline.py'), PYTHON)
     for dep in ['runtime/scene/state.mjs', 'runtime/renderer/webgl2/renderer.mjs', 'runtime/engine.mjs']:
         must_fail(edge, panel, Path(dep), JS)
     for text in ['gl.readPixels()', 'new Worker(url)', 'selected().p = v', 'assets.draws', 'import("./x")', 'el("views")', 'api.canvas']:

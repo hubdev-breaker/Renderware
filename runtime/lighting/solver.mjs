@@ -62,6 +62,7 @@ export function transportSolver(config){
   function move(edits){
     if(!edits.length)return {grid:base};
     const grid=new Uint8Array(base.length),moved=new Map(edits);
+    let clipped=false;
     for(const [id,ids] of points.entries()){
       const e=moved.get(id);
       if(!e){merge(grid,id);continue}
@@ -80,7 +81,8 @@ export function transportSolver(config){
             const b=Math.floor(2*(p[1]-origin[1]+m[1]*u+m[4]*v+m[7]*w)/cell);
             const c=Math.floor(2*(p[2]-origin[2]+m[2]*u+m[5]*v+m[8]*w)/cell);
             if(a>=0&&b>=0&&c>=0&&a<2*X&&b<2*Y&&c<2*Z)
-              grid[((c>>1)*Y+(b>>1))*X+(a>>1)]|=1<<((a&1)|((b&1)<<1)|((c&1)<<2))
+              grid[((c>>1)*Y+(b>>1))*X+(a>>1)]|=1<<((a&1)|((b&1)<<1)|((c&1)<<2));
+            else clipped=true
           }
         }
       }
@@ -91,12 +93,12 @@ export function transportSolver(config){
       low[0]=Math.min(low[0],x);low[1]=Math.min(low[1],y);low[2]=Math.min(low[2],z);
       high[0]=Math.max(high[0],x+1);high[1]=Math.max(high[1],y+1);high[2]=Math.max(high[2],z+1)
     }
-    if(!high[0])return {grid};
+    if(!high[0])return {grid,clipped};
     const lo=low.map(v=>Math.max(0,v-12)),hi=high.map((v,i)=>Math.min(dim[i],v+12));
     const prev=field(base,lo,hi),next=field(grid,lo,hi);
     const patch=new Uint8Array(2*next.length);
     for(let i=0;i<next.length;i++){patch[2*i]=prev[i];patch[2*i+1]=next[i]}
-    return {grid,patch,lo,low,high,size:hi.map((v,i)=>v-lo[i])}
+    return {grid,clipped,patch,lo,low,high,size:hi.map((v,i)=>v-lo[i])}
   }
   // Receiver charts use the same UVs as the full-resolution Cycles bake.
   // The worker retains one static visibility graph across emitter edits.
@@ -375,6 +377,7 @@ export function transportSolver(config){
     }
     const {grid,patch,lo,size}=region,{ids,pos}=geometry;
     const result={patch:patch?.slice(),lo,size};
+    if(region.clipped)result.clipped=true;
     if(!edits.length&&!lights.length)return result;
     const old=original.ids;
     const attenuation=new Float32Array(total);
@@ -459,11 +462,27 @@ export function transportSolver(config){
         const v=now[3*i+k]-staticGI[3*i+k];I[3*i+k]=v;work[3*i+k]+=v
       }
     }
+    // A signed basis response can be negative. A physical edit to a known
+    // emitter or receiver cannot take away more energy than the original
+    // surface received. Only propagate the feasible change to the next hit.
+    const constrained=edits.length||lights.some(({q,sign})=>sign<0&&q.source>=0);
+    function limitLoss(){
+      for(let j=0;j<D.length;j++){
+        const remaining=baked[j]*(1-attenuation[(j/3)|0])+D[j]+I[j];
+        if(remaining>=0)continue;
+        const direct=Math.min(0,D[j]),indirect=Math.min(0,I[j]);
+        const fraction=remaining/(direct+indirect);
+        D[j]-=direct*fraction;I[j]-=indirect*fraction;
+        work[j]-=remaining
+      }
+    }
+    if(constrained)limitLoss();
     for(let bounce=0;bounce<3;bounce++){
       const step=gather(geometry,work);
       for(let i=0;i<total;i++)if(ids[i]>=0)for(let k=0;k<3;k++){
         const x=step[3*i+k];I[3*i+k]+=x;work[3*i+k]=x
       }
+      if(constrained)limitLoss()
     }
     // Linear RGB differences stay signed across zero. The worker transfers
     // ownership of this buffer once. WebGL stores it in filterable RGBA16F.

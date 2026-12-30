@@ -2,7 +2,7 @@
 <html lang="pt">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Renderware 3.23 · Estudo de iluminação</title>
+<title>Renderware 3.24 · Estudo de iluminação</title>
 <style>
 *{box-sizing:border-box}html{background:#111513;color:#eff1ea;color-scheme:dark;font:15px/1.5 system-ui,-apple-system,sans-serif}
 body{margin:0;background:radial-gradient(ellipse at 20% -10%,#29312a55,transparent 60%)}main{max-width:1250px;padding:22px clamp(14px,4vw,62px) 44px;margin:auto}
@@ -40,7 +40,7 @@ details p{max-width:900px}details a{color:#a2f4c7;text-decoration:underline;text
 .portraits a{font:13px/1.5 system-ui;color:#d7e2db;text-decoration:none}
 </style>
 <main>
-<header><div class="brand"><svg width="26" height="29" viewBox="0 0 32 34" fill="none" stroke="#a2f4c7" stroke-width="1.7"><path d="M16 1 30 9v16l-14 8L2 25V9Z M2 9l14 8 14-8M16 17v16M9 29V13L23 5"/></svg>Renderware <span class="tag">3.23</span></div><a href="../../index.html">← Cenas</a></header>
+<header><div class="brand"><svg width="26" height="29" viewBox="0 0 32 34" fill="none" stroke="#a2f4c7" stroke-width="1.7"><path d="M16 1 30 9v16l-14 8L2 25V9Z M2 9l14 8 14-8M16 17v16M9 29V13L23 5"/></svg>Renderware <span class="tag">3.24</span></div><a href="../../index.html">← Cenas</a></header>
 <div class="row title"><h1>Iluminação</h1><div class="tabs"><button id="Casa">Casa</button><button id="Aurea">Áurea</button></div></div>
 <div class="cases" id="cases" role="group" aria-label="Alteração"></div>
 <section>
@@ -60,6 +60,10 @@ details p{max-width:900px}details a{color:#a2f4c7;text-decoration:underline;text
 <p style="margin-bottom:0;font-size:13px">Troca de modo diretamente na cena ou com B. Espera que termine a atualização das sondas. O histórico e o Cycles estão disponíveis em imagem.</p>
 </aside>
 </section>
+<details open><summary>Testar as correções pré-calculadas</summary>
+<p>Abre a <a href="../../dist/Casa-move.html?view=2#menu">Casa com a poltrona deslocada</a> ou a <a href="../../dist/Aurea-move.html?view=0#menu">Áurea com o cadeirão deslocado</a>. A correção já está guardada. Aguarda que as sondas terminem, depois usa <b>B</b> para comparar a luz indireta com a original.</p>
+<p>Na 3.24, o erro médio das dez edições passou de 8,91 para 8,87 na imagem e de 3,57 para 3,53 na variação. Os números são médias. Seleciona cada edição para examinar os casos em que a 3.23 ficou mais perto do Cycles.</p>
+</details>
 <details><summary>Como interpretar os resultados</summary>
 <p><b>Imagem</b> mede a diferença absoluta média em todos os píxeis. <b>Variação</b> mede o erro na resposta à edição. Em cada motor, subtraímos a imagem original à imagem editada e comparamos as diferenças. As duas métricas usam os canais RGB apresentados no ecrã. O ruído do Cycles também entra no erro.</p>
 <p>As imagens usam a mesma câmara e 384 × 256 píxeis. O Cycles usa 256 amostras por píxel e a transformação de cor do ficheiro Blender. As capturas do Renderware foram calculadas com os shaders WebGL 2 em Mesa GLES, perfil Medium, com as sondas próximas atualizadas. As imagens podem ser ampliadas pelo navegador.</p>
@@ -93,7 +97,7 @@ details p{max-width:900px}details a{color:#a2f4c7;text-decoration:underline;text
 <script>
 const el=id=>document.getElementById(id);
 const tests={base:'Original',off:'Desligar luz',color:'Alterar cor',light:'Mover luz',move:'Mover objeto',remove:'Remover objeto'};
-const modes={new:'Híbrida 3.21',ref:'Cycles',pre:'Pré-híbrida',legacy:'Híbrida 3.20'};
+const modes={current:'Híbrida 3.24',new:'Híbrida 3.23',ref:'Cycles',pre:'Pré-híbrida',legacy:'Híbrida 3.20'};
 let [scene,job]=location.hash.slice(1).split('-');
 if(!Object.hasOwn(dataset,scene))scene='Casa';
 if(!Object.hasOwn(tests,job))job='remove';
@@ -115,16 +119,16 @@ function render(){
  el('case-'+job).scrollIntoView({block:'nearest',inline:'nearest'});
  for(const [id,name,select] of [['left','labelA','a'],['right','labelB','b']]){
    const mode=el(select).value;
-   el(id).src=scene+'-'+job+'-'+(job==='base'&&mode==='pre'?'new':mode)+'.png';
+   el(id).src=scene+'-'+job+'-'+(job==='base'&&(mode==='pre'||mode==='current')?'new':mode)+'.png';
    el(id).alt=el(name).textContent=modes[mode]
  }
  el('scene').textContent=(scene==='Casa'?'CASA':'ÁUREA')+'   /   '+d.camera.toUpperCase();
  el('name').textContent=tests[job];el('action').textContent=v.caption;
  const hybrid=el('a').value!=='pre';
- el('play').textContent='Testar '+(hybrid?'híbrida':'pré-híbrida')+' 3.23 ↗';
+ el('play').textContent='Testar '+(hybrid?'híbrida':'pré-híbrida')+' 3.24 ↗';
  el('play').href='../../dist/'+scene+'.html?view='+d.view+(hybrid?'&gi=hybrid':'')+(v.change?'&edit='+encodeURIComponent(JSON.stringify(v.change)):'')+'#menu';
  el('scores').replaceChildren();
- for(const k of ['pre','legacy','new']){
+ for(const k of ['pre','legacy','new','current']){
   const row=document.createElement('tr');
   for(const x of [modes[k],number(v[k].image),job==='base'?'—':number(v[k].delta)]){
    const td=document.createElement('td');td.textContent=x;row.append(td)

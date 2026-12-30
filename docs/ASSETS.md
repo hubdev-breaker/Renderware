@@ -1,4 +1,4 @@
-# Biblioteca de recursos da 3.23
+# Biblioteca de recursos da 3.24
 
 O manifesto de autoria descreve o projeto Blender. O ficheiro `.rw` identifica uma cena compilada. A pasta `objects/` ao lado dos manifestos guarda os recursos partilhados. Uma cópia completa desse diretório de trabalho pode alimentar vários leitores. A distribuição para o navegador é gerada numa pasta separada.
 
@@ -33,6 +33,9 @@ O primeiro comando copia apenas o conjunto necessário. O segundo gera HTML e pa
 | `recipe` | Nome, algoritmo, semente, resolução e resultado RGBA8 | O mesmo acabamento pode servir vários materiais |
 | `placement` | Ordem dos objetos, limites, nomes, páginas, associação de materiais e das camadas | O conteúdo compilado mantém a mesma disposição |
 | `lighting` | Mapas, parâmetros, UV de atlas, bandas de reflexão, volumes e correções | A identidade da disposição é compatível |
+| `frame` | Origem e orientação do sistema de coordenadas local no manifesto | Translação e rotação em torno de Z |
+| `variant` | Rig local verificado contra a luz e os pivôs de origem | A mesma edição em qualquer referencial rígido |
+| `correction` | Atlas diferencial esparso e região de oclusão opcional, associados à variante | Arranque e restauro da edição preparada |
 | `programs` | GLSL, perfis e transformação de cor ligados à iluminação | A mesma compilação serve diferentes apresentações |
 
 Cada identificador tem o tipo e um SHA-256 calculado sobre a versão, o tipo e os bytes. Os caminhos são resolvidos exclusivamente pelo armazenamento. Números de slot globais e índices de página são reconstruídos na ligação. As posições dos vértices estão em metros no espaço do mundo de origem. Os índices e slots são locais ao objeto. O registo de 36 bytes contém posição e normal em seis float32, UV de detalhe em dois float32, RGB e slot em quatro bytes. A ligação intercala a UV do bake e produz o registo de 44 bytes da GPU. As componentes numéricas multibyte usam little-endian.
@@ -52,7 +55,7 @@ export_scene(path, path.with_name("Visita.rw"),
 assert manifest(path.with_name("Visita.rw"))["lighting"] == original["lighting"]
 ```
 
-As vistas e a navegação podem mudar. Para alterações na disposição, nos materiais ou nas luzes, recompila a partir da cena de autoria ou usa o fluxo de edições seletivas. Os campos compilados têm dependências espaciais. O leitor rejeita combinações incompatíveis de disposição, iluminação ou programas. O formato de edições continua a validar o título da cena de destino.
+As vistas, a navegação e o referencial podem mudar. Para alterar objetos e fontes de área usa [variantes de iluminação](VARIANTS.md). Quando a geometria ou o material de base muda, recompila a partir da cena de autoria. Os campos compilados têm dependências espaciais. O leitor rejeita combinações incompatíveis de disposição, iluminação ou programas. O formato de edições continua a validar o título da cena de destino.
 
 ## Copiar uma malha ou um material
 

@@ -23,6 +23,8 @@ python3 -m distribution.web_package build/scenes/Aurea.rw build/portable --manif
 
 A CLI aceita também `python3 compile.py examples/aurea/scene.json build/Aurea.html --cached`. Esse caminho executa as duas etapas e associa automaticamente as referências. O modo por partes mantém os HTML e a pasta de recursos juntos. A edição portátil reúne tudo num ficheiro.
 
+Para reutilizar o bake num referencial global diferente e pré-calcular edições sem iniciar o Blender, consulta [Variantes de iluminação](VARIANTS.md). A aplicação externa pode usar `engine.frameWorld` ou fornecer a câmara local diretamente.
+
 ## A primeira integração JavaScript
 
 A publicação normal liga os recursos automaticamente. Para integrar diretamente uma cena pequena, grava uma descrição de execução com o seguinte comando na raiz do projeto.

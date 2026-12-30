@@ -3,7 +3,10 @@ import json,math
 from pathlib import Path
 
 def read(path,title):
-    data=json.loads(Path(path).read_text())
+    return validate(json.loads(Path(path).read_text()), title)
+
+def validate(data,title):
+    if not isinstance(data,dict):raise ValueError('Invalid rig')
     if type(data.get('version'))!=int or data.get('version') not in (1,2) or data.get('scene')!=title:raise ValueError('Rig belongs to a different scene or version')
     def check(a):return type(a) in (float,int) and math.isfinite(a) and abs(a)<=1e5
     for group,keys in [('lights',['p','u','v','radiance','normal']),('probes',['p','lo','hi'])]:
@@ -33,5 +36,4 @@ def read(path,title):
             v=q[key]
             if not isinstance(v,list) or len(v)!=3 or not all(map(check,v)):raise ValueError('Invalid transform')
         if min(q['scale'])<.01 or max(q['scale'])>100:raise ValueError('Invalid scale')
-    data['objects']=objects
-    return data
+    return {**data,'objects':objects}

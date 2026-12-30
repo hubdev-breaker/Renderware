@@ -1,3 +1,4 @@
+import {sourceFrom} from './resources/chunks.mjs';
 import {createSession} from './session.mjs';
 import {createWebGL2} from './renderer/webgl2/renderer.mjs';
 
@@ -5,12 +6,18 @@ import {createWebGL2} from './renderer/webgl2/renderer.mjs';
 // The host supplies a context, asset decoder and the view on each tick.
 export async function createEngine(gl,data,resources,options={}){
   if(data?.assetVersion!==1)throw Error('Formato de recursos incompatível.');
-  const {progress=()=>{},notice=()=>{},initial='medium',hybrid=false,launch}=options;
+  const {progress=()=>{},notice=()=>{},initial='medium',hybrid=!!data.variant,launch}=options;
+  if(data.correction){
+    progress('iluminação da variante');
+    const {atlas,patch}=data.correction;
+    const read=part=>sourceFrom(part,resources.readPart);
+    data={...data,correction:{...data.correction,atlas:await read(atlas),patch:await read(patch)}}
+  }
   const renderer=await createWebGL2(gl,data,resources,progress,notice);
   const output=await renderer.select(initial,false,false,'total');
   let changed=true,busy=false;
   const invalidate=()=>{changed=true};
-  const {controls,lighting,transforms}=createSession(data,output,invalidate,hybrid,launch);
+  const {space,controls,lighting,transforms}=createSession(data,output,invalidate,hybrid,launch);
   async function select(mode,compact=renderer.quality().compact,
                         adaptive=renderer.quality().adaptive,component=renderer.quality().component){
     if(busy)return false;
@@ -48,5 +55,6 @@ export async function createEngine(gl,data,resources,options={}){
     return {drawn:true,sample}
   }
   const needsFrame=()=>changed||lighting.hasWork();
-  return Object.freeze({controls,select,needsFrame,quality:renderer.quality,frame,maxSize:renderer.maxSize,verify:renderer.verify})
+  function frameWorld(view,options){return frame({...view,pose:space.localPose(view.pose)},options)}
+  return Object.freeze({space,frameWorld,controls,select,needsFrame,quality:renderer.quality,frame,maxSize:renderer.maxSize,verify:renderer.verify})
 }

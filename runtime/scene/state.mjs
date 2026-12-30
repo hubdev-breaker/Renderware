@@ -32,6 +32,11 @@ export function createScene(assets,onChange=()=>{}){
     if(same(row,init.assets[i]))transforms.delete(i);
     else transforms.set(i,freeze({...object(row,assets.draws[i][5]),hidden:!!row.hidden}))
   }
+  if(assets.variant){
+    current=freeze(copy(decodeRig(assets.variant,title,catalog,init)));
+    current.assets.forEach((_,i)=>rebuild(i))
+  }
+  const startState=current;
   function check(group,i){
     if(!['assets','lights','probes'].includes(group)||!Number.isInteger(i)||!current[group][i])throw RangeError('Unknown selection')
   }
@@ -94,7 +99,7 @@ export function createScene(assets,onChange=()=>{}){
     maxBytes:131072+catalog.length*640,snapshot:()=>current,
     history:()=>({undo:!!past.length,redo:!!future.length}),
     preview,commit,cancel,importRig,exportRig,add:addItem,remove,
-    reset:()=>replace(init),undo:()=>history(past,future),redo:()=>history(future,past)});
+    reset:()=>replace(startState),undo:()=>history(past,future),redo:()=>history(future,past)});
   const index=Object.freeze({get:i=>transforms.get(i),get size(){return transforms.size},
     [Symbol.iterator]:()=>transforms.entries()});
   return {commands,model:Object.freeze({init,get state(){return current},transforms:index})}

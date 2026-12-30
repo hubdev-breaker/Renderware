@@ -97,11 +97,13 @@ async function engineTest(name){
   freeze(data);
   await assert.rejects(createEngine(gl,{assetVersion:2},resources),/incompatível/);
   const engine=await createEngine(gl,data,resources);
-  const peer=await createEngine(gl,data,resources);
+  const peer=await createEngine(gl,{...data,frame:{origin:[120,-240,3.4],yaw:48}},resources);
   const [x,y,z,a,b,...lens]=data.views[0].pose;
   const view={pose:{x,y,z,a,b},projection:projectionFor(480,320,lens)};
   assert(engine.frame(view).drawn&&draws>0);
-  assert(peer.frame(view).drawn);
+  const beforeWorld=draws;
+  assert(peer.frameWorld({...view,pose:peer.space.worldPose(view.pose)}).drawn);
+  assert.equal(draws-beforeWorld,beforeWorld,'World frame changed the visible draw list');
   const initialPeer=peer.controls.scene.snapshot();
   const start=draws;for(let k=0;k<500;k++)assert.equal(engine.frame(view),undefined);
   assert.equal(draws,start);

@@ -1,8 +1,16 @@
-# Renderware 3.23 · Biblioteca de recursos
+# Renderware 3.24 · Iluminação em espaços reutilizáveis
 
-[Descarregar as duas cenas](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/download/3.23.zip) · [Projeto completo](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/release/3.23.zip) · [Versão 3.22](https://github.com/hubdev-breaker/Renderware/tree/release/3.22)
+[Descarregar as duas cenas](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/download/3.24.zip) · [Projeto completo](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/release/3.24.zip) · [Versão 3.23](https://github.com/hubdev-breaker/Renderware/tree/release/3.23)
 
 Extrai o ZIP e abre `index.html`. Escolhe a Casa ou a Áurea. Mantém os HTML e a pasta partilhada `dist/parts/` juntos. O leitor usa WebGL 2. Cada edição portátil também pode ser aberta individualmente.
+
+## O que muda na 3.24
+
+Uma sala completa pode mudar de posição e rodar à volta do eixo vertical sem duplicar o bake. Alterações locais de objetos e luzes podem ser preparadas antes da publicação. A correção referencia a iluminação original e guarda apenas os valores necessários. O visor continua a permitir novas edições. Há [exemplos e limites de utilização](docs/VARIANTS.md).
+
+Para experimentar, abre **Iluminação · teste A/B** e escolhe uma das duas correções pré-calculadas. Há um [exemplo na Casa](dist/Casa-move.html?view=2#menu) e [outro na Áurea](dist/Aurea-move.html?view=0#menu). Só as variantes editadas arrancam diretamente em modo híbrido. Usa **B** para comparar a luz indireta e aguarda o fim da atualização das sondas.
+
+A verificação preservou 124 imagens sem edições. Nas dez edições o erro médio RGB em 255 face ao Cycles passou de 8,910 para 8,869. Houve duas regressões pequenas na Áurea. Consulta os [resultados por situação](docs/BENCHMARKS.md).
 
 ## Começar a desenvolver
 
@@ -11,7 +19,7 @@ A geometria, os materiais PBR, as receitas procedurais e a iluminação compilad
 - [Biblioteca e exemplos de reutilização](docs/ASSETS.md) · [Programar para o Renderware](docs/PROGRAMMING.md)
 - [Responsabilidades](docs/ARCHITECTURE.md) · [Dependências permitidas](docs/DEPENDENCIES.md)
 - [Contrato de execução](docs/CONTRACT.md) · [Materiais](docs/MATERIALS.md) · [Migração da 3.22](docs/COMPATIBILITY.md)
-- [Relatório de verificação](docs/BENCHMARKS.md) · [Resultados](docs/regression323.json)
+- [Relatório de verificação](docs/BENCHMARKS.md) · [Resultados](docs/regression324.json)
 
 Na raiz do projeto completo, instala as dependências descritas no guia. Os comandos seguintes restauram as fontes, compilam os dois manifestos e publicam os leitores.
 
@@ -19,10 +27,11 @@ Na raiz do projeto completo, instala as dependências descritas no guia. Os coma
 python3 -m pip install -r requirements.txt
 make scenes
 make publish
+make variants
 make audit
 ```
 
-Se já tens as duas cenas compiladas com a pasta `objects/`, coloca-as em `build/scenes/` e executa apenas `make publish`. Usa `make derivatives` para obter os HTML de teste, os portáteis e as versões sem inspetor em `build/`. A bateria alargada usa `make check`.
+O comando opcional `make variants` usa Node 24 para preparar os dois exemplos de edição. Se já tens as duas cenas compiladas com a pasta `objects/`, coloca-as em `build/scenes/` e executa apenas `make publish`. Usa `make derivatives` para obter os HTML de teste, os portáteis e as versões sem inspetor em `build/`. A bateria alargada usa `make check`.
 
 ### Se a cena não abrir
 
@@ -34,7 +43,7 @@ Verificámos a falha de arranque da 3.20 suprimindo o primeiro segmento, o que p
 
 ## Escolher e comparar
 
-A **pré-híbrida** está selecionada quando entras pela primeira vez. Podes mudar no menu, durante a navegação ou no visor. **B** alterna a seleção. **Cenas** leva a escolha para o menu. Um link com `?gi=hybrid` abre a híbrida diretamente. A preferência de qualidade Light, Medium ou Maximum é independente.
+A **pré-híbrida** está selecionada nas duas cenas originais. Podes mudar no menu, durante a navegação ou no visor. **B** alterna a seleção. **Cenas** leva a escolha para o menu. Um link com `?gi=hybrid` abre a híbrida diretamente. A preferência de qualidade Light, Medium ou Maximum é independente.
 
 | O que vês | O que acontece |
 | --- | --- |

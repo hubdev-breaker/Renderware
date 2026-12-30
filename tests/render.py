@@ -412,7 +412,18 @@ def recapture():
     gl.glBindFramebuffer(36160,multi if samples else 0)
     gl.glActiveTexture(33991);gl.glViewport(0,0,W,H)
     assert not gl.glGetError()
-if job and os.getenv('RECAPTURE'):recapture()
+    return dict(probes=len(indices), faces=6*len(indices), side=side,
+                passes=6*len(indices)*(2 if delta and edited>=0 else 1))
+if job and os.getenv('RECAPTURE'):
+    if os.getenv('CAPTURE_STATS'):
+        import time
+        gl.glFinish()
+        start=time.perf_counter()
+        stats=recapture()
+        gl.glFinish()
+        stats['elapsedMs']=round((time.perf_counter()-start)*1000,2)
+        print(json.dumps(stats))
+    else:recapture()
 for i,v in enumerate(buffers['views']):
     if len(sys.argv)>3 and str(i) not in sys.argv[3:]:continue
     if os.getenv('BENCH'):

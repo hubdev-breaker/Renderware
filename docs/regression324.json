@@ -1,0 +1,212 @@
+{
+  "Casa": {
+    "receiversChanged": 63660,
+    "static": 74,
+    "hybrid": {
+      "off": {
+        "3.23": {
+          "image": 8.44481,
+          "delta": 4.66855
+        },
+        "3.24": {
+          "image": 8.36095,
+          "delta": 4.76334
+        }
+      },
+      "color": {
+        "3.23": {
+          "image": 7.46467,
+          "delta": 2.22216
+        },
+        "3.24": {
+          "image": 7.39959,
+          "delta": 2.24915
+        }
+      },
+      "light": {
+        "3.23": {
+          "image": 7.2772,
+          "delta": 1.69206
+        },
+        "3.24": {
+          "image": 7.27434,
+          "delta": 1.69716
+        }
+      },
+      "move": {
+        "3.23": {
+          "image": 8.82571,
+          "delta": 4.82331
+        },
+        "3.24": {
+          "image": 8.78038,
+          "delta": 4.79096
+        }
+      },
+      "remove": {
+        "3.23": {
+          "image": 7.47371,
+          "delta": 3.5928
+        },
+        "3.24": {
+          "image": 7.47349,
+          "delta": 3.59256
+        }
+      }
+    },
+    "timing": {
+      "field": {
+        "name": "Casa",
+        "unpackMs": [
+          72.52,
+          20.06,
+          102.39
+        ],
+        "coldSolveMs": [
+          3365.84,
+          2557.17,
+          2393.62
+        ]
+      },
+      "probes": {
+        "probes": 17,
+        "faces": 102,
+        "side": 96,
+        "passes": 204,
+        "elapsedMs": 8148.77
+      }
+    },
+    "storage": {
+      "color": {
+        "extraBytes": 964204,
+        "prepareSeconds": 1.649
+      },
+      "light": {
+        "extraBytes": 1670384,
+        "prepareSeconds": 2.983
+      },
+      "move": {
+        "extraBytes": 1745105,
+        "prepareSeconds": 4.193
+      },
+      "off": {
+        "extraBytes": 1333380,
+        "prepareSeconds": 2.608
+      },
+      "remove": {
+        "extraBytes": 1643723,
+        "prepareSeconds": 4.682
+      }
+    }
+  },
+  "Aurea": {
+    "receiversChanged": 60144,
+    "static": 50,
+    "hybrid": {
+      "off": {
+        "3.23": {
+          "image": 9.86407,
+          "delta": 5.46273
+        },
+        "3.24": {
+          "image": 9.87406,
+          "delta": 5.31053
+        }
+      },
+      "color": {
+        "3.23": {
+          "image": 9.47885,
+          "delta": 2.57161
+        },
+        "3.24": {
+          "image": 9.4782,
+          "delta": 2.44683
+        }
+      },
+      "light": {
+        "3.23": {
+          "image": 10.17242,
+          "delta": 3.90728
+        },
+        "3.24": {
+          "image": 10.09061,
+          "delta": 3.86276
+        }
+      },
+      "move": {
+        "3.23": {
+          "image": 9.91913,
+          "delta": 2.91692
+        },
+        "3.24": {
+          "image": 9.92245,
+          "delta": 2.92721
+        }
+      },
+      "remove": {
+        "3.23": {
+          "image": 10.18423,
+          "delta": 3.81724
+        },
+        "3.24": {
+          "image": 10.03706,
+          "delta": 3.67268
+        }
+      }
+    },
+    "timing": {
+      "field": {
+        "name": "Aurea",
+        "unpackMs": [
+          28.3,
+          26.25,
+          53.56
+        ],
+        "coldSolveMs": [
+          1284.74,
+          3380.92,
+          2520.4
+        ]
+      },
+      "probes": {
+        "probes": 9,
+        "faces": 54,
+        "side": 96,
+        "passes": 108,
+        "elapsedMs": 9091.14
+      }
+    },
+    "storage": {
+      "color": {
+        "extraBytes": 846090,
+        "prepareSeconds": 2.103
+      },
+      "light": {
+        "extraBytes": 1254840,
+        "prepareSeconds": 2.306
+      },
+      "move": {
+        "extraBytes": 1451477,
+        "prepareSeconds": 4.371
+      },
+      "off": {
+        "extraBytes": 1158458,
+        "prepareSeconds": 3.676
+      },
+      "remove": {
+        "extraBytes": 1341208,
+        "prepareSeconds": 2.204
+      }
+    }
+  },
+  "mean": {
+    "3.23": {
+      "image": 8.91048,
+      "delta": 3.56747
+    },
+    "3.24": {
+      "image": 8.86911,
+      "delta": 3.53132
+    }
+  }
+}

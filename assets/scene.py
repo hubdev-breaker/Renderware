@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 
+from assets.variants import check_frame, check_rig, link_instance, store_correction
 from assets.geometry import join_geometry, split_geometry
 from assets.lighting import join_lighting, split_lighting
 from assets.materials import join_materials, split_materials
@@ -14,7 +15,7 @@ KEYS = {'format', 'version', 'title', 'navigation', 'views', 'placement', 'light
 
 def manifest(path):
     raw = json.loads(Path(path).read_bytes())
-    if (not isinstance(raw, dict) or set(raw) != KEYS or raw['format'] != FORMAT or
+    if (not isinstance(raw, dict) or set(raw) - {'frame','variant','correction'} != KEYS or raw['format'] != FORMAT or
             type(raw['version']) != int or raw['version'] != VERSION):
         raise ValueError('Unsupported Renderware scene format')
     validate_presentation(raw)
@@ -52,20 +53,24 @@ def load_scene(path):
     surface = join_materials(store, placement['surface'], light['bands'])
     geometry = join_geometry(store, placement['objects'], light['atlas'],
                              placement['indexSize'], surface['materials'])
-    return dict(assetVersion=VERSION, title=root['title'], navigation=root['navigation'],
+    data = dict(assetVersion=VERSION, title=root['title'], navigation=root['navigation'],
                 views=root['views'], render=placement['render'], lut=image(store, programs['lut']),
                 **surface, **geometry, **join_lighting(store, light),
                 **{k:programs['sources'][k] for k in PROGRAMS})
+    link_instance(store, root, data)
+    return data
 
 
-def export_scene(path, target, *, title=None, views=None, navigation=None):
+def export_scene(path, target, *, title=None, views=None, navigation=None, frame=None, rig=None, prepare=None):
     """Copy one scene with its transitive dependencies. Ignore unrelated objects."""
     path = Path(path)
     root = manifest(path)
     store = Store(path.parent)
-    load_scene(path)
+    data = load_scene(path)
     if title is not None:
-        root['title'] = title
+        root['title'] = data['title'] = title
+        if 'variant' in data:
+            data['variant']['scene'] = title
     if views is not None:
         root['views'] = views
     if navigation is not None:
@@ -74,5 +79,23 @@ def export_scene(path, target, *, title=None, views=None, navigation=None):
     target = Path(target)
     if target.suffix != '.rw' or path.resolve() == target.resolve():
         raise ValueError('Choose a separate .rw file')
-    store.closure(root, Store(target.parent))
+    dest = Store(target.parent)
+    if frame is not None:
+        root['frame'] = check_frame(frame)
+    if rig is not None:
+        data['variant'] = check_rig(store, root, data, rig)
+        data.pop('correction', None)
+        root.pop('variant', None)
+        root.pop('correction', None)
+    if prepare and 'variant' not in data:
+        raise ValueError('A correction needs local edits')
+    result = prepare(data) if prepare else None
+    if result:
+        root.pop('correction', None)
+    store.closure(root, dest)
+    if rig is not None:
+        edits = {k:v for k,v in data['variant'].items() if k != 'scene'}
+        root['variant'] = dest.put('variant', dict(lighting=root['lighting'], rig=edits))
+    if result:
+        root['correction'] = store_correction(dest, root['variant'], data['occluders'], result)
     atomic(target, encode(root) + b'\n')

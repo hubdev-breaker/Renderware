@@ -27,6 +27,8 @@ for(const name of ['Casa','Aurea']){
   assert(single.rgb.every(x=>x>=0),'negative response to added energy');
   const light=solver({edits:[],lights:[{q:{...q,radiance:[1,0,0]},sign:1}]});
   assert(light.rgb.every((v,j)=>j%4===0||v===0),'colour cross-talk');
+  const beyond=solver({edits:[[idx,{...edits[0][1],p:[90,90,90]}]],lights:[]});
+  assert.equal(beyond.clipped,true,'out-of-volume occlusion was silently lost');
   const off=solver({edits:[],lights:[{q,sign:-1}]});
   for(let j=0;j<single.rgb.length;j++)assert(Math.abs(single.rgb[j]+off.rgb[j])<1e-6);
   const removed=solver({edits:[[idx,{hidden:true}]],lights:[]});

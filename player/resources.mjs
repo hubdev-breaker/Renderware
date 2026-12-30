@@ -46,11 +46,11 @@ export function createResources(folder){
   }
   // The single-view application can drop one-shot inline nodes after startup.
   // Shared loaders never release their DOM implicitly during an engine upload.
-  function releaseStartup({mesh,index,surfaceData,tiles,refs,...others}){
+  function releaseStartup({mesh,index,surfaceData,tiles,refs,correction,...others}){
     if(folder!==null)return;
     const once=new Set();
-    for(const item of [mesh,index,surfaceData])
-      for(const [file] of item.parts||[])once.add(file);
+    for(const item of [mesh,index,surfaceData,correction?.atlas,correction?.patch])
+      for(const [file] of item?.parts||[])once.add(file);
     for(const item of [...Object.values(others),...tiles,...Object.values(refs)])
       for(const [file] of item?.parts||[])once.delete(file);
     for(const file of once)document.getElementById('data-'+file)?.remove()

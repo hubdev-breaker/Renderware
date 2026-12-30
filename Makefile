@@ -29,6 +29,7 @@ audit:
 	node tests/navigation.cjs examples/*/scene.json
 	node tests/lighting.cjs
 	node tests/headless.cjs
+	node tests/instances.cjs
 	node tests/visor.cjs
 	node tests/gallery.cjs
 
@@ -39,6 +40,7 @@ isolation:
 
 check: portable
 	python3 tests/resources.py
+	python3 tests/variants.py
 	python3 tests/reuse.py
 	$(MAKE) audit
 	$(MAKE) isolation
@@ -59,3 +61,10 @@ contacts:
 
 gallery: portable
 	python3 tests/visual.py
+
+.PHONY: variants
+variants:
+	python3 -m tools.variants build/scenes/Casa.rw build/scenes/Casa-move.rw --rig examples/atrium/move.json --origin 29.5 -71.25 3 --yaw 62
+	python3 -m tools.variants build/scenes/Aurea.rw build/scenes/Aurea-move.rw --rig examples/aurea/move.json --origin 29.5 -71.25 3 --yaw 62
+	python3 -m distribution.web_package build/scenes/Casa-move.rw dist
+	python3 -m distribution.web_package build/scenes/Aurea-move.rw dist

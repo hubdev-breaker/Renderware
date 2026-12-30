@@ -64,11 +64,13 @@ def samples(out,assets,side=320):
             t=np.rint(a[:,13]).astype(int)==idx
             if not t.any() or m.get('emit'):continue
             q=m.get('principled',{})
-            tile=q.get('tile',m.get('tile',-1))
+            # For a constant Principled surface the outer sampler index may
+            # be a binding placeholder. Only use the authored albedo map.
+            tile=(q or m).get('tile',-1)
             if tile>=0:
                 with Image.open(out/f'layer{tile}.png') as im:
                     tex=np.asarray(im.resize((64,64),Image.Resampling.BOX))
-                uv=(a[t,8:10]*[64,-64]).astype(int)%64
+                uv=np.floor(a[t,8:10]*[64,-64]).astype(int)%64
                 rgb=tex[uv[:,1],uv[:,0],:3]/255.
             else:rgb=np.ones((int(t.sum()),3))
             if q.get('srgb',m.get('srgb',False)):
@@ -78,7 +80,14 @@ def samples(out,assets,side=320):
             else:
                 lum=rgb@[.2126,.7152,.0722]
                 c=(a[t,10:13]/255.)**2*np.maximum(0,lum*m.get('gain',0)+m.get('offset',1))[:,None]
-            color[t]=c*q.get('color',[1]*3)*(1-q.get('metal',0))*(1-q.get('transmission',0))
+            diffuse=(1-q.get('metal',0))*(1-q.get('transmission',0))
+            if 'rmTile' in m:
+                # Packed occlusion/roughness/metalness uses linear blue.
+                with Image.open(out/f"layer{m['rmTile']}.png") as im:
+                    orm=np.asarray(im.resize((64,64),Image.Resampling.BOX))
+                uv=np.floor(a[t,8:10]*[64,-64]).astype(int)%64
+                diffuse=diffuse*(1-orm[uv[:,1],uv[:,0],2:3]/255.)
+            color[t]=c*q.get('color',[1]*3)*diffuse
         # The original radiosity is the control variate for visibility changes.
         if local:
             direct,indirect,_=np.split(np.asarray(Image.open(out/'local.png').convert('RGB')),3)

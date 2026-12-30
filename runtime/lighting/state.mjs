@@ -1,3 +1,5 @@
+import {lightChanges,objectChanges} from './changes.mjs';
+import {unpackCorrection} from './correction.mjs';
 import {limit} from '../../contracts/rig.mjs';
 import {sub,norm} from '../../contracts/math.mjs';
 import {createTransport} from './transport.mjs';
@@ -29,13 +31,17 @@ export function createLighting(model,assets,output,invalidate,enabled=false,laun
   function modified(){return !!(transforms.size||edits)}
   function running(){return enabled&&modified()&&transport.pending()}
   function applied(){return enabled&&!editing&&!stale&&modified()&&!transport.pending()&&transport.active()}
+  let savedKey;
   function solve(){
-    const objects=Array.from(transforms,([i,t])=>[i,{p:t.p,matrix:t.matrix,normal:t.normal,hidden:t.hidden,pivot:init.assets[i].p}]);
-    const key=modified()?json([objects,deltas]):'';
+    const objects=objectChanges(model);
+    const key=modified()?json([objects,deltas.map(({q,sign})=>
+      [sign,q.p,q.u,q.v,q.normal,q.radiance,q.gain])]):'';
+    if(assets.correction&&savedKey===undefined)savedKey=key;
     stale=key!==lastJob;
     if(!stale||(!enabled&&key))return;
     lastJob=key;stale=false;
-    transport.schedule(objects,deltas)
+    transport.schedule(objects,deltas,key===savedKey?
+      ()=>unpackCorrection(assets.correction,assets.occluders.surfaces.side):null)
   }
   function select(value){
     if(typeof value!=='boolean')throw TypeError('Expected a boolean');
@@ -50,15 +56,9 @@ export function createLighting(model,assets,output,invalidate,enabled=false,laun
       captured:captured.size,custom,detail:transport.status(),revision}
   }
   function collect(){
-    deltas=[];
-    const {state}=model;
-    const put=(q,sign)=>deltas.push({q,sign});
-    for(const q of init.lights){
-      const current=state.lights.find(x=>x.source===q.source);
-      if(json(current)!==json(q)){put(q,-1);if(current)put(current,1)}
-    }
-    for(const q of state.lights)if(q.source<0)put(q,1);
-    custom=initial.customCount!=null||json(state.probes)!==json(init.probes);
+    const {lights,probes}=lightChanges(model);
+    deltas=lights;
+    custom=initial.customCount!=null||probes;
     edits=deltas.length
   }
   function upload(){
@@ -134,7 +134,9 @@ export function createLighting(model,assets,output,invalidate,enabled=false,laun
     }
     return false
   }
-  collect();upload();
+  collect();
+  if(assets.variant){solve();clearCaptures()}
+  upload();
   const hasWork=()=>dirty||(!editing&&!running()&&(!!active||queue.size>0));
   return {changed,select,status,applied,hasWork,flush,schedule,parameters,next,rememberRest,end,atlasChanged}
 }

@@ -1,7 +1,9 @@
 # Compatibilidade e migração
 
-| Fluxo anterior | Na 3.23 |
+| Fluxo anterior | Na 3.24 |
 | --- | --- |
+| Manifesto v1 da 3.23 | Aceite diretamente. Recompila com `--cached` para atualizar o albedo do transporte |
+| Variantes da 3.24 | Usam chaves opcionais e exigem o leitor da 3.24 |
 | `python3 compile.py cena.json Cena.html` | Mantém a interface, incluindo `--cached`, `--rig` e `--selective` |
 | Recurso persistente | `python3 compile.py cena.json build/Cena.rw --cached` quando existe cache compatível |
 | Publicação a partir de HTML | A entrada agora é `.rw` ou JSON de execução v1. Usa `python3 -m distribution.web_package build/Cena.rw dist` |

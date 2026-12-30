@@ -49,6 +49,9 @@ def package(src, dest, portable=False, inspector=True, manifest_path=None):
 
     for k in ('mesh', 'index', 'lut', *LIGHT_MAPS, 'studio', 'surfaceData'):
         data[k] = store(data[k])
+    if 'correction' in data:
+        for k in ('atlas','patch'):
+            data['correction'][k] = store(data['correction'][k])
     data['tiles'] = [store(v) for v in data['tiles']]
     data['refs'] = {k:store(v) for k,v in data['refs'].items()}
     data['folder'] = None if portable else 'parts/'
