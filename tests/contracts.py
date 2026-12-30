@@ -4,8 +4,9 @@ import json,sys,copy,tempfile
 import numpy as np
 root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root))
-from compile import validate, fingerprint
-from core.seams import equalize,links
+from contracts.manifest import validate
+from compiler.pipeline import fingerprint
+from compiler.lighting.seams import equalize,links
 spec={'title':'Δ','source':'input.blend','views':[{'pose':[2,1,0,1,0],'label':'v'}]}
 validate(spec)
 bad=[{'title':' '},{'source':None},{'views':[]},
@@ -52,7 +53,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert not len(links(d,16))
 print('PASS: cache identity, smooth cuts, split normals, separate materials and separate UV pages')
 
-from core.materials import surface_detail
+from compiler.materials.detail import surface_detail
 assert surface_detail([0,.63,.33,0])==[0,.63,.33,0]
 for bad_value in ([4,1,1],[1200,0,1,1],[0,0,2,0],[False,1,1,1],[0,1,float('nan'),0],None):
     try:surface_detail(bad_value)

@@ -1,14 +1,36 @@
-# Renderware 3.21 · Sombras, reflexos e abertura das cenas
+# Renderware 3.22 · Compilador, motor e inspetor independentes
 
-[Descarregar as duas cenas](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/download/3.21.zip) · [Projeto completo](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/release/3.21.zip) · [Versão 3.20](https://github.com/hubdev-breaker/Renderware/tree/release/3.20)
+[Descarregar as duas cenas](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/download/3.22.zip) · [Projeto completo](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/release/3.22.zip) · [Versão 3.21](https://github.com/hubdev-breaker/Renderware/tree/release/3.21)
 
 Extrai o ZIP, abre `index.html` e escolhe **Casa** ou **Áurea**. Mantém as subpastas de `dist/` junto dos HTML. O leitor usa WebGL 2 e os recursos da pasta extraída.
+
+## O que mudou na 3.22
+
+O compilador pode gerar os dados sem instalar o leitor. O motor desenha sem conhecer o DOM. O leitor liga os controlos e a navegação ao motor. O inspetor é opcional e só pede alterações através de comandos. O estado da cena, o histórico, o transporte de luz e os recursos gráficos ficam no motor.
+
+- [Como começar a programar](docs/PROGRAMMING.md) · [Migração da 3.21](docs/COMPATIBILITY.md)
+- [Responsabilidades](docs/ARCHITECTURE.md) · [Dependências permitidas](docs/DEPENDENCIES.md)
+- [Contratos de dados e comandos](docs/CONTRACT.md) · [Materiais e conteúdo procedural](docs/MATERIALS.md)
+- [Testes de isolamento, fidelidade e desempenho](docs/BENCHMARKS.md) · [Medições](docs/regression322.json)
+
+Para experimentar as duas apresentações sobre o mesmo ficheiro de cena, instala as dependências indicadas no guia e executa na raiz do projeto completo.
+
+```sh
+python3 restore.py
+python3 compile.py examples/fixture/scene.json build/unit.json --data-only --size 256 --spp 4
+python3 -m distribution.bundle build/unit.json build/unit.html
+python3 -m distribution.bundle build/unit.json build/viewer.html --no-inspector
+make audit
+```
+
+Usa `make check` para a bateria alargada com Blender, Node e Mesa. A comparação com a 3.21 exige também os dados de controlo indicados no relatório. As medições das versões anteriores permanecem abaixo para consulta.
+
 
 ### Se a cena não abrir
 
 O carregador indica a fase em curso. Se uma parte não chegar ou estiver corrompida, repete a leitura uma vez. **Tentar novamente** recarrega a página. **Abrir em Light** reduz a resolução e pede um contexto sem antialiasing. Recarregar descarta edições que ainda não foram exportadas. Se o navegador bloquear o acesso às subpastas de um ficheiro local, usa o HTML portátil ou serve a pasta por HTTP.
 
-A edição distribuída por pastas transfere a geometria em blocos, descodifica uma imagem de cada vez e adia os mapas de inspeção, referências, laboratório e perfis alternativos. Em Medium, a soma dos ficheiros pedidos até à primeira imagem passou de 71,61 para 47,16 MB na Áurea e de 62,94 para 43,26 MB na Casa. São bytes sem compressão HTTP, medidos na simulação. O mapa solar sem contribuição da Áurea passou de 4096² para 1 × 1. A versão portátil contém todos os dados no próprio HTML e lê cada secção quando faz falta.
+A edição distribuída por pastas transfere a geometria em blocos, descodifica uma imagem de cada vez e adia os mapas de inspeção, referências, laboratório e perfis alternativos. Na 3.21, em Medium, a soma dos ficheiros pedidos até à primeira imagem passou de 71,61 para 47,16 MB na Áurea e de 62,94 para 43,26 MB na Casa. São bytes sem compressão HTTP, medidos na simulação. O mapa solar sem contribuição da Áurea passou de 4096² para 1 × 1. A versão portátil contém todos os dados no próprio HTML e lê cada secção quando faz falta.
 
 Verificámos a falha de arranque da 3.20 suprimindo o primeiro segmento, o que provoca um erro no JSON antes do tratamento de erros. O teste da 3.21 inclui falha persistente, repetição, corrupção do mesmo tamanho, falha na descodificação, limites de textura, erro de memória e perda do contexto WebGL. O DOM e as falhas de GPU foram simulados. Falta identificar a causa concreta no Windows e no Android com os dispositivos afetados.
 
@@ -79,8 +101,8 @@ Para aplicar o JSON exportado, restaura primeiro os dados na raiz do projeto com
 
 ```sh
 python3 restore.py
-python3 compile.py examples/atrium/scene.json dist/Casa-editada.html --rig Casa-visor.json --selective --spp 32
-python3 compile.py examples/atrium/scene.json dist/Casa-completa.html --rig Casa-visor.json --size 4096 --spp 32
+python3 compile.py examples/atrium/scene.json build/Casa-editada.html --rig Casa-visor.json --selective --spp 32
+python3 compile.py examples/atrium/scene.json build/Casa-completa.html --rig Casa-visor.json --size 4096 --spp 32
 ```
 
 Com `--selective`, o compilador verifica a assinatura e os ficheiros do cache original e mantém a resolução guardada. Um cache inválido interrompe a compilação. Para a Áurea usa `examples/aurea/scene.json`. Não combines `--cached` com `--rig`.
@@ -152,7 +174,7 @@ O tempo médio por edição passou de 777,55 para 583,80 ms com o grafo já prep
 
 Usámos Mesa GLES por software com quatro threads, Medium, 384 × 256, seis pares de aquecimento e 20 pares alternados. A segunda linha compara modos dentro da 3.21 depois da atualização. Faltam medições em GPU de Windows e Android, incluindo a latência entre o gesto e o último reflexo atualizado.
 
-### Repetir os testes
+### Repetir os testes históricos da 3.21
 
 Depois de restaurar os ficheiros, as pastas de controlo devem conter os HTML autónomos anteriores e o respetivo diretório de código. O teste das sombras lê os dados preparados pelo comparador. As duas opções de empacotamento abaixo guardam a versão com subpastas e a versão portátil separadamente.
 
@@ -161,8 +183,8 @@ python3 restore.py
 python3 compile.py examples/atrium/scene.json /tmp/rw321/Casa.html --cached
 python3 compile.py examples/aurea/scene.json /tmp/rw321/Aurea.html --cached
 for scene in Casa Aurea; do
-  python3 core/web_package.py "/tmp/rw321/$scene.html" dist
-  python3 core/web_package.py "/tmp/rw321/$scene.html" /tmp/portable --portable
+  python3 -m distribution.web_package "/tmp/rw321/$scene.html" dist
+  python3 -m distribution.web_package "/tmp/rw321/$scene.html" /tmp/portable --portable
 done
 python3 tests/compare.py /tmp/estudo /tmp/rw321 ../controlo-320
 python3 tests/sweep.py /tmp/regressao ../controlo-319 ../controlo-320 /tmp/rw321
@@ -194,7 +216,7 @@ O teste `node tests/visor.cjs` usa controlos e GPU simulados para verificar a se
 
 ## Compilação
 
-Para recompilar, executa primeiro `python3 restore.py` na raiz. Este comando junta os ficheiros grandes dos exemplos e verifica a sua integridade. O comando `make` cria os dois HTML autónomos usados por `make check`. A compilação parte de um manifesto e de uma cena Blender. O resultado é um único HTML com malhas, dados de iluminação, shaders e controlos. Abre o HTML diretamente num navegador com WebGL 2.
+Para recompilar, executa primeiro `python3 restore.py` na raiz. Este comando junta os ficheiros grandes dos exemplos e verifica a sua integridade. O comando `make` cria os dois HTML autónomos em `build/` e publica as versões por partes em `dist/`. A compilação parte de um manifesto e de uma cena Blender. O resultado é um único HTML com malhas, dados de iluminação, shaders e controlos. Abre o HTML diretamente num navegador com WebGL 2.
 
 - **[Áurea](dist/Aurea.html)** é o salão modelado a partir da fotografia. O seletor oferece dez vistas.
 - **[Casa](dist/Casa.html)** mantém as dezasseis câmaras anteriores, o laboratório de materiais, os objetos locais e as comparações com Cycles.
@@ -222,9 +244,9 @@ Testado em Linux com Blender 4.3.2, Python 3.12, NumPy, SciPy, Pillow e g++ com 
 
 ```sh
 python3 -m pip install -r requirements.txt
-python3 compile.py examples/fixture/scene.json dist/unit.html --size 256 --spp 4
-python3 compile.py examples/aurea/scene.json dist/Aurea.html --cached
-python3 compile.py examples/atrium/scene.json dist/Casa.html --cached
+python3 compile.py examples/fixture/scene.json build/unit.html --size 256 --spp 4
+python3 compile.py examples/aurea/scene.json build/Aurea.html --cached
+python3 compile.py examples/atrium/scene.json build/Casa.html --cached
 make check
 ```
 
@@ -242,7 +264,7 @@ O manifesto aceita uma secção opcional `"render": {"detail": 1.0, "reflectionP
 
 ## Adicionar uma cena
 
-Bastam `compile.py`, `core/`, um .blend estático com materiais de nós e um manifesto como este. A ordem de `views` define a vista inicial. As imagens de textura ficam empacotadas no Blender. Só abras projetos de autoria fidedigna.
+Para compilar apenas os dados são necessários `compile.py`, `compiler/`, `contracts/`, as dependências de compilação, um ficheiro Blender estático com materiais de nós e um manifesto como este. A publicação web usa ainda `distribution/`, `runtime/`, `player/` e, por opção, `tools/inspector/`. A ordem de `views` define a vista inicial. As imagens de textura ficam empacotadas no Blender. Só abras projetos de autoria fidedigna.
 
 ```json
 {

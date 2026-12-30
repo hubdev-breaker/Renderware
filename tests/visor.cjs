@@ -1,5 +1,5 @@
 // Deterministic control tests with fake DOM and GPU. Use tests/render.py for actual GLES.
-const fs=require('fs'),assert=require('assert'),vm=require('vm');
+const fs=require('fs'),assert=require('assert');
 async function test(name){
   const html=fs.readFileSync('dist/'+name+'.html','utf8');
   const assets=JSON.parse(html.split('const assets=')[1].split(';\n')[0]);
@@ -14,14 +14,27 @@ async function test(name){
   el('vision').hidden=true;
   const gl=new Proxy({createTexture:()=>({}),getError:()=>0,NO_ERROR:0,checkFramebufferStatus:()=>1,FRAMEBUFFER_COMPLETE:1,
     uniform1i(k,v){attrs[k]=v}}, {get:(t,k)=>t[k]??noop});
-  const context={assets,document:{body:make(),createElement:make},Option:class{},innerWidth:390,innerHeight:800,
-    el,URLSearchParams,clamp:(x,a,b)=>Math.max(a,Math.min(b,x)),binary:noop,setTimeout};
-  vm.runInNewContext(fs.readFileSync('core/hybrid.js','utf8')+'\n'+fs.readFileSync('core/gizmo.js','utf8')+'\n'+fs.readFileSync('core/lighting.js','utf8')+'\n'+fs.readFileSync('core/visor.js','utf8'),vm.createContext(context));
-  let pending=null;const lighting=context.createLighting(gl,assets,noop);const visor=context.createVisor({lighting,profile:()=>'medium',measure:()=>pending=true,canvas:make(),gl,invalidate:noop,ready:()=>true,stop:noop,
+  Object.assign(globalThis,{document:{body:make(),createElement:make},Option:class{},innerWidth:390,innerHeight:800});
+  const {createSession}=require('../runtime/session.mjs');
+  const {createLightTextures}=require('../runtime/renderer/webgl2/lighting.mjs');
+  const {bindChannel,decodeSample}=require('../runtime/renderer/webgl2/diagnostics.mjs');
+  const {createInspector}=require('../tools/inspector/panel.mjs');
+  const {transformMath}=require('../contracts/math.mjs');
+  const {openExample}=require('../player/links.mjs');
+  const output=createLightTextures(gl,assets,64);
+  const {lighting,controls,transforms}=createSession(assets,output,noop);
+  const {scene,status,recapture}=controls;
+  let pending=null;
+  const visor=createInspector({el,status,scene,recapture,setGI:controls.setHybrid,place:noop,
+    profile:()=>'medium',measure:()=>pending=true,cameraBusy:()=>false,viewIndex:()=>0,invalidate:noop,ready:()=>true,stop:noop,
     camera:()=>({p:{x:0,y:0,z:1,a:0,b:0},scale:[1.6,.8],shift:[0,0]}),layer:async()=>true});
   const click=id=>el(id).onclick();
-  const inspect=()=>{lighting.flush();lighting.bind(new Proxy({},{get:(_,k)=>k}),0);visor.bind(new Proxy({},{get:(_,k)=>k}),null,null);return attrs};
-  const drain=()=>{let f,n=0;while(f=lighting.next()){lighting.begin();lighting.end(f);assert(++n<=144)}return n};
+  function inspect(){
+    const u=new Proxy({},{get:(_,k)=>k}),{channel,probe}=visor.view();
+    lighting.flush();output.bind(u,0,lighting.parameters());bindChannel(gl,u,channel,probe,false,false);
+    return attrs
+  }
+  const drain=()=>{let f,n=0;while(f=lighting.next()){output.begin();output.copyFace(f);lighting.end(f);assert(++n<=144)}return n};
   await click('scanOpen');assert(!el('vision').hidden);
   for(let i=0;i<=7;i++){await click('ch'+i);assert.equal(inspect().scan,i)}
   await click('ch0');click('assetsTab');
@@ -33,7 +46,7 @@ async function test(name){
   click('edges');assert.equal(visor.outlined(),-1);click('edges');
   assert.equal(el('slots').children.length,Object.keys(assets.catalog[target].slots).length);
   el('slots').children[1].onclick();assert.equal(el('slots').children[1]['aria-pressed'],'true');
-  const math=context.transformMath(),near=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' ≠ '+b);
+  const math=transformMath(),near=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' ≠ '+b);
   visor.tick(600);visor.tick(800);assert(!pending);
   function field(i,v){const a=el('axis'+i);a.value=String(v);a.onchange()}
   function drag(i,x,y,u,v,cancel=false){
@@ -45,46 +58,46 @@ async function test(name){
     if(cancel)wire.onpointercancel();
     wire.onlostpointercapture({pointerId:23});
   }
-  field(0,1);assert.equal(lighting.transforms.get(target).p[0],1);assert.equal(visor.outlined(),target);
+  field(0,1);assert.equal(transforms.get(target).p[0],1);assert.equal(visor.outlined(),target);
   assert.equal(el('vTitle').textContent,assets.catalog[target].label);
   click('turn');field(2,90);click('stretch');field(0,2);
-  let result=lighting.transforms.get(target);
+  let result=transforms.get(target);
   near(result.matrix[1],2);near(result.normal[1],.5);near(result.radius,2);
-  field(0,-1);near(lighting.transforms.get(target).matrix[1],2);
-  drag(3,155,200,250,200);assert(lighting.transforms.get(target).radius>2);
-  click('undoRig');near(lighting.transforms.get(target).radius,2);
+  field(0,-1);near(transforms.get(target).matrix[1],2);
+  drag(3,155,200,250,200);assert(transforms.get(target).radius>2);
+  click('undoRig');near(transforms.get(target).radius,2);
   click('turn');visor.draw();assert(el('wire').innerHTML.includes('pointer-events:stroke'));
-  const before=JSON.stringify(visor.exportRig().objects);
-  drag(1,360,305,240,220,true);assert.equal(JSON.stringify(visor.exportRig().objects),before);
-  drag(1,360,305,240,220);assert.notEqual(JSON.stringify(visor.exportRig().objects),before);
+  const before=JSON.stringify(scene.exportRig().objects);
+  drag(1,360,305,240,220,true);assert.equal(JSON.stringify(scene.exportRig().objects),before);
+  drag(1,360,305,240,220);assert.notEqual(JSON.stringify(scene.exportRig().objects),before);
   click('undoRig');click('translate');click('snap');drag(0,150,250,190,250);click('snap');
-  near(lighting.transforms.get(target).p[0],1.4);
-  const saved=JSON.parse(JSON.stringify(visor.exportRig()));assert.equal(saved.version,2);assert.equal(saved.objects.length,1);
-  click('resetRig');assert(!lighting.transforms.size);
+  near(transforms.get(target).p[0],1.4);
+  const saved=JSON.parse(JSON.stringify(scene.exportRig()));assert.equal(saved.version,2);assert.equal(saved.objects.length,1);
+  click('resetRig');assert(!transforms.size);
   const load=r=>el('loadRig').onchange({target:{files:[{size:300,text:async()=>JSON.stringify(r)}]}});
-  await load(saved);assert.equal(lighting.transforms.size,1);assert.deepEqual(visor.exportRig().objects,saved.objects);
+  await load(saved);assert.equal(transforms.size,1);assert.deepEqual(scene.exportRig().objects,saved.objects);
   const invalid=JSON.parse(JSON.stringify(saved));invalid.objects[0].scale[1]=0;
-  await load(invalid);assert.deepEqual(visor.exportRig().objects,saved.objects);
-  await load({...saved,version:1});assert.equal(lighting.transforms.size,0);
+  await load(invalid);assert.deepEqual(scene.exportRig().objects,saved.objects);
+  await load({...saved,version:1});assert.equal(transforms.size,0);
   const removed={...saved.objects[0],hidden:true};
-  await load({...saved,objects:[removed]});assert(lighting.transforms.get(target).hidden);assert.equal(visor.outlined(),-1);
+  await load({...saved,objects:[removed]});assert(transforms.get(target).hidden);assert.equal(visor.outlined(),-1);
   click('resetRig');
-  visor.example('?view=0&edit='+encodeURIComponent(JSON.stringify({scene:assets.title,object:removed})));
-  assert(lighting.transforms.get(target).hidden);
+  openExample('?view=0&edit='+encodeURIComponent(JSON.stringify({scene:assets.title,object:removed})),scene,noop,assert.fail);
+  assert(transforms.get(target).hidden);
   assert.equal(lighting.status().state,'off');
   lighting.select(true);assert.equal(lighting.status().state,'partial');lighting.select(false);
   click('resetRig');
   const angle=[13,-49,82],out=math.euler(math.rotation(angle));angle.forEach((a,i)=>near(out[i],a));
   await click('probesTab');assert.equal(inspect().scan,6);assert.equal(inspect().customField,0);
   assert(el('manipulate').hidden);choose(1);visor.tick(700);visor.tick(900);assert(pending);
-  visor.read([0,128,2,128]);assert(el('share').textContent.includes('25,0'));
+  visor.read(decodeSample([0,128,2,128]));assert(el('share').textContent.includes('25,0'));
   assert.equal(inspect().focusID,1);
-  visor.read([0,0,255,1]);assert.equal(el('share').textContent,'Panorama local');
-  click('stretch');field(0,1.25);near(visor.exportRig().probes[1].radius,1.25);
+  visor.read(decodeSample([0,0,255,1]));assert.equal(el('share').textContent,'Panorama local');
+  click('stretch');field(0,1.25);near(scene.exportRig().probes[1].radius,1.25);
   assert.equal(inspect().customField,1);click('resetRig');
   await click('lightsTab');click('add');
   click('turn');field(2,90);
-  const lamp=()=>visor.exportRig().lights.at(-1);
+  const lamp=()=>scene.exportRig().lights.at(-1);
   assert(Math.abs(lamp().normal[0])>.99);
   click('stretch');field(0,2.5);field(1,.2);
   near(Math.hypot(...lamp().u),1.25);near(Math.hypot(...lamp().v),.1);

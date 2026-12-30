@@ -11,7 +11,7 @@ def check(path):
     code=html.split('<script>',1)[1].split('</script>',1)[0]
     subprocess.run(['node','--check'],input=code,text=True,check=True)
     declared=set(re.findall(r' id="([^"]+)"',html))
-    used=set(re.findall(r"""el\(['"]([^'"]+)['"]\)""",code.split('const el=id=>',1)[1]))
+    used=set(re.findall(r"""el\(['"]([^'"]+)['"]\)""",code))
     assert not used-declared,used-declared
     indices=np.frombuffer(base64.b64decode(data['index']),'<u'+str(data['indexSize']))
     mesh=np.frombuffer(base64.b64decode(data['mesh']),np.uint8).reshape(-1,44)

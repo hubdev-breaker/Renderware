@@ -4,7 +4,8 @@ import os,subprocess,tempfile,shutil,sys,json
 root=Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory(prefix='scene check ') as tmp:
     wd=Path(tmp)
-    shutil.copytree(root/'core',wd/'core')
+    for part in ('compiler','contracts','distribution','runtime','player','tools'):
+        shutil.copytree(root/part,wd/part)
     for p in (root/'compile.py',root/'tests/render.py',root/'tests/check.py'):shutil.copy(p,wd)
     (wd/'generate.py').write_text("""
 import bpy,math

@@ -1,0 +1,140 @@
+import {limit} from '../../contracts/rig.mjs';
+import {sub,norm} from '../../contracts/math.mjs';
+import {createTransport} from './transport.mjs';
+
+// Lighting consumes immutable scene revisions. Only completed fields and whole
+// probe sets become visible. The output port owns storage and texture layout.
+export function createLighting(model,assets,output,invalidate,enabled=false,launch){
+  const {init,transforms}=model;
+  const initial=assets.lighting,json=JSON.stringify;
+  const faces=[
+    [[1,0,0],[0,-1,0],[0,0,1]],[[-1,0,0],[0,1,0],[0,0,1]],
+    [[0,1,0],[1,0,0],[0,0,1]],[[0,-1,0],[-1,0,0],[0,0,1]],
+    [[0,0,1],[1,0,0],[0,-1,0]],[[0,0,-1],[1,0,0],[0,1,0]]
+  ];
+  let revision=0,editing=false,stale=false,active=null,custom=false;
+  let edits=0,deltas=[],lastJob='',dirty=false;
+  const queue=new Set(),captured=new Map(),ready=new Map();
+  function invalidateScene(){revision++;invalidate()}
+  const transport=createTransport(output.field,{...assets.occluders,area:initial.area,sun:initial.sun},invalidateScene,launch);
+  // Only an explicitly enabled hybrid session prepares the static graph.
+  // Preparation runs off the main thread and never publishes a correction.
+  function prime(){
+    if(!enabled)return;
+    const prepare=()=>{if(enabled&&!modified())transport.warm()};
+    if(typeof requestIdleCallback==='function')requestIdleCallback(prepare,{timeout:1200});
+    else if(typeof setTimeout==='function')setTimeout(prepare,250)
+  }
+  prime();
+  function modified(){return !!(transforms.size||edits)}
+  function running(){return enabled&&modified()&&transport.pending()}
+  function applied(){return enabled&&!editing&&!stale&&modified()&&!transport.pending()&&transport.active()}
+  function solve(){
+    const objects=Array.from(transforms,([i,t])=>[i,{p:t.p,matrix:t.matrix,normal:t.normal,hidden:t.hidden,pivot:init.assets[i].p}]);
+    const key=modified()?json([objects,deltas]):'';
+    stale=key!==lastJob;
+    if(!stale||(!enabled&&key))return;
+    lastJob=key;stale=false;
+    transport.schedule(objects,deltas)
+  }
+  function select(value){
+    if(typeof value!=='boolean')throw TypeError('Expected a boolean');
+    if(editing||value===enabled)return;
+    enabled=value;prime();
+    if(modified()){solve();clearCaptures();upload()}
+    invalidateScene()
+  }
+  function status(){
+    const state=editing?'preview':!enabled?'off':!modified()?'baked':running()?'pending':applied()?'active':'partial';
+    return {state,enabled,modified:modified(),remaining:queue.size+Number(!!active),
+      captured:captured.size,custom,detail:transport.status(),revision}
+  }
+  function collect(){
+    deltas=[];
+    const {state}=model;
+    const put=(q,sign)=>deltas.push({q,sign});
+    for(const q of init.lights){
+      const current=state.lights.find(x=>x.source===q.source);
+      if(json(current)!==json(q)){put(q,-1);if(current)put(current,1)}
+    }
+    for(const q of state.lights)if(q.source<0)put(q,1);
+    custom=initial.customCount!=null||json(state.probes)!==json(init.probes);
+    edits=deltas.length
+  }
+  function upload(){
+    dirty=false;
+    output.upload(model.state,deltas,captured);
+    invalidateScene()
+  }
+  function parameters(){
+    return {sources:model.state.lights.length,probes:model.state.probes.length,
+      edits,applied:applied(),custom,useCaptures:!editing&&captured.size>0,tile}
+  }
+  function changed(phase,group){
+    if(phase==='preview'){
+      editing=true;
+      if(group!=='assets')dirty=true;
+      invalidateScene();return
+    }
+    editing=false;
+    collect();solve();clearCaptures();upload()
+  }
+  function flush(){if(dirty){collect();upload()}}
+  function schedule(i){
+    if(!Number.isInteger(i)||!model.state.probes[i])return;
+    if(active?.i===i)active=null;
+    // A manual refresh must not expose a partly overwritten cube.
+    if(captured.delete(i))upload();
+    ready.delete(i);queue.add(i);invalidateScene()
+  }
+  function affected(points,extra=0){
+    model.state.probes.forEach((q,i)=>{if(points.some(p=>norm(sub(q.p,p))<=q.radius+2+extra))schedule(i)})
+  }
+  function clearCaptures(){
+    captured.clear();ready.clear();queue.clear();active=null;
+    model.state.probes.forEach((q,i)=>{
+      if(q.source<0||norm(sub(q.p,init.probes[q.source].p))>.00001)schedule(i)
+    });
+    for(const [i,t] of transforms)affected([t.p,init.assets[i].p],Math.max(t.radius,assets.draws[i][5]));
+    if(edits)affected(deltas.map(({q})=>q.p))
+  }
+  function next(){
+    if(editing||running())return null;
+    if(!active){
+      const i=queue.values().next().value;
+      if(i===undefined)return null;
+      queue.delete(i);active={i,f:0}
+    }
+    const {i,f}=active,[F,R,U]=faces[f];
+    const probe=model.state.probes[i];
+    const relative=applied()&&probe.source>=0&&norm(sub(probe.p,init.probes[probe.source].p))<=.00001;
+    const stage=relative?(transforms.size?4:2):1;
+    tile=probe.source*6+f;
+    return {i,f,tile,F,R,U,eye:probe.p,stage,needsRest:stage===4&&!cached.has(tile)}
+  }
+  // Immutable rest faces are keyed by original probe, not the current row.
+  // The most expensive second pass is paid once per face and bake resolution.
+  const cached=new Set();
+  let tile=-1;
+  function atlasChanged(){
+    cached.clear();
+    if(modified()||custom||captured.size||active){clearCaptures();upload()}
+  }
+  function rememberRest(key){cached.add(key)}
+  function end({i,stage}){
+    if(++active.f===6){
+      ready.set(i,i+(stage>1?limit:0));active=null;
+      // Present whole revisions together. Mip generation touches every face.
+      if(!queue.size){
+        output.finish();
+        for(const [id,layer] of ready)captured.set(id,layer);
+        ready.clear();upload()
+      }
+      return true
+    }
+    return false
+  }
+  collect();upload();
+  const hasWork=()=>dirty||(!editing&&!running()&&(!!active||queue.size>0));
+  return {changed,select,status,applied,hasWork,flush,schedule,parameters,next,rememberRest,end,atlasChanged}
+}

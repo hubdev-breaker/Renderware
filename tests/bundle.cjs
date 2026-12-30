@@ -1,8 +1,8 @@
 // Execute both shipped bundles with simulated DOM, animation ticks and GL.
 // The actual mesh, index and image payloads are read from the script chunks.
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-async function run(name,launch=false,fault=""){
- const html=fs.readFileSync((process.env.PORTABLE||'dist')+'/'+name+'.html','utf8'),els={},noop=()=>{};
+async function run(name,launch=false,fault="",root="dist",sample=false){
+ const html=fs.readFileSync((process.env.VIEWER||process.env.PORTABLE||root)+'/'+name+'.html','utf8'),els={},noop=()=>{};
  const files=[],listeners={};
  let failures=0,images=0,peak=0,total=html.length;
  let hybrid=0,correction=0,frames=[],pick=0,draws=0,transformed=0,method=0;
@@ -13,6 +13,29 @@ async function run(name,launch=false,fault=""){
    uniform1i:(k,v)=>{if(k==='scan')method=v;if(k==='hasBounce')correction=v;if(k==='transformed'&&v)transformed++},
    drawElements:()=>draws++,readPixels:(x,y,w,h,t,f,id)=>{pick++;assert(x===0&&y===0&&w===1&&h===1);id.set(method===8?[0,128,3,255]:[1,0,name==='Casa'?3:2,255])}},
  {get:(t,k)=>t[k]??(k.toUpperCase&&k.toUpperCase()===k?1:noop)});
+ // A/B replay records the effective camera, shader inputs and indexed draws,
+ // including the reflection pass. The separate timed loop omits recording.
+ let recording=false;
+ const trace=require('node:crypto').createHash('sha256');
+ if(sample){
+   let bindings=new Map(),state=null;
+   gl.useProgram=program=>{
+     if(!bindings.has(program))bindings.set(program,{});
+     state=bindings.get(program)
+   };
+   for(const fn of ['uniform1i','uniform2i','uniform1f','uniform2f','uniform3f','uniform4f','uniform2fv','uniform3fv','uniformMatrix3fv']){
+     const original=gl[fn];
+     gl[fn]=(key,...args)=>{
+       if(recording)state[key]=args.length===1?args[0]:args;
+       original(key,...args)
+     }
+   }
+   gl.drawElements=(...args)=>{
+     draws++;
+     if(recording)trace.update(JSON.stringify([args,Object.keys(state).sort().map(k=>[k,state[k]])]))
+   };
+   recording=true
+ }
  const make=()=>({hidden:false,lastChild:{},style:{setProperty:noop},classList:{remove:noop,toggle:noop,contains:()=>false},children:[],
   add(x){this.children.push(x)},append(...x){this.children.push(...x);for(const c of x)if(c.id)els[c.id]=c},
   replaceChildren(){this.children=[]},setAttribute(k,v){this[k]=v},setPointerCapture:noop,animate:noop,blur:noop,addEventListener:noop,
@@ -20,7 +43,9 @@ async function run(name,launch=false,fault=""){
  for(const [,id] of html.matchAll(/ id="([^"]+)"/g))els[id]=make();
  for(const [,id,body] of html.matchAll(/<script type="application\/octet-stream" id="([^"]+)">([^<]+)<\/script>/g))els[id].textContent=body;
  const el=id=>{assert(els[id],id);return els[id]};
- el('vision').hidden=true;el('scanOpen').disabled=true;el('meter').hidden=true;
+ if(!process.env.VIEWER){el('vision').hidden=true;el('scanOpen').disabled=true}
+ else assert(!els.vision&&!els.scanOpen&&!html.includes('tools/inspector/'));
+ el('meter').hidden=true;
  el('recovery').hidden=true;
  el('scene').addEventListener=(k,f)=>{listeners[k]=f};
  const context={document:{body:make(),createElement:make,getElementById:el},console,Option:class{},clearTimeout,innerWidth:390,innerHeight:800,
@@ -47,7 +72,7 @@ async function run(name,launch=false,fault=""){
    files.push(path);
    const fail=files.length===1;
    if(fault==='missing'||(fault==='retry'&&fail)){failures++;node.onerror();return}
-   const code=fs.readFileSync('dist/'+path,'utf8');total+=code.length;
+   const code=fs.readFileSync(root+'/'+path,'utf8');total+=code.length;
    context.document.currentScript=node;
    vm.runInContext(code,context);context.document.currentScript=null;
    if(fault==='corrupt'&&fail){node.payload='!'+node.payload.slice(1);failures++}
@@ -61,7 +86,7 @@ async function run(name,launch=false,fault=""){
  }
  vm.createContext(context);
  for(const [,href,source] of html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)){
-   const r=vm.runInContext(href?fs.readFileSync('dist/'+href,'utf8'):source,context);
+   const r=vm.runInContext(href?fs.readFileSync(root+'/'+href,'utf8'):source,context);
    if(r?.then)await r;
  }
  if(['unsupported','missing','memory','image'].includes(fault)){
@@ -69,6 +94,17 @@ async function run(name,launch=false,fault=""){
    assert(el('status').textContent&&el('retry').onclick&&el('lightBoot').onclick);
    if(fault==='missing')assert.equal(failures,2);
    console.log(name,fault,'recovery PASS',el('status').textContent);return
+ }
+ if(process.env.VIEWER){
+   assert(el('recovery').hidden&&draws>0,el('status').textContent);
+   assert.equal(el('worldState')['data-gi'],launch?'baked':'off');
+   const before=draws;
+   context.onkeydown({code:'KeyW',target:{matches:()=>false}});frames.shift()(100);
+   context.onkeyup({code:'KeyW'});assert(draws>before);
+   el(launch?'worldPre':'worldNew').onclick();frames.shift()(200);
+   assert.equal(el('worldState')['data-gi'],launch?'off':'baked');
+   await el('light').onclick();frames.shift()(300);assert.equal(el('light')['aria-pressed'],'true');
+   console.log(name,'viewer only PASS',launch?'hybrid':'fixed');return
  }
  assert(!el('scanOpen').disabled,el('status').textContent);
  assert(el('recovery').hidden);
@@ -87,6 +123,26 @@ async function run(name,launch=false,fault=""){
    assert(el('status').textContent.includes('WebGL'));return
  }
  let now=0;const next=()=>frames.shift()(now+=110);
+ if(sample){
+   const canvas=el('scene');
+   canvas.onpointerdown({pointerId:1,clientX:0,clientY:0});
+   let steps=0;
+   function step(){
+     steps++;
+     canvas.onpointermove({pointerId:1,clientX:42*Math.sin(steps*.05),clientY:18*Math.sin(steps*.03)});
+     next()
+   }
+   const samples=[];
+   for(let i=0;i<120;i++)step();
+   const signature=trace.digest('hex'),recorded=draws;recording=false;
+   for(let block=0;block<26;block++){
+     const start=performance.now();
+     for(let i=0;i<120;i++)step();
+     if(block>=6)samples.push((performance.now()-start)/120)
+   }
+   samples.sort((a,b)=>a-b);
+   return {signature,recorded,draws,ms:samples[10]}
+ }
  const status=phase=>{
    for(const id of ['scanState','worldState'])assert.equal(el(id)['data-gi'],phase,id+' '+el(id).textContent);
    assert.equal(el('worldPre')['aria-pressed'],el('giPre')['aria-pressed']);
@@ -124,4 +180,22 @@ async function run(name,launch=false,fault=""){
  await el('total').onclick();next();assert.equal(el('total')['aria-pressed'],'true');
  console.log(name,'full bundle PASS',pick,'reads',draws,'draws');
 }
-(async()=>{for(const n of ['Casa','Aurea']){if(process.env.PORTABLE){await run(n,true)}else if(process.argv.includes("--faults")){for(const f of ["missing","unsupported","memory","image","retry","corrupt","light"])await run(n,false,f)}else{await run(n);await run(n,true)}}})().catch(e=>{console.error(e);process.exit(1)})
+async function compareDispatch(root){
+  for(const n of ['Casa','Aurea']){
+    const rows=[];
+    for(const dir of [root,'dist','dist',root])rows.push(await run(n,false,'',dir,true));
+    const {signature,recorded,draws}=rows[0];
+    assert(rows.every(r=>r.signature===signature&&r.recorded===recorded&&r.draws===draws),JSON.stringify(rows));
+    console.log('Replay',n,JSON.stringify({signature,recorded,draws,medianBlocksMs:rows.map(r=>r.ms)}))
+  }
+}
+(async()=>{
+  if(process.env.BASELINE)return compareDispatch(process.env.BASELINE);
+  for(const n of ['Casa','Aurea']){
+    if(process.argv.includes('--faults')){
+      for(const f of ['missing','unsupported','memory','image','retry','corrupt','light'])await run(n,false,f)
+    }else{
+      await run(n);await run(n,true)
+    }
+  }
+})().catch(e=>{console.error(e);process.exit(1)})

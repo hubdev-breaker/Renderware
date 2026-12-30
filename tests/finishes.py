@@ -16,7 +16,7 @@ for scene,views in cases.items():
     if len(sys.argv)>2 and scene!=sys.argv[2]:continue
     with tempfile.TemporaryDirectory(dir=folder) as tmp:
         d=Path(tmp)
-        for label,base in [('before',Path(sys.argv[1])),('after',root/'dist')]:
+        for label,base in [('before',Path(sys.argv[1])),('after',root/'build')]:
             data=json.JSONDecoder().raw_decode((base/(scene+'.html')).read_text().split('const assets=',1)[1])[0]
             data['views']=[dict(label=k,pose=v) for k,v in views.items()]
             def render(keys):

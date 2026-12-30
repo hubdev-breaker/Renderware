@@ -1,9 +1,8 @@
-const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
-const source=fs.readFileSync(__dirname+'/../core/motion.js','utf8');
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const {createMotion}=require('../player/motion.mjs');
 for(const path of process.argv.slice(2)){
   const data=JSON.parse(fs.readFileSync(path,'utf8'));
-  const scope={Math,assets:{navigation:data.navigation||{}}};
-  vm.runInNewContext(source,scope);
+  const scope=createMotion(data.navigation);
   const nav=data.navigation||{},route=nav.route||[];
   let samples=0;
   if(route.length){
@@ -31,9 +30,9 @@ for(const path of process.argv.slice(2)){
   console.log(path,samples,'tour samples;',data.views.length*1500,'movement steps')
 }
 
-const free={Math,assets:{}},point={x:0,y:0,z:0};vm.runInNewContext(source,free);
+const free=createMotion(),point={x:0,y:0,z:0};
 free.move(point,.5,-1,2);assert(Math.abs(point.z-2)<1e-8);
-const thin={Math,assets:{navigation:{boxes:[[0,0,0,0,.01]]}}};
-vm.runInNewContext(source,thin);const p={x:-.1,y:0,z:0};
+const thin=createMotion({boxes:[[0,0,0,0,.01]]});
+const p={x:-.1,y:0,z:0};
 thin.move(p,.3,0,0);assert(p.x<=-.01+1e-7);
 console.log('PASS: bounds, blockers, ceilings, thin obstacle and unrestricted movement');

@@ -1,12 +1,12 @@
 // Solve real occlusion data and exercise the revision protocol without a DOM.
-const fs=require('fs'),vm=require('vm'),assert=require('assert');
-const context=vm.createContext({atob,console});
-vm.runInContext(fs.readFileSync('core/hybrid.js','utf8'),context);
+const fs=require('fs'),assert=require('assert');
+const {transportSolver}=require('../runtime/lighting/solver.mjs');
+const {createTransport}=require('../runtime/lighting/transport.mjs');
 for(const name of ['Casa','Aurea']){
   const html=fs.readFileSync('dist/'+name+'.html','utf8');
   const {occluders:cfg,lighting,catalog}=JSON.parse(html.split('const assets=')[1].split(';\n')[0]);
   const idx=name==='Casa'?0:1;
-  const solver=Function(fs.readFileSync('core/hybrid.js','utf8')+';return transportSolver')()({...cfg,area:lighting.area,sun:lighting.sun});
+  const solver=transportSolver({...cfg,area:lighting.area,sun:lighting.sun});
   const offset=cfg.cell*12;
   const edits=[[idx,{matrix:[1,0,0,0,1,0,0,0,1],p:[offset,0,0],pivot:[0,0,0]}]];
   const q={p:name==='Casa'?[0,2,1.5]:[0,0,1.55],u:[.42,0,0],v:[0,.28,0],normal:[0,0,-1],gain:1,radiance:[14,9,5]};
@@ -38,15 +38,15 @@ for(const name of ['Casa','Aurea']){
   }));
 }
 let worker,notified=0;
-context.Worker=class{
+class TestWorker{
   constructor(){worker=this;this.sent=[]}
   postMessage(msg){this.sent.push(msg)}
 };
-Object.assign(context,{URL:{createObjectURL:()=>'',revokeObjectURL:()=>{}},Blob:class{}});
-const tx=context.createTransport({}, {},()=>notified++);
+
+const tx=createTransport({clear(){},publish(){assert.fail()}}, {},()=>notified++,()=>new TestWorker());
 tx.schedule([1],[]);tx.schedule([2],[]);tx.schedule([3],[]);
 assert(tx.pending());assert.equal(worker.sent.length,2);
 worker.onmessage({data:{id:1}});assert.equal(worker.sent[2].id,3);assert(!notified);
 tx.schedule([],[]);worker.onmessage({data:{id:3,patch:1}});
-assert(!tx.pending());assert(!tx.status());
+assert(!tx.pending());assert.deepEqual(tx.status(),{failed:false,pending:false,patch:null,bounce:false});
 console.log('PASS: latest revision wins, reset drops pending field');

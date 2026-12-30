@@ -1,0 +1,26 @@
+# Materiais e elementos procedurais
+
+O adaptador [principled.py](../compiler/blender/principled.py) lê os nós do Blender. A camada [materials](../compiler/materials/) prepara as texturas, as receitas e o detalhe de superfície. Os shaders executam a avaliação em tempo real. O painel consome uma descrição preparada por [catalog.mjs](../runtime/scene/catalog.mjs).
+
+| Entrada | Caminho suportado |
+| --- | --- |
+| Cor uniforme | Principled BSDF diretamente ligado à saída, com parâmetros constantes |
+| Cor em imagem | Image Texture ligada a Base Color, com leitura do espaço de cor |
+| Relevo pela imagem de cor | Bump alimentado pela mesma imagem, com rugosidade e metal constantes |
+| PBR com mapas | Cor, normal tangente via Normal Map e mapa comum via Separate Color com rugosidade em G e metal em B |
+| Emissão | Emission com cor e potência constantes |
+| Absorção | Volume Absorption com entradas constantes |
+| Detalhe | Propriedade `surfaceDetail` ou perfil de acabamento aplicável ao material |
+
+O caminho de Principled lê também IOR, verniz, anisotropia, transmissão e dispersão dentro dos limites do shader. A semelhança com o Cycles depende do material, do bake e da representação da iluminação. Os modelos de transporte são diferentes.
+
+## Como usar um gerador
+
+1. Guarda o gerador, os parâmetros, a semente e as dependências junto do conteúdo. Produz uma malha estática avaliada pelo Blender.
+2. Converte grafos de material fora do subconjunto suportado em mapas. Verifica orientação das normais, continuidade das ilhas UV e espaço de cor.
+3. Associa as texturas aos nós aceites ou fornece uma tabela de materiais explícita no manifesto. Os índices pertencem ao conteúdo.
+4. Compara albedo, normais, rugosidade, luz direta e indireta antes de avaliar a composição. Testa também as vistas reservadas à regressão.
+
+Os acabamentos `grain`, `woven`, `mineral` e `pebble` produzem padrões periódicos determinísticos de relevo, variação de rugosidade e oclusão de microdetalhe. Há restrições de combinação com mapas tangentes. O compilador rejeita combinações incompatíveis. Uma textura periódica por si só não resolve descontinuidades de escala ou orientação entre superfícies.
+
+A 3.22 preserva o mesmo subconjunto de materiais. Malhas avaliadas ficam estáticas. Grafos arbitrários do Blender e alterações procedurais contínuas em runtime exigem preparação adicional.

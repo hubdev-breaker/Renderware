@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const cases=require('./edits.json'),work=process.argv[2],old=process.argv[3];
 function collect(core,cfg,lights){
-  const text=fs.readFileSync(path.join(core,'hybrid.js'),'utf8');
+  const text=fs.readFileSync(core?path.join(core,'hybrid.js'):'runtime/lighting/solver.mjs','utf8').replace('export function','function');
   // Tap the result of the existing test. Fail if the implementation changes.
   const tapped=text.replace(/if\(((?:d>[0-9.]+&&)?trace\(grid,[^;]+?d-[0-9.]+(?:,true)?\)>=0)\)continue;/,
     'if(record(x,y,z,a,b,c,t,$1))continue;');
@@ -27,7 +27,7 @@ for(const [name,c] of Object.entries(cases)){
   lights.push(...lighting.area.filter((_,i)=>i!==c.emitter));
   const baseline=JSON.parse(fs.readFileSync(path.join(work,'legacy',name+'.json'),'utf8'));
   const previous=collect(path.join(old,'core'),{...cfg,...baseline.occluders},lights);
-  const current=collect('core',cfg,lights);
+  const current=collect(null,cfg,lights);
   const data=current.map((rows,test)=>{
     assert.equal(rows.length,previous[test].length);
     return rows.map((r,i)=>{

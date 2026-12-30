@@ -3,7 +3,7 @@ import json,tempfile,shutil,subprocess,sys,os,re
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 def audit():
-    for p in [root/'compile.py',*(root/'core').glob('*')]:
+    for p in [root/'compile.py',*(file for folder in ('compiler','runtime','contracts','distribution','player','tools') for file in (root/folder).rglob('*') if '__pycache__' not in file.parts)]:
         if not p.is_file():continue
         match=re.search(r'(?i)\b(casa|aurea|áurea|atrium|salon|bergère|room|hall|bedroom|bed|quarto|chair|glass|puxador|garrafa|tampo|cama|poltrona|windowPos|panelPos|objectsView)\b',p.read_text())
         if match:raise ValueError((p,match.group()))
@@ -11,13 +11,24 @@ def run():
     audit()
     with tempfile.TemporaryDirectory() as tmp:
         wd=Path(tmp)
-        shutil.copytree(root/'core',wd/'core')
+        for part in ('compiler','contracts'):
+            shutil.copytree(root/part,wd/part)
         shutil.copy(root/'compile.py',wd)
         for name in ['scene.json','unit.blend']:shutil.copy(root/'examples/fixture'/name,wd)
         shutil.copy(root/'tests/render.py',wd)
         def call(*args,**opts):
             return subprocess.run([sys.executable,*args],cwd=wd,env=dict(os.environ,**opts),check=True)
-        call('compile.py','scene.json','unit.html','--size','256','--spp','4')
+        call('compile.py','scene.json','scene-data.json','--data-only','--size','256','--spp','4')
+        payload=json.loads((wd/'scene-data.json').read_text())
+        assert not {'studio','refs'} & set(payload)
+        for part in ('distribution','runtime','player'):
+            shutil.copytree(root/part,wd/part)
+        call('compile.py','scene.json','viewer.html','--no-inspector','--cached')
+        viewer=(wd/'viewer.html').read_text()
+        assert 'tools/inspector' not in viewer and 'id="vision"' not in viewer
+        shutil.copytree(root/'tools',wd/'tools')
+        call('-m','distribution.bundle','scene-data.json','unit.html','--manifest','scene.json')
+        print('PASS: compiler alone, viewer without tools, independent publishing')
         call('compile.py','scene.json','cached.html','--cached')
         assert (wd/'unit.html').read_bytes()==(wd/'cached.html').read_bytes()
         for key in ('light','medium','maximum'):

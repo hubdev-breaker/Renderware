@@ -2,7 +2,7 @@
 <html lang="pt">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Renderware 3.21 · Estudo de iluminação</title>
+<title>Renderware 3.22 · Estudo de iluminação</title>
 <style>
 *{box-sizing:border-box}html{background:#111513;color:#eff1ea;color-scheme:dark;font:15px/1.5 system-ui,-apple-system,sans-serif}
 body{margin:0;background:radial-gradient(ellipse at 20% -10%,#29312a55,transparent 60%)}main{max-width:1250px;padding:22px clamp(14px,4vw,62px) 44px;margin:auto}
@@ -40,7 +40,7 @@ details p{max-width:900px}details a{color:#a2f4c7;text-decoration:underline;text
 .portraits a{font:13px/1.5 system-ui;color:#d7e2db;text-decoration:none}
 </style>
 <main>
-<header><div class="brand"><svg width="26" height="29" viewBox="0 0 32 34" fill="none" stroke="#a2f4c7" stroke-width="1.7"><path d="M16 1 30 9v16l-14 8L2 25V9Z M2 9l14 8 14-8M16 17v16M9 29V13L23 5"/></svg>Renderware <span class="tag">3.21</span></div><a href="../../index.html">← Cenas</a></header>
+<header><div class="brand"><svg width="26" height="29" viewBox="0 0 32 34" fill="none" stroke="#a2f4c7" stroke-width="1.7"><path d="M16 1 30 9v16l-14 8L2 25V9Z M2 9l14 8 14-8M16 17v16M9 29V13L23 5"/></svg>Renderware <span class="tag">3.22</span></div><a href="../../index.html">← Cenas</a></header>
 <div class="row title"><h1>Iluminação</h1><div class="tabs"><button id="Casa">Casa</button><button id="Aurea">Áurea</button></div></div>
 <div class="cases" id="cases" role="group" aria-label="Alteração"></div>
 <section>
@@ -121,7 +121,7 @@ function render(){
  el('scene').textContent=(scene==='Casa'?'CASA':'ÁUREA')+'   /   '+d.camera.toUpperCase();
  el('name').textContent=tests[job];el('action').textContent=v.caption;
  const hybrid=el('a').value!=='pre';
- el('play').textContent='Testar '+(hybrid?'híbrida':'pré-híbrida')+' 3.21 ↗';
+ el('play').textContent='Testar '+(hybrid?'híbrida':'pré-híbrida')+' 3.22 ↗';
  el('play').href='../../dist/'+scene+'.html?view='+d.view+(hybrid?'&gi=hybrid':'')+(v.change?'&edit='+encodeURIComponent(JSON.stringify(v.change)):'')+'#menu';
  el('scores').replaceChildren();
  for(const k of ['pre','legacy','new']){

@@ -15,7 +15,7 @@ timings=[]
 for key in ['3.20','3.21','3.21','3.20']:
     previous=key=='3.20'
     raw=run('node','tests/edits.cjs',out/('legacy' if previous else 'final'),
-            (old if previous else root)/'core',WARM='' if previous else '1')
+            *( [old/'core'] if previous else [] ),WARM='' if previous else '1')
     times={s+'-'+t:int(ms) for s,t,ms in re.findall(r'(\w+) (\w+) (\d+) ms',raw)}
     assert len(times)==(10 if previous else 12)
     timings.append(dict(version=key,times=times))

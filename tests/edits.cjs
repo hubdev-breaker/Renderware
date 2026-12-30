@@ -1,7 +1,7 @@
 // Produce the exact job inputs for both the runtime and the offscreen test.
 const fs=require('fs'),path=require('path'),assert=require('assert');
-const cases=require('./edits.json'),dir=process.argv[2],core=process.argv[3]||'core';
-const factory=Function(fs.readFileSync(path.join(core,'hybrid.js'),'utf8')+';return transportSolver')();
+const cases=require('./edits.json'),dir=process.argv[2],core=process.argv[3];
+const factory=core?Function(fs.readFileSync(path.join(core,'hybrid.js'),'utf8')+';return transportSolver')():require('../runtime/lighting/solver.mjs').transportSolver;
 for(const [name,c] of Object.entries(cases)){
   const stem=path.join(dir,name);
   const a=JSON.parse(fs.readFileSync(stem+'.json','utf8'));

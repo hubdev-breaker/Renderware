@@ -14,9 +14,10 @@ def prepare(path, camera):
     def frame():
         surf = env['surf']
         assert env['egl'].eglMakeCurrent(env['d'],surf,surf,env['ctx'])
-        start = time.perf_counter()
+        clock=time.process_time if os.getenv('CPU_TIME') else time.perf_counter
+        start = clock()
         env['view'](camera,*pose)
-        elapsed = time.perf_counter()-start
+        elapsed = clock()-start
         assert not env['gl'].glGetError()
         return elapsed*1000
     return frame, pose

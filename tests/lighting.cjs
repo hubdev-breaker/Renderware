@@ -31,15 +31,13 @@ const gl=new Proxy({
   copyTexSubImage2D:(_,level,x,y)=>writes.push([x,y]),
   uniform2i:(key,x,y)=>offsets.push([x,y])
 },{get:(obj,key)=>obj[key]??noop});
-const context=vm.createContext({
-  binary:noop,URL:{createObjectURL:noop,revokeObjectURL:noop},Blob:class{},
-  Worker:class{
-    constructor(){worker=this}
-    postMessage(d){if(!d.config)sent.push(d.id)}
-    terminate(){}
-  }
-});
-for(const file of ['hybrid','gizmo','lighting'])vm.runInContext(read('core/'+file+'.js'),context);
+const {createSession}=require('../runtime/session.mjs');
+const {createLightTextures}=require('../runtime/renderer/webgl2/lighting.mjs');
+class TestWorker{
+  constructor(){worker=this}
+  postMessage(d){if(!d.config)sent.push(d.id)}
+  terminate(){}
+}
 const scene={
   draws:[[0,3,0,0,0,1]],occluders:{origin:[0,0,0],cell:1},
   lighting:{
@@ -47,18 +45,21 @@ const scene={
     probes:[{p:[0,0,1],lo:[-2,-2,0],hi:[2,2,3]}]
   }
 };
-const model=context.createLighting(gl,scene,noop);
+Object.assign(scene,{title:'test',catalog:[{label:'unit',slots:{}}],views:[],surfaceData:''});
+const output=createLightTextures(gl,scene,64);
+const {lighting:model,controls}=createSession(scene,output,noop,false,()=>new TestWorker());
+const commands=controls.scene;
 const phase=x=>assert.equal(model.status().state,x);
 const done=id=>worker.onmessage({data:{id,rgb:new Float32Array(16),shape:[1,1,4]}});
-const move=x=>{model.state.assets[0].p[0]=x;model.preview(0);phase('preview');assert(!model.next());model.commit()};
-const reset=()=>model.restore(JSON.parse(JSON.stringify(model.init)));
+const move=x=>{commands.preview('assets',0,'position',[x,0,0]);phase('preview');assert(!model.next());commands.commit()};
+const reset=()=>commands.reset();
 function capture(stage,rest){
   const before=mips;
   for(let i=0;i<6;i++){
     const face=model.next();
     assert.equal(face.stage,stage);assert.equal(face.needsRest,rest);
-    if(rest)model.storeRest();
-    model.bind({},stage);model.end(face);
+    if(rest){output.storeRest(face.tile);model.rememberRest(face.tile)}
+    output.bind({},stage,model.parameters());output.copyFace(face);model.end(face);
     if(i<5)assert.equal(mips,before)
   }
   assert.equal(mips,before+1);
@@ -74,7 +75,7 @@ move(.5);done(4);capture(4,false);assert.equal(writes.length,6);
 model.atlasChanged();capture(4,true);assert.equal(writes.length,12);
 model.select(false);phase('off');capture(1,false);
 model.select(true);phase('active');capture(4,false);assert.equal(sent.length,3);
-reset();phase('baked');model.state.lights[0].gain=.2;model.commit();phase('pending');
+reset();phase('baked');commands.preview('lights',0,'gain',.2);commands.commit();phase('pending');
 done(sent.at(-1));phase('active');capture(2,false);
 move(.1);phase('pending');const last=sent.at(-1);reset();done(last);phase('baked');assert.equal(model.next(),null);
 move(.6);worker.onerror();phase('partial');assert(!model.applied());
