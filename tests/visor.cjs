@@ -16,12 +16,12 @@ async function test(name){
     uniform1i(k,v){attrs[k]=v}}, {get:(t,k)=>t[k]??noop});
   const context={assets,document:{body:make(),createElement:make},Option:class{},innerWidth:390,innerHeight:800,
     el,URLSearchParams,clamp:(x,a,b)=>Math.max(a,Math.min(b,x)),binary:noop,setTimeout};
-  vm.runInNewContext(fs.readFileSync('core/hybrid.js','utf8')+'\n'+fs.readFileSync('core/gizmo.js','utf8')+'\n'+fs.readFileSync('core/visor.js','utf8'),vm.createContext(context));
-  let pending=null;const visor=context.createVisor({profile:()=>'medium',measure:()=>pending=true,canvas:make(),gl,invalidate:noop,ready:()=>true,stop:noop,
+  vm.runInNewContext(fs.readFileSync('core/hybrid.js','utf8')+'\n'+fs.readFileSync('core/gizmo.js','utf8')+'\n'+fs.readFileSync('core/lighting.js','utf8')+'\n'+fs.readFileSync('core/visor.js','utf8'),vm.createContext(context));
+  let pending=null;const lighting=context.createLighting(gl,assets,noop);const visor=context.createVisor({lighting,profile:()=>'medium',measure:()=>pending=true,canvas:make(),gl,invalidate:noop,ready:()=>true,stop:noop,
     camera:()=>({p:{x:0,y:0,z:1,a:0,b:0},scale:[1.6,.8],shift:[0,0]}),layer:async()=>true});
   const click=id=>el(id).onclick();
-  const inspect=()=>{visor.bind(new Proxy({},{get:(_,k)=>k}),null,null);return attrs};
-  const drain=()=>{let f,n=0;while(f=visor.next()){visor.begin();visor.end(f);assert(++n<=144)}return n};
+  const inspect=()=>{lighting.flush();lighting.bind(new Proxy({},{get:(_,k)=>k}),0);visor.bind(new Proxy({},{get:(_,k)=>k}),null,null);return attrs};
+  const drain=()=>{let f,n=0;while(f=lighting.next()){lighting.begin();lighting.end(f);assert(++n<=144)}return n};
   await click('scanOpen');assert(!el('vision').hidden);
   for(let i=0;i<=7;i++){await click('ch'+i);assert.equal(inspect().scan,i)}
   await click('ch0');click('assetsTab');
@@ -45,34 +45,34 @@ async function test(name){
     if(cancel)wire.onpointercancel();
     wire.onlostpointercapture({pointerId:23});
   }
-  field(0,1);assert.equal(visor.transforms.get(target).p[0],1);assert.equal(visor.outlined(),target);
+  field(0,1);assert.equal(lighting.transforms.get(target).p[0],1);assert.equal(visor.outlined(),target);
   assert.equal(el('vTitle').textContent,assets.catalog[target].label);
   click('turn');field(2,90);click('stretch');field(0,2);
-  let result=visor.transforms.get(target);
+  let result=lighting.transforms.get(target);
   near(result.matrix[1],2);near(result.normal[1],.5);near(result.radius,2);
-  field(0,-1);near(visor.transforms.get(target).matrix[1],2);
-  drag(3,155,200,250,200);assert(visor.transforms.get(target).radius>2);
-  click('undoRig');near(visor.transforms.get(target).radius,2);
+  field(0,-1);near(lighting.transforms.get(target).matrix[1],2);
+  drag(3,155,200,250,200);assert(lighting.transforms.get(target).radius>2);
+  click('undoRig');near(lighting.transforms.get(target).radius,2);
   click('turn');visor.draw();assert(el('wire').innerHTML.includes('pointer-events:stroke'));
   const before=JSON.stringify(visor.exportRig().objects);
   drag(1,360,305,240,220,true);assert.equal(JSON.stringify(visor.exportRig().objects),before);
   drag(1,360,305,240,220);assert.notEqual(JSON.stringify(visor.exportRig().objects),before);
   click('undoRig');click('translate');click('snap');drag(0,150,250,190,250);click('snap');
-  near(visor.transforms.get(target).p[0],1.4);
+  near(lighting.transforms.get(target).p[0],1.4);
   const saved=JSON.parse(JSON.stringify(visor.exportRig()));assert.equal(saved.version,2);assert.equal(saved.objects.length,1);
-  click('resetRig');assert(!visor.transforms.size);
+  click('resetRig');assert(!lighting.transforms.size);
   const load=r=>el('loadRig').onchange({target:{files:[{size:300,text:async()=>JSON.stringify(r)}]}});
-  await load(saved);assert.equal(visor.transforms.size,1);assert.deepEqual(visor.exportRig().objects,saved.objects);
+  await load(saved);assert.equal(lighting.transforms.size,1);assert.deepEqual(visor.exportRig().objects,saved.objects);
   const invalid=JSON.parse(JSON.stringify(saved));invalid.objects[0].scale[1]=0;
   await load(invalid);assert.deepEqual(visor.exportRig().objects,saved.objects);
-  await load({...saved,version:1});assert.equal(visor.transforms.size,0);
+  await load({...saved,version:1});assert.equal(lighting.transforms.size,0);
   const removed={...saved.objects[0],hidden:true};
-  await load({...saved,objects:[removed]});assert(visor.transforms.get(target).hidden);assert.equal(visor.outlined(),-1);
+  await load({...saved,objects:[removed]});assert(lighting.transforms.get(target).hidden);assert.equal(visor.outlined(),-1);
   click('resetRig');
   visor.example('?view=0&edit='+encodeURIComponent(JSON.stringify({scene:assets.title,object:removed})));
-  assert(visor.transforms.get(target).hidden);
-  click('giPre');assert.equal(el('giPre')['aria-pressed'],'true');
-  click('giNew');assert.equal(el('giNew')['aria-pressed'],'true');
+  assert(lighting.transforms.get(target).hidden);
+  assert.equal(lighting.status().state,'off');
+  lighting.select(true);assert.equal(lighting.status().state,'partial');lighting.select(false);
   click('resetRig');
   const angle=[13,-49,82],out=math.euler(math.rotation(angle));angle.forEach((a,i)=>near(out[i],a));
   await click('probesTab');assert.equal(inspect().scan,6);assert.equal(inspect().customField,0);

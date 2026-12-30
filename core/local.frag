@@ -32,7 +32,9 @@ void main(){
     vec3 direct=decode(layer(lm,0.));
     vec3 indirect=decode(layer(lm,1.));
     vec3 lightIn=component==1?direct:component==2?indirect:direct+indirect;
-    lightIn=relight(lightIn,n,component);
+    vec3 rest=lightIn;
+    lightIn=relight(rest,n,component);
+    if(captureMode==2)lightIn-=rest;
     if(scan==7){
         if(editCount>0)lightIn=max(vec3(0.),lightIn+changes(n));
         pixel=vec4(displayColor(.56*lightIn),1.);return;

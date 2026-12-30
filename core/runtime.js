@@ -8,10 +8,7 @@ function decode(s){
     image.src=s;
   })
 }
-if(location.hash==='#menu'){
-  el('menu').hidden=false;
-  el('menu').onclick=()=>location.assign('../index.html')
-}
+if(location.hash==='#menu')el('menu').hidden=false;
 async function main(){
   const gl=canvas.getContext('webgl2',{antialias:true,alpha:false});
   if(!gl||gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096)throw Error('Abre o HTML num navegador com WebGL 2 e texturas de 4096 px.');
@@ -41,7 +38,7 @@ async function main(){
       gl.linkProgram(prog);
       if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
       const locations={};
-      for(const key of ['eye','R','U','F','scale','shift','diffuseOnly','light','grain','viewLut','environmentMap','sunVisibility','distances','component','localMap','reflectionPass','viewport','planarMap','scan','sourceCount','liveCount','editCount','rig','captures','finishMap','customField','useCaptures','hasPlane','focusID','captureMode','curve','patchField','bounceField','hasPatch','hasBounce','patchLo','patchSize','volumeInfo','transformed','pivot','center','model','normalMatrix'])
+      for(const key of ['eye','R','U','F','scale','shift','diffuseOnly','light','grain','viewLut','environmentMap','sunVisibility','distances','component','localMap','reflectionPass','viewport','planarMap','scan','sourceCount','deltaCount','restFace','restOffset','liveCount','editCount','rig','captures','finishMap','customField','useCaptures','hasPlane','focusID','captureMode','curve','patchField','bounceField','hasPatch','hasBounce','patchLo','patchSize','volumeInfo','transformed','pivot','center','model','normalMatrix'])
         locations[key]=gl.getUniformLocation(prog,key);
       const item={prog,locations};programs.set(id,item);return item
     }catch(e){gl.deleteProgram(prog);throw e}
@@ -170,6 +167,7 @@ async function main(){
       if(changeAtlas||sparse!==compact)changes.push([4,sparse?(small?assets.compactSmall:assets.compactSun):(small?assets.sunSmall:assets.sun)]);
       if(changes.length)await loadMaps(changes);
       activateProgram(next);
+      if(mode&&changeAtlas)lighting.atlasChanged();
       mode=name;compact=sparse;adaptive=adapt;component=layer;resize();restartMeter();
       for(const key of ['total','direct','indirect'])el(key).setAttribute('aria-pressed',String(key===component));
       el('adaptive').setAttribute('aria-pressed',String(adaptive));
@@ -241,7 +239,7 @@ async function main(){
     el("views").value=key;p={x,y,z,a,b};lens=optics;walk=0;free=false;auto(null);projection()
   }
   function reset(){place(0)}
-  document.title=assets.title+' · Renderware 3.19';
+  document.title=assets.title+' · Renderware 3.20';
   assets.views.forEach((v,i)=>el('views').add(new Option(v.label,i)));
   el('views').onchange=e=>{place(+e.target.value);e.target.blur()};
   el('views').hidden=assets.views.length<2;
@@ -297,6 +295,9 @@ async function main(){
   onkeydown=e=>{
     if(el('dialog').open)return;
     if(!study && el("scanOpen").disabled)return;
+    if(!study&&e.code==='KeyB'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.target.matches('input,select')){
+      setGI(!lighting.status().enabled);return
+    }
     if(!study && visor.hotkey(e))return;
     if(e.ctrlKey||e.altKey||e.metaKey)return;
     if(e.code==='KeyH'&&!e.repeat&&!study)return el('tools').onclick();
@@ -335,9 +336,10 @@ async function main(){
   };
   pad.onpointermove=e=>{
     if(joy!==e.pointerId)return;
-    const box=pad.getBoundingClientRect(),x=e.clientX-box.left-57,y=e.clientY-box.top-57;
-    const div=Math.max(35,Math.hypot(x,y));lateral=x/div;longitudinal=-y/div;
-    stick.style.transform='translate('+lateral*35+'px,'+(-longitudinal*35)+'px)'
+    const box=pad.getBoundingClientRect(),x=e.clientX-box.left-box.width/2,y=e.clientY-box.top-box.height/2;
+    const radius=box.width/2-22;
+    const div=Math.max(radius,Math.hypot(x,y));lateral=x/div;longitudinal=-y/div;
+    stick.style.transform='translate('+lateral*radius+'px,'+(-longitudinal*radius)+'px)'
   };
   pad.onlostpointercapture=()=>{joy=null;lateral=longitudinal=0;stick.style.transform=''};
   for(const [id,key] of [['up','KeyE'],['down','KeyQ']]){
@@ -395,12 +397,14 @@ async function main(){
       move(p,(x*Math.cos(p.a)+y*Math.sin(p.a))*step,(y*Math.cos(p.a)-x*Math.sin(p.a))*step,dt*(has('KeyE')-has('KeyQ')))
     }
     requestAnimationFrame(frame);
-    if(!busy&&hybrid!==visor.hybrid()){
-      hybrid=visor.hybrid();
+    if(!busy)lighting.flush();
+    if(!busy&&hybrid!==lighting.applied()){
+      hybrid=lighting.applied();
       activateProgram(programFor(mode,compact,adaptive));projection();dirty=true
     }
     if(!busy&&!study)visor.tick(now);
-    if(!busy&&!study&&component==='total'&&!readPoint)face=visor.next();
+    if(!busy&&!study&&component==='total'&&!readPoint&&!visor.paused())face=lighting.next();
+    if(!busy&&dirty)syncGI();
     if(!dirty&&!face&&!readPoint){
       if(lastDraw!==null&&now-lastDraw>=900)restartMeter();
       return
@@ -419,10 +423,10 @@ async function main(){
     }
     const wasDirty=dirty;dirty=false;
     const c=Math.cos(p.a),s=Math.sin(p.a),h=Math.cos(p.b),v=Math.sin(p.b);
-    function draw(pass){
+    function draw(pass,stage=0){
       const flip=pass===1?-1:1,zEye=pass===1?2*plane-p.z:p.z;
       function camera(u){
-        visor.bind(u,face,readPoint);
+        lighting.bind(u,stage);visor.bind(u,face,readPoint);
         gl.uniform1i(u.transformed,0);
         gl.uniform1i(u.hasPlane,Number(plane!==undefined&&p.z>plane+.004&&mode!=='light'));
         if(face){
@@ -441,10 +445,10 @@ async function main(){
       let switched=false,drawIndex=0,loc=uniforms,previous=false;
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       for(const [offset,count,bx,by,bz,radius,gate,base] of assets.draws){
-        const edit=visor.transforms.get(drawIndex++);
+        const edit=stage===3?null:lighting.transforms.get(drawIndex++);
         if(edit?.hidden)continue;
         const x=edit?edit.p[0]:bx,y=edit?edit.p[1]:by,z=edit?edit.p[2]:bz,r=edit?edit.radius:radius;
-        if(!visor.transforms.size&&!face&&pass!==1&&Array.isArray(gate)&&p.y<gate[1]&&(p.x-gate[0])*gate[2]<gate[3]*(gate[1]-p.y))continue;
+        if(!lighting.transforms.size&&!face&&pass!==1&&Array.isArray(gate)&&p.y<gate[1]&&(p.x-gate[0])*gate[2]<gate[3]*(gate[1]-p.y))continue;
         const dx=x-p.x,dy=y-p.y,dz=flip*(z-zEye),along=s*dx+c*dy;
         const depth=h*along+v*dz;
         if(!face){
@@ -477,15 +481,21 @@ async function main(){
       if(switched)gl.useProgram(programFor(mode,compact,adaptive).prog)
     }
     if(face){
-      visor.begin();gl.uniform1i(uniforms.diffuseOnly,1);
-      draw(0);visor.end(face);
+      lighting.begin();gl.uniform1i(uniforms.diffuseOnly,1);
+      if(face.needsRest){draw(0,3);lighting.storeRest()}
+      if(face.stage>1)gl.clearColor(128/255,128/255,128/255,1);
+      draw(0,face.stage);
+      if(face.stage>1)gl.clearColor(0,0,0,1);
+      // A completed face group updates text. The scene only needs another
+      // full frame when the entire field becomes visible.
+      if(lighting.end(face))syncGI();
       gl.uniform1i(uniforms.diffuseOnly,Number(only&&!study));
       gl.viewport(...viewRect);face=null;
       if(!wasDirty&&!dirty)return
     }
     if(readPoint){
       const x=Math.floor(canvas.width*.5),y=Math.floor((canvas.height-1)*.5);
-      visor.begin();gl.viewport(-x,-y,canvas.width,canvas.height);
+      lighting.begin();gl.viewport(-x,-y,canvas.width,canvas.height);
       gl.disable(gl.DITHER);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,1,1);draw(0);
       const id=new Uint8Array(4);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,id);
       gl.disable(gl.SCISSOR_TEST);gl.enable(gl.DITHER);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
@@ -512,10 +522,40 @@ async function main(){
     }
     draw(reflect?2:0);
     const id=visor.outlined();
-    if(id>=0)outline(id,visor.transforms.get(id),{eye:[p.x,p.y,p.z],R:[c,-s,0],U:[-s*v,-c*v,h],F:[s*h,c*h,v],scale:gateScale,shift:gateShift},programFor(mode,compact,adaptive).prog)
+    if(id>=0)outline(id,lighting.transforms.get(id),{eye:[p.x,p.y,p.z],R:[c,-s,0],U:[-s*v,-c*v,h],F:[s*h,c*h,v],scale:gateScale,shift:gateShift},programFor(mode,compact,adaptive).prog)
   }
   let readPoint=null,face=null;
-  const visor=createVisor({
+  // The URL transfers the explicit choice between the menu and the player,
+  // including on file://. Fresh entries always default to fixed indirect light.
+  const lighting=createLighting(gl,assets,()=>{dirty=true},new URLSearchParams(location.search).get('gi')==='hybrid');
+  let lastState='';
+  function syncGI(){
+    const info=lighting.status();
+    const {state,enabled,remaining}=info;
+    const key=[state,enabled,remaining,info.modified,component].join('/');
+    if(lastState===key)return;
+    lastState=key;
+    for(const [id,on] of [['giPre',!enabled],['giNew',enabled],['worldPre',!enabled],['worldNew',enabled]]){
+      const button=el(id);
+      button.setAttribute('aria-pressed',String(on));button.disabled=state==='preview'
+    }
+    const label={off:'GI fixa',baked:'Híbrida pronta · bake',preview:enabled?'Prévia direta':'GI fixa · a editar',
+      pending:'A calcular GI…',active:'GI híbrida ativa',partial:'GI indisponível · prévia'}[state];
+    const count=remaining&&state!=='pending'&&state!=='preview'?
+      (component==='total'?' · '+remaining+(remaining===1?' sonda':' sondas'):' · sondas em pausa'):'';
+    for(const id of ['worldState','scanState']){
+      const output=el(id);output.textContent=label+count;output.setAttribute('data-gi',state)
+    }
+    visor.report()
+  }
+  function setGI(on){
+    if(busy||study||visor.paused())return;
+    lighting.select(on);syncGI()
+  }
+  for(const id of ['worldPre','giPre'])el(id).onclick=()=>setGI(false);
+  for(const id of ['worldNew','giNew'])el(id).onclick=()=>setGI(true);
+  el('menu').onclick=()=>location.assign('../index.html'+(lighting.status().enabled?'?gi=hybrid':''));
+  const visor=createVisor({lighting,
     gl,canvas,place,
     invalidate(){dirty=true},
     camera(){return {p,scale:gateScale,shift:gateShift}},

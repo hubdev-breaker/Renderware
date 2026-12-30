@@ -5,149 +5,25 @@ function createVisor(api){
   const mul=(a,k)=>a.map(x=>x*k),dot=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0);
   const norm=a=>Math.hypot(...a),unit=a=>mul(a,1/Math.max(1e-12,norm(a)));
   const press=(id,state)=>el(id).setAttribute('aria-pressed',String(state));
-  const limit=24,side=64,colors=['#ff957b','#97ff96','#77ccff'];
-  const faces=[
-    [[1,0,0],[0,-1,0],[0,0,1]],[[-1,0,0],[0,1,0],[0,0,1]],
-    [[0,1,0],[1,0,0],[0,0,1]],[[0,-1,0],[-1,0,0],[0,0,1]],
-    [[0,0,1],[1,0,0],[0,-1,0]],[[0,0,-1],[1,0,0],[0,1,0]]
-  ];
-  const math=transformMath(),transforms=new Map();
-  const init={
-    assets:assets.draws.map(d=>({p:d.slice(2,5),rotation:[0,0,0],scale:[1,1,1]})),
-    lights:initial.area.map((q,i)=>({...q,source:i,gain:1})),
-    probes:initial.probes.slice(0,initial.customCount??initial.probes.length).map((q,i)=>({...q,source:i,radius:q.radius??Math.max(1,norm(sub(q.hi,q.lo))*.68)}))
-  };
-  let state=JSON.parse(json(init)),tab='assets',index=-1,slot=-1,pass=0,changing=false;
-  if(initial.area.length>limit)throw Error('O visor aceita até 24 luzes de área.');
-  let mode=0,edges=true,snap=false,revision=0,lastWire='',sample='',due=0;
-  function rebuild(i){
-    const q=state.assets[i];
-    if(json(q)===json(init.assets[i]))transforms.delete(i);
-    else transforms.set(i,{...math.object(q,assets.draws[i][5]),hidden:!!q.hidden})
-  }
-  function invalidateScene(){revision++;invalidate()}
-  let edits=0,custom=false,grab=null,down=null,active=null,sliding=null;
-  const undo=[],redo=[],queue=new Set(),captured=new Set();
+  const limit=24,colors=['#ff957b','#97ff96','#77ccff'];
+  const math=transformMath(),light=api.lighting,{init,state,transforms}=light;
+  let tab='assets',index=-1,slot=-1,pass=0,changing=false;
+  let mode=0,edges=true,snap=false,lastWire='',sample='',due=0;
+  let grab=null,down=null,sliding=null;
+  const undo=[],redo=[];
   const selected=()=>state[tab]?.[index],open=()=>!root.hidden;
   const signal=s=>el('signal').textContent=s;
-  const setUnit=i=>gl.activeTexture(gl.TEXTURE0+i);
-  const array=gl.TEXTURE_2D_ARRAY,tex=gl.TEXTURE_2D;
-  function texture(i,target){
-    setUnit(i);const h=gl.createTexture();gl.bindTexture(target,h);return h
-  }
-  texture(8,array);gl.texStorage3D(array,9,gl.RGBA8,256,256,4);
-  gl.texSubImage3D(array,0,0,0,0,256,256,4,gl.RGBA,gl.UNSIGNED_BYTE,binary(assets.surfaceData));
-  gl.generateMipmap(array);delete assets.surfaceData;
-  texture(9,tex);
-  const data=new Float32Array(96*20);
-  gl.texStorage2D(tex,1,gl.RGBA32F,5,96);
-  for(const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(tex,key,gl.NEAREST);
-  // A complete placeholder keeps samplers valid without reserving 144 faces up front.
-  let placeholder=texture(10,array);
-  gl.texStorage3D(array,1,gl.RGBA8,1,1,1);
-  function allocateCaptures(){
-    if(!placeholder)return;
-    texture(10,array);gl.texStorage3D(array,7,gl.RGBA8,side,side,limit*6);
-    gl.deleteTexture(placeholder);placeholder=null;
-    gl.texParameteri(array,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-    for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(array,k,gl.CLAMP_TO_EDGE);
-  }
-  const fb=gl.createFramebuffer();
-  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
-  for(const [key,format] of [[gl.COLOR_ATTACHMENT0,gl.RGBA8],[gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24]]){
-    const r=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,r);
-    gl.renderbufferStorage(gl.RENDERBUFFER,format,side,side);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER,key,gl.RENDERBUFFER,r)
-  }
-  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE||gl.getError()!==gl.NO_ERROR)throw Error('Erro na inicialização do visor.');
-  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-  let pendingUpload=false;
-  let useGI=true,stale=false;
-  const transport=createTransport(gl,{...assets.occluders,area:initial.area,sun:initial.sun},()=>{report();invalidateScene()});
-  let deltas=[];
-  function solve(){
-    stale=!useGI;
-    if(useGI)transport.schedule(Array.from(transforms,([i,t])=>[i,{p:t.p,matrix:t.matrix,normal:t.normal,hidden:t.hidden,pivot:init.assets[i].p}]),deltas)
-  }
-  function running(){return useGI&&transport.pending()}
-  function applied(){return useGI&&!stale&&!grab&&!sliding&&!transport.pending()&&transport.active()}
-  function selectGI(flag){
-    if(flag===useGI||changing||grab||sliding)return;
-    useGI=flag;
-    press('giPre',!flag);press('giNew',flag);
-    if(useGI&&stale)solve();
-    clearCaptures();upload();report();invalidateScene()
-  }
-  el('giPre').onclick=()=>selectGI(false);
-  el('giNew').onclick=()=>selectGI(true);
-  function upload(){
-    pendingUpload=false;
-    edits=0;data.fill(0);deltas=[];
-    const put=(q,sign)=>{
-      deltas.push({q,sign});
-      const area=4*norm(q.u)*norm(q.v);
-      data.set([...q.p,area,...unit(q.normal),Math.max(norm(q.u),norm(q.v)),...mul(q.radiance,q.gain*sign),14,...q.u,0,...q.v,0],20*(24+edits++))
-    };
-    for(const q of init.lights){
-      const current=state.lights.find(x=>x.source===q.source);
-      if(json(current)!==json(q)){put(q,-1);if(current)put(current,1)}
-    }
-    for(const q of state.lights)if(q.source<0)put(q,1);
-    state.lights.forEach((q,i)=>data.set([...q.p,0,...unit(q.normal),0,...mul(q.radiance,q.gain),0,...q.u,0,...q.v,0],20*(72+i)));
-    state.probes.forEach((q,i)=>data.set([...q.p,q.radius,...q.lo,q.source,...q.hi,captured.has(i)?i:-1],20*i));
-    custom=initial.customCount!=null||json(state.probes)!==json(init.probes);
-    setUnit(9);gl.texSubImage2D(tex,0,0,0,5,96,gl.RGBA,gl.FLOAT,data);invalidateScene()
-  }
-  function bind(u,capture,measuring){
-    transport.bind(u);gl.uniform1i(u.sourceCount,state.lights.length);
-    gl.uniform1i(u.scan,capture?-1:measuring?8:pass);
-    gl.uniform1i(u.captureMode,Number(!!capture));gl.uniform1f(u.curve,initial.curve||1);
-    gl.uniform1i(u.rig,9);gl.uniform1i(u.captures,10);gl.uniform1i(u.finishMap,8);
-    gl.uniform1i(u.focusID,tab==='probes'?index:-1);
-    gl.uniform1i(u.liveCount,state.probes.length);gl.uniform1i(u.editCount,applied()?0:edits);
-    gl.uniform1i(u.customField,Number(custom));gl.uniform1i(u.useCaptures,Number(captured.size>0))
-  }
   function report(){
-    if(running())signal(transport.status());
-    else if(active||queue.size)signal((pass===4||pass===5?'Recaptura ao voltar à cena':'Recaptura em curso')+'  ·  '+(queue.size+Number(!!active)));
-    else if(transforms.size||edits)signal((useGI?(transport.status()||'Prévia direta'):'Pré-híbrida · GI fixa')+' · exporta para o bake final');
-    else if(tab==='probes')signal(custom?'Campo editável  ·  '+captured.size+' capturas locais':'Grelha · '+api.profile()+' · editar ativa o campo por raio');
+    const {state:phase,custom,captured,detail,remaining,modified}=light.status();
+    if(phase==='pending'||phase==='partial')signal(detail);
+    else if(remaining)signal((pass===4||pass===5?'Recaptura ao voltar à cena':'Recaptura em curso')+'  ·  '+remaining);
+    else if(modified)signal((phase==='active'?detail:phase==='preview'?'Prévia direta':'Pré-híbrida · GI fixa')+' · exporta para o bake final');
+    else if(tab==='probes')signal(custom?'Campo editável  ·  '+captured+' capturas locais':'Grelha · '+api.profile()+' · editar ativa o campo por raio');
     else signal(assets.title+'   /   '+state.lights.length+' luzes   ·   '+state.probes.length+' sondas')
   }
-  function schedule(i){
-    if(!state.probes[i])return;
-    if(active?.i===i)active=null;
-    queue.add(i);report();invalidate()
-  }
-  function affected(points,extra=0){
-    state.probes.forEach((q,i)=>{if(points.some(p=>norm(sub(q.p,p))<=q.radius+2+extra))schedule(i)})
-  }
-  function clearCaptures(){
-    captured.clear();queue.clear();active=null;
-    state.probes.forEach((q,i)=>{
-      if(q.source<0||norm(sub(q.p,init.probes[q.source].p))>.00001)schedule(i)
-    });
-    for(const [i,t] of transforms)affected([t.p,init.assets[i].p],Math.max(t.radius,assets.draws[i][5]));
-    if(edits)affected(deltas.map(({q})=>q.p))
-  }
-  function next(){
-    if(changing||grab||down!==null||sliding||running())return null;
-    if(!active){
-      const i=queue.values().next().value;
-      if(i===undefined)return null;
-      queue.delete(i);active={i,f:0}
-    }
-    const {i,f}=active,[F,R,U]=faces[f];
-    return {i,f,F,R,U,eye:state.probes[i].p}
-  }
-  function begin(){gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,side,side)}
-  function end({i,f}){
-    allocateCaptures();setUnit(10);gl.copyTexSubImage3D(array,0,0,0,i*6+f,0,0,side,side);
-    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-    if(++active.f===6){
-      gl.generateMipmap(array);captured.add(i);active=null;
-      upload();report()
-    }
+  function bind(u,capture,measuring){
+    gl.uniform1i(u.scan,capture?-1:measuring?8:pass);
+    gl.uniform1i(u.focusID,tab==='probes'?index:-1)
   }
   function history(){
     el('undoRig').disabled=!undo.length;el('redoRig').disabled=!redo.length
@@ -156,7 +32,7 @@ function createVisor(api){
     undo.push(old);if(undo.length>40)undo.shift();redo.length=0;history()
   }
   function restore(s){
-    state=JSON.parse(s);state.assets.forEach((_,i)=>rebuild(i));upload();clearCaptures();upload();solve();
+    light.restore(JSON.parse(s));
     for(const key in choices)if(!state[key][choices[key]])choices[key]=-1;
     index=choices[tab];
     refresh()
@@ -218,7 +94,9 @@ function createVisor(api){
   function example(search){
     if(!search)return;
     try{
-      const url=new URLSearchParams(search),v=Number(url.get('view'));
+      const url=new URLSearchParams(search);
+      if(!url.has('view')&&!url.has('edit'))return;
+      const v=Number(url.get('view'));
       if(!Number.isInteger(v)||!assets.views[v])return;
       const data=url.get('edit');
       if(data){
@@ -392,8 +270,7 @@ function createVisor(api){
       (probe?'Arrasta o quadrado para mudar o raio.':'Escala local · arrasta o centro para manter proporções.'):'Arrasta um eixo ou o centro para mover no plano da vista.'
   }
   function changed(){
-    if(tab==='assets'){rebuild(index);invalidateScene()}
-    else if(grab){pendingUpload=true;invalidateScene()}else upload();
+    light.preview(tab==='assets'?index:undefined);
     fields()
   }
   function setValues(v){
@@ -409,16 +286,9 @@ function createVisor(api){
     changed()
   }
   function commit(old){
-    if(pendingUpload)upload();
-    if(!old||old===json(state))return;
-    remember(old);
-    const prev=JSON.parse(old)[tab][index],q=selected();
-    if(tab!=='probes')solve();
-    if(tab==='lights')affected([prev.p,q.p]);
-    else if(tab==='assets'){
-      affected([prev.p,q.p],assets.draws[index][5]*Math.max(...prev.scale,...q.scale));
-      material()
-    }else if(json(prev.p)!==json(q.p))schedule(index);
+    if(old&&old!==json(state))remember(old);
+    light.commit();
+    if(tab==='assets')material();
     report()
   }
   for(let i=0;i<3;i++){
@@ -441,41 +311,38 @@ function createVisor(api){
     selected()[tab==='lights'?'gain':'radius']=+e.target.value;
     if(tab==='probes')fields();
     else el('vValue').textContent=(+e.target.value).toFixed(2)+' ×';
-    pendingUpload=true;invalidate()
+    light.preview()
   };
   el('vRange').onchange=()=>{commit(sliding);sliding=null};
   el('lightColor').onchange=e=>{
     const old=json(state),q=selected(),peak=Math.max(.01,...q.radiance);
     q.radiance=e.target.value.slice(1).match(/../g).map(a=>peak*(parseInt(a,16)/255)**2.2);
-    upload();commit(old)
+    commit(old)
   };
   el('zone').onclick=()=>channel(pass===6?0:6);
-  el('capture').onclick=()=>schedule(index);
+  el('capture').onclick=()=>light.schedule(index);
   el('add').onclick=()=>{
     const rows=state[tab];if(rows.length>=limit)return;
     remember();
     const {eye,F,R,U,shift,scale}=camera(),p=add(eye,mul(add(F,add(mul(R,-shift[0]/scale[0]),mul(U,-shift[1]/scale[1]))),1.35));
     if(tab==='lights'){
       rows.push({p,u:mul(R,.26),v:mul(U,.26),normal:F,radiance:[14,11,8],gain:1,source:-1});
-      affected([p])
     }else{
       rows.push({p,lo:add(p,[-2,-2,-1.5]),hi:add(p,[2,2,1.5]),radius:3.4,source:-1});
-      schedule(rows.length-1)
     }
-    choose(rows.length-1);upload();if(tab==='lights')solve();report()
+    light.commit();choose(rows.length-1)
   };
   el('deleteRig').onclick=()=>{
     if(!selected()||tab==='assets'||grab)return;
-    remember();const [q]=state[tab].splice(index,1);
-    if(tab==='probes')clearCaptures();else affected([q.p]);
-    choose(-1);upload();if(tab==='lights')solve();report()
+    remember();state[tab].splice(index,1);
+    light.commit();choose(-1)
   };
   const screen=e=>[e.clientX,e.clientY],middle=()=>[innerWidth*.5,innerHeight*.5];
   let handles=[],origin=[0,0],cam;
   function draw(){
     if(!open())return;
     const q=selected(),probe=tab==='probes',obj=tab==='assets',ink=probe?'#82ffdf':obj?'#d6fff1':'#ffda8e';
-    const view=api.camera(),key=json([view,innerWidth,innerHeight,tab,index,mode,volume,revision,grab?.i,document.body.classList.contains('vFold')]);
+    const view=api.camera(),key=json([view,innerWidth,innerHeight,tab,index,mode,volume,light.status().revision,grab?.i,document.body.classList.contains('vFold')]);
     if(lastWire===key)return;
     lastWire=key;cam=camera();
     const {project,R,U}=cam;
@@ -619,8 +486,8 @@ function createVisor(api){
   };
   function cancel(){
     if(!grab)return;
-    state=JSON.parse(grab.old);grab=null;root.classList.toggle('manipulating',false);
-    state.assets.forEach((_,i)=>rebuild(i));upload();refresh()
+    light.restore(JSON.parse(grab.old));grab=null;root.classList.toggle('manipulating',false);
+    refresh()
   }
   wire.onpointercancel=cancel;
   wire.onlostpointercapture=e=>{
@@ -629,8 +496,8 @@ function createVisor(api){
   canvas.addEventListener('pointerdown',e=>{if(open())down=e.pointerId});
   canvas.addEventListener('lostpointercapture',()=>down=null);
   function tick(now){
-    if(pendingUpload)upload();
-    if(!open()||pass!==6||tab!=='probes'||index<0||changing||grab||sliding||down!==null||active||running())return;
+    const {revision,remaining,state:phase}=light.status();
+    if(!open()||pass!==6||tab!=='probes'||index<0||changing||grab||sliding||down!==null||remaining||phase==='pending')return;
     const key=json([api.camera(),innerWidth,innerHeight,revision,index,api.profile()]);
     if(key!==sample){sample=key;due=now+110;return}
     if(due&&now>=due){due=0;api.measure()}
@@ -655,7 +522,6 @@ function createVisor(api){
   }
   el('scanOpen').disabled=false;el('scanOpen').onclick=el('vExit').onclick=toggle;
   function hotkey(e){
-    if(e.code==='KeyB'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.target.matches('input,select')){selectGI(!useGI);return true}
     if(open()&&e.code==='Escape'){if(grab)cancel();else toggle();return true}
     if(open()&&e.target.matches('input,select'))return true;
     if(e.code==='KeyV'&&!e.repeat){toggle();return true}
@@ -666,5 +532,6 @@ function createVisor(api){
     if(e.ctrlKey&&e.code==='KeyZ'){e.preventDefault();moveHistory(undo,redo);return true}
     return !/^(Key[WASDQE]|Arrow(Left|Right|Up|Down)|ShiftLeft)$/.test(e.code)
   }
-  upload();return {example,hybrid:applied,next,begin,end,draw,bind,hotkey,outlined,read,tick,exportRig,transforms,dragging:()=>!!grab,beauty:()=>pass===0}
+  return {example,draw,bind,hotkey,outlined,read,tick,report,exportRig,
+    dragging:()=>!!grab,paused:()=>changing||grab||down!==null||sliding,beauty:()=>pass===0}
 }

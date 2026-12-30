@@ -156,7 +156,8 @@ if hybrid:
     for unit,key,shape,fmt,channels in [(12,'patch','size',33323,33319),(13,'rgb','shape',32849 if legacy else 32856,6407 if legacy else 6408)]:
         if key not in job:continue
         gl.glActiveTexture(33984+unit);t=c_uint();gl.glGenTextures(1,byref(t));gl.glBindTexture(32879,t)
-        gl.glTexImage3D(32879,0,fmt,*job[shape],0,channels,5121,base64.b64decode(job[key]))
+        linear=key=='rgb' and job.get('linear')
+        gl.glTexImage3D(32879,0,34842 if linear else fmt,*job[shape],0,channels,5126 if linear else 5121,base64.b64decode(job[key]))
         for prop,value in [(10241,9729),(10242,33071),(10243,33071),(32882,33071)]:gl.glTexParameteri(32879,prop,value)
 if 'EMITTER' in os.environ:
     u,v,n=np.array(json.loads(os.environ['EMITTER']))
@@ -262,7 +263,8 @@ def view(name,x,y,z,a,b,*optics,face=None):
     zoom=min(H/1024,max(W/1536,H*.63/1024))
     gl.glUniform2f(uniform('scale'),c_float(2*F*zoom/W),c_float(2*F*zoom/H))
     gl.glUniform2f(uniform('shift'),c_float(2*(cx-768)*zoom/W),c_float(2*(512-cy)*zoom/H))
-    gl.glClearColor(c_float(0),c_float(0),c_float(0),c_float(1))
+    v=c_float(128/255 if face and capture_stage in (2,4) else 0)
+    gl.glClearColor(v,v,v,c_float(1))
     use=not face and not scan and enabled and z>plane+.004
     for stage in ((1,2) if use else (0,)):
         flip=-1 if stage==1 else 1
@@ -352,7 +354,9 @@ def view(name,x,y,z,a,b,*optics,face=None):
     assert scan>=7 or np.asarray(img).std()>1, 'Empty output'
     img.save(sys.argv[2]+str(name)+'.png')
     print(profile,name,img.size,round(np.asarray(img).mean(),2),flush=True)
+capture_stage=0
 def recapture():
+    global target
     # Same orientations, capture radius and diffuse encoding as the player.
     frames=[((1,0,0),(0,-1,0),(0,0,1)),((-1,0,0),(0,1,0),(0,0,1)),
             ((0,1,0),(1,0,0),(0,0,1)),((0,-1,0),(-1,0,0),(0,0,1)),
@@ -372,19 +376,37 @@ def recapture():
     gl.glActiveTexture(33994);captures=c_uint();gl.glGenTextures(1,byref(captures));gl.glBindTexture(35866,captures)
     gl.glTexStorage3D(35866,7,32856,64,64,144)
     for prop,value in [(10241,9987),(10242,33071),(10243,33071)]:gl.glTexParameteri(35866,prop,value)
-    def mode(on):
+    delta=bool(hybrid and uniform('deltaCount')>=0)
+    if delta:
+        scratch=c_uint()
+        gl.glActiveTexture(33998);gl.glGenTextures(1,byref(scratch));gl.glBindTexture(3553,scratch)
+        gl.glTexStorage2D(3553,1,32856,768,768);gl.glTexParameteri(3553,10241,9728)
+    def mode(stage):
+        global capture_stage
+        capture_stage=stage
         for shader in (special,prog):
             if not shader:continue
             gl.glUseProgram(shader)
-            for key,value in [(b'captureMode',int(on)),(b'diffuseOnly',int(on)),(b'scan',-1 if on else scan),(b'captures',10),(b'useCaptures',int(not on))]:
+            if stage==4:gl.glUniform2i(gl.glGetUniformLocation(shader,b'restOffset'),ox,oy)
+            for key,value in [(b'captureMode',stage),(b'diffuseOnly',int(bool(stage))),(b'scan',-1 if stage else scan),(b'captures',10),(b'useCaptures',int(not stage)),
+                              (b'restFace',14 if delta else 2),(b'deltaCount',len(job.get('lights',[])))]:
                 gl.glUniform1i(gl.glGetUniformLocation(shader,key),value)
-    mode(True)
+    edited=target
     for i in indices:
         for n,face in enumerate(frames):
+            if delta and edited>=0:
+                target=-1;mode(3)
+                view(None,*probes[i]['p'],0,0,face=face)
+                gl.glActiveTexture(33998)
+                ox,oy=(6*i+n)%12*64,(6*i+n)//12*64
+                gl.glCopyTexSubImage2D(3553,0,ox,oy,0,0,64,64)
+                target=edited
+            mode((4 if edited>=0 else 2) if delta else 1)
             view(None,*probes[i]['p'],0,0,face=face)
+            gl.glActiveTexture(33994)
             gl.glCopyTexSubImage3D(35866,0,0,0,i*6+n,0,0,64,64)
-        rig[i,2,3]=i
-    gl.glGenerateMipmap(35866);mode(False)
+        rig[i,2,3]=i+24*delta
+    gl.glGenerateMipmap(35866);mode(0)
     gl.glActiveTexture(33993);gl.glTexSubImage2D(3553,0,0,0,5,96,6408,5126,rig.tobytes())
     gl.glBindFramebuffer(36160,multi if samples else 0)
     gl.glActiveTexture(33991);gl.glViewport(0,0,W,H)

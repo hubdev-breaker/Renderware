@@ -1,7 +1,7 @@
 // Execute both shipped bundles with simulated DOM, animation ticks and GL.
 // The actual mesh, index and image payloads are read from the script chunks.
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-async function run(name){
+async function run(name,launch=false){
  const html=fs.readFileSync('dist/'+name+'.html','utf8'),els={},noop=()=>{};
  let hybrid=0,correction=0,frames=[],pick=0,draws=0,transformed=0,method=0;
  const gl=new Proxy({getError:()=>0,NO_ERROR:0,checkFramebufferStatus:()=>1,FRAMEBUFFER_COMPLETE:1,
@@ -20,7 +20,7 @@ async function run(name){
  el('vision').hidden=true;el('scanOpen').disabled=true;el('meter').hidden=true;
  const context={document:{body:make(),createElement:make,getElementById:el},console,Option:class{},innerWidth:390,innerHeight:800,
     Image:class{set src(url){queueMicrotask(()=>this.onload())}},atob,devicePixelRatio:1.5,requestAnimationFrame:f=>frames.push(f),onkeydown:null,onkeyup:null,onblur:null,
-    addEventListener:noop,location:{hash:'#menu'},performance:{now:()=>0},setTimeout:noop,getComputedStyle:()=>({display:'none'})};
+    addEventListener:noop,URLSearchParams,location:{hash:'#menu',search:launch?'?gi=hybrid':''},performance:{now:()=>0},setTimeout:noop,getComputedStyle:()=>({display:'none'})};
  // Execute the exact serialized worker source in its own global context.
  Object.assign(context,{
    Blob:class{constructor(parts){this.source=parts.join('')}},
@@ -40,13 +40,29 @@ async function run(name){
  }
  assert(!el('scanOpen').disabled,el('status').textContent);
  let now=0;const next=()=>frames.shift()(now+=110);
+ const status=phase=>{
+   for(const id of ['scanState','worldState'])assert.equal(el(id)['data-gi'],phase,id+' '+el(id).textContent);
+   assert.equal(el('worldPre')['aria-pressed'],el('giPre')['aria-pressed']);
+   assert.equal(el('worldNew')['aria-pressed'],el('giNew')['aria-pressed']);
+ };
+ next();
+ if(launch){
+   status('baked');assert(el('vision').hidden);assert.equal(hybrid,0);
+   el('worldPre').onclick();next();status('off');
+   console.log(name,'direct hybrid launch PASS');return
+ }
+ status('off');el('worldNew').onclick();next();status('baked');
+ context.onkeydown({code:'KeyB',target:{matches:()=>false}});next();status('off');
  await el('scanOpen').onclick();next();next();assert.equal(pick,0);assert(el('manipulate').hidden);
  const choose=i=>{el('vList').value=i;el('vList').onchange()};
  choose(0);next();assert(!el('manipulate').hidden);
  await el('ch7').onclick();next();assert.equal(method,7);
  await el('ch0').onclick();next();
  const idle=draws;next();next();assert.equal(draws,idle);assert.equal(pick,0);assert.equal(hybrid,0);
- el('axis0').value='2';el('axis0').onchange();next();assert(transformed>0);assert(hybrid>0);assert(correction);
+ el('axis0').value='2';el('axis0').onchange();next();assert(transformed>0);assert.equal(hybrid,0);status('off');
+ await el('vExit').onclick();next();
+ el('worldNew').onclick();next();status('active');assert(hybrid>0);assert(correction);
+ await el('scanOpen').onclick();next();status('active');
  el('giPre').onclick();next();assert.equal(el('giPre')['aria-pressed'],'true');
  const baseline=transformed;el('giNew').onclick();next();
  assert.equal(el('giNew')['aria-pressed'],'true');assert(transformed>baseline);
@@ -56,4 +72,4 @@ async function run(name){
  await el('vExit').onclick();assert(el('vision').hidden);
  console.log(name,'full bundle PASS',pick,'reads',draws,'draws');
 }
-(async()=>{for(const n of ['Casa','Aurea'])await run(n)})().catch(e=>{console.error(e);process.exit(1)})
+(async()=>{for(const n of ['Casa','Aurea']){await run(n);await run(n,true)}})().catch(e=>{console.error(e);process.exit(1)})

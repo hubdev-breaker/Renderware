@@ -25,7 +25,7 @@ for(const [name,c] of Object.entries(cases)){
     const start=performance.now();
     const data=solve({edits,lights});
     console.log(name,test,Math.round(performance.now()-start),'ms',data.size,data.shape);
-    for(const k of ['rgb','patch'])if(data[k])data[k]=Buffer.from(data[k]).toString('base64');
+    for(const k of ['rgb','patch'])if(data[k])data[k]=Buffer.from(data[k].buffer,data[k].byteOffset,data[k].byteLength).toString('base64');
     const f=stem+'-'+test;
     fs.writeFileSync(f+'.job',JSON.stringify({...data,idx:object?i:-1,offset,remove,lights}));
     const objects=object?[{name:c.object,pivot,p,scale:[1,1,1],rotation:[0,0,0],...(remove?{hidden:true}:{})}]:[];

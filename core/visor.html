@@ -129,6 +129,8 @@ body.scanning :is(#quality,nav,#passes,#tools,#hint,#meter,aside){display:none}
 #vision #channels button{flex:none}
 #vision #ch7{color:#ffda92}
 #vision #signal{white-space:pre-line}
+#vision #scanState{font:11px ui-monospace,monospace;display:block;margin:0 0 10px}
+#vision article.collapsed #scanState{display:block;margin:4px 0 0}
 </style>
 <section id="vision" hidden aria-label="Inspetor de iluminação">
 <div class="lens"></div><svg id="wire"></svg>
@@ -148,8 +150,9 @@ body.scanning :is(#quality,nav,#passes,#tools,#hint,#meter,aside){display:none}
 <article id="vCard">
 <div id="vTabs" class="vRow"><button id="assetsTab">Objetos</button><button id="lightsTab">Luzes</button><button id="probesTab">Sondas</button><button id="fold" aria-label="Recolher painel">⌄</button></div>
 <div class="vRow" id="giModes" role="group" aria-label="Iluminação depois de editar · B">
-<button id="giPre" aria-pressed="false" title="Bake original e alterações diretas · B">Pré-híbrida</button>
-<button id="giNew" aria-pressed="true" title="Atualizar também a luz indireta · B">Híbrida</button></div>
+<button id="giPre" aria-pressed="true" title="Bake original e alterações diretas · B">Pré-híbrida</button>
+<button id="giNew" aria-pressed="false" title="Atualizar também a luz indireta · B">Híbrida</button></div>
+<output class="giState" id="scanState" role="status"></output>
 <small id="vLabel"></small><h2 id="vTitle"></h2>
 <div class="vRow"><select id="vList" aria-label="Selecionar elemento"></select><button id="clearChoice" title="Limpar seleção" aria-label="Limpar seleção">×</button><button id="focus" title="Apontar a câmara">◎</button></div>
 <div id="manipulate" hidden>

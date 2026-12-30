@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#151512">
-<title>Renderware 3.19 · Cenas</title>
+<title>Renderware 3.20 · Cenas</title>
 <style>
 :root{color-scheme:dark;--paper:#f6f0e5;--brass:#e7c599;--line:#ede0cb36}
 *{box-sizing:border-box}
@@ -42,14 +42,26 @@ footer{font-size:12px}header>small{font-size:9px}.caption{bottom:10%}.number{top
 }
 @media(max-height:540px) and (orientation:landscape){main{gap:12px;padding:12px 0}header,footer{padding:0;border:none}.scene{height:56vh}h1{font-size:30px;margin-bottom:12px}h2{font-size:38px}}
 @media(prefers-reduced-motion:reduce){.scene img,.enter{transition:none}.scene:is(:hover,:focus-visible) img{transform:none}}
+.heading,.giChoice{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.heading{margin-bottom:clamp(16px,3vh,35px)}.heading h1{margin:0}
+.giChoice{gap:2px;background:#292923;border:1px solid var(--line);padding:4px;border-radius:32px}
+.giChoice button{font:550 13px system-ui;padding:10px 18px;border:0;background:transparent;color:var(--paper);border-radius:26px;cursor:pointer}
+.giChoice [aria-pressed=true]{background:var(--paper);color:#201d17}
+#hybrid[aria-pressed=true]{background:#aeefda;color:#142820}
+.giChoice button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+@media(max-width:600px){.giChoice{width:100%}.giChoice button{flex:1}}
 </style>
 <main>
 <header>
- <div class="brand"><svg viewBox="0 0 32 34" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M16 1 30 9v16l-14 8L2 25V9Z M2 9l14 8 14-8M16 17v16M9 29V13l14-8M23 29V13L9 5"/></svg>Renderware <span class="tag">3.19</span></div>
+ <div class="brand"><svg viewBox="0 0 32 34" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M16 1 30 9v16l-14 8L2 25V9Z M2 9l14 8 14-8M16 17v16M9 29V13l14-8M23 29V13L9 5"/></svg>Renderware <span class="tag">3.20</span></div>
  <small>WebGL 2</small>
 </header>
 <section>
-<h1>Escolhe uma cena</h1>
+<div class="heading"><h1>Escolhe uma cena</h1>
+<div class="giChoice" role="group" aria-label="Iluminação ao entrar na cena">
+<button id="pre" aria-pressed="true" title="A luz indireta mantém-se fixa">Pré-híbrida</button>
+<button id="hybrid" aria-pressed="false" title="As edições atualizam a luz indireta">Híbrida</button>
+</div></div>
 <nav aria-label="Cenas 3D">
 <a class="scene" href="dist/Casa.html#menu" aria-label="Entrar na Casa">
  <img src="docs/casa.png" alt="Sala em madeira com poltrona junto à janela">
@@ -66,4 +78,17 @@ footer{font-size:12px}header>small{font-size:9px}.caption{bottom:10%}.number{top
 </nav>
 </section>
 <footer><p>Arrasta para olhar &nbsp;·&nbsp; WASD ou controlo tátil para andar</p><a href="docs/gi/index.html" style="color:#e4d2ab">Iluminação · teste A/B ↗</a><a href="docs/surfaces/index.html">Comparar materiais ↗</a><a href="docs/review/index.html">Revisão de arte ↗</a></footer>
-</main></html>
+</main>
+<script>
+const pre=document.getElementById('pre'),hybrid=document.getElementById('hybrid');
+function selectGI(on){
+ pre.setAttribute('aria-pressed',String(!on));hybrid.setAttribute('aria-pressed',String(on));
+ for(const link of document.querySelectorAll('a.scene'))link.search=on?'?gi=hybrid':'';
+}
+pre.onclick=()=>selectGI(false);hybrid.onclick=()=>selectGI(true);
+addEventListener('keydown',e=>{
+ if(e.code==='KeyB'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey)
+   selectGI(hybrid.getAttribute('aria-pressed')!=='true')
+});
+selectGI(new URLSearchParams(location.search).get('gi')==='hybrid');
+</script></html>

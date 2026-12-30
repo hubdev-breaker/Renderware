@@ -1,22 +1,25 @@
-# Renderware 3.19 · Iluminação indireta após edições
+# Renderware 3.20 · Iluminação na cena e no visor
 
-[Descarregar as duas cenas](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/download/3.19.zip) · [Projeto completo](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/release/3.19.zip) · [Versão 3.18](https://github.com/hubdev-breaker/Renderware/tree/release/3.18)
+[Descarregar as duas cenas](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/download/3.20.zip) · [Projeto completo](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/release/3.20.zip) · [Versão 3.19](https://github.com/hubdev-breaker/Renderware/tree/release/3.19)
 
-Extrai o ZIP, abre `index.html` e escolhe **Casa** ou **Áurea**. Mantém as subpastas de `dist/` junto dos HTML. O visor usa WebGL 2 e os recursos da pasta extraída. A revisão de arte permite escolher uma fotografia local.
+Extrai o ZIP, abre `index.html` e escolhe **Casa** ou **Áurea**. Mantém as subpastas de `dist/` junto dos HTML. O leitor usa WebGL 2 e os recursos da pasta extraída.
 
-## Comparar a iluminação
+## Escolher e comparar
 
-Abre **Iluminação · teste A/B** no menu ou [docs/gi/index.html](docs/gi/index.html) depois de extrair o ZIP. Escolhe a cena, a alteração e os dois resultados. Arrasta a divisória para sobrepor as imagens. **Testar na cena** abre a mesma câmara e aplica a edição ao modelo 3D. A projeção do dispositivo depende da proporção do ecrã.
+A **pré-híbrida** está selecionada quando entras pela primeira vez. Podes mudar no menu, durante a navegação ou no visor. **B** alterna a seleção. **Cenas** leva a escolha para o menu. Um link com `?gi=hybrid` abre a híbrida diretamente. A preferência de qualidade Light, Medium ou Maximum é independente.
 
-No **Visor**, escolhe **Pré-híbrida** ou **Híbrida**. A tecla **B** troca o modo sem mudar a câmara nem a edição. A híbrida está ativa por defeito. Espera pelo cálculo e pela recaptura das sondas. Podes voltar ao original com o botão de reposição. As imagens da 3.18 estão disponíveis na comparação.
-
-| Modo | Depois de editar |
+| O que vês | O que acontece |
 | --- | --- |
-| Pré-híbrida | Mantém a luz indireta original, estima a diferença direta e atualiza reflexos locais. Reproduz o princípio de funcionamento anterior à 3.18 no leitor atual. |
-| Híbrida 3.18 | Soma uma correção volumétrica com um ressalto difuso e refletância constante. |
-| Híbrida 3.19 | Reavalia caminhos visíveis, separa as diferenças direta e indireta e estima três ressaltos usando as cores difusas das superfícies. |
+| GI fixa | A pré-híbrida mantém a iluminação indireta original. Estima a alteração direta e atualiza reflexos locais. |
+| Híbrida pronta · bake | A cena está intacta. Os dois modos mostram exatamente a mesma imagem e dispensam o cálculo adicional. |
+| Prévia direta | Durante o arrasto, as transformações e a estimativa direta respondem de imediato. A seleção mantém-se. |
+| A calcular GI | Ao confirmar a edição, o Worker calcula em segundo plano a nova visibilidade e três ressaltos difusos. |
+| GI híbrida ativa | A correção já está aplicada. Quando o contador de sondas desaparecer, os reflexos também estão prontos. |
+| GI indisponível · prévia | O cálculo falhou. Mantém-se apenas a prévia. |
 
-Ao remover a poltrona, a luz que ficava bloqueada volta a atingir o tapete. Ao mudar a cor de uma luz, a energia refletida nas paredes também muda. Com a cena intacta, o leitor usa o bake original.
+Para ver a diferença, entra na **Casa**, abre **Visor → Objetos**, seleciona **Poltrona** e remove-a. Observa o tapete. Fecha o visor e troca o modo com **B** sem mudar de posição. Na **Áurea**, experimenta alterar a cor da luz **Baie** e observa o reflexo no mármore.
+
+Em [Iluminação · teste A/B](docs/gi/index.html) escolhe uma das cinco edições e arrasta a divisória. Podes comparar o Cycles, os dois modos atuais e o histórico 3.19. O botão abaixo da tabela indica qual dos modos atuais abre a mesma edição na cena 3D. O enquadramento no dispositivo depende da proporção do ecrã.
 
 [Poltrona removida · pré-híbrida](docs/gi/Casa-remove-pre.png) · [Híbrida](docs/gi/Casa-remove-new.png) · [Cycles](docs/gi/Casa-remove-ref.png)
 
@@ -52,11 +55,15 @@ Sem edição das sondas, o cálculo respeita a grelha e os pesos do perfil escol
 
 ## Prévia e bake final
 
-Durante o gesto, o visor usa a estimativa direta. Ao confirmar a edição, um Web Worker calcula o transporte diferencial. O compilador guarda posição, normal, refletância difusa e iluminação original por amostra numa página de 320 × 320 e, se necessário, noutra de 160 × 160. O cálculo usa grupos de amostras próximos com normais compatíveis. Para cada grupo, 32 direções distribuídas pelo cosseno aproximam as trocas de energia com a primeira superfície visível.
+Na híbrida, o motor de iluminação funciona com o visor fechado. Um Web Worker calcula o transporte diferencial depois de confirmar a edição. O compilador guarda posição, normal, refletância difusa e iluminação original por amostra numa página de 320 × 320 e, se necessário, noutra de 160 × 160. O cálculo usa grupos de amostras próximos com normais compatíveis. Para cada grupo, 32 direções distribuídas pelo cosseno aproximam as trocas de energia com a primeira superfície visível.
 
-A correção indireta parte da diferença de visibilidade entre a geometria original e a editada. Em seguida são propagadas as variações da iluminação. A resposta de cada luz é linear na cor e na potência. O Worker reutiliza os caminhos de luz enquanto a geometria e a posição dos emissores forem as mesmas. Na GPU, duas camadas guardam as correções direta e indireta. Só a revisão mais recente é instalada.
+As normais dos grupos são normalizadas antes de avaliar ligações entre superfícies. Os raios de sombra terminam nas amostras do retângulo emissor. Ao mover ou remover um objeto, o motor reutiliza apenas os caminhos cuja trajetória fica fora do volume que inclui as duas posições e as células afetadas. Os restantes são recalculados. A resposta à cor e à potência é linear.
 
-O visor recaptura as seis faces de 64² das sondas afetadas, uma por fotograma. Na híbrida, os retângulos emissores visíveis entram também nessas capturas. Um navegador que bloqueie o Worker recebe uma prévia parcial assinalada no visor.
+As diferenças direta e indireta chegam à GPU em camadas de uma textura RGBA16F de 3,125 MiB. A interpolação linear conserva diferenças positivas e negativas sem os degraus do formato de 8 bits. Uma edição posterior invalida resultados pendentes. O motor mantém no máximo um pedido em execução e o mais recente em espera.
+
+Nas sondas fixas, a híbrida preserva a radiância filtrada por GGX e soma apenas a diferença estimada. Uma alteração de luz usa uma passagem por face. Para uma alteração geométrica, a primeira captura guarda a face original e as seguintes reutilizam-na até mudar a resolução do bake. As sondas deslocadas usam capturas absolutas. O leitor atualiza uma face de 64 × 64 por fotograma e só publica o conjunto completo. As capturas ficam em pausa nos canais direto e indireto.
+
+O reflexo planar inclui os emissores de área que o raio encontra antes da superfície. O sombreamento dos metais aproxima a energia dispersa várias vezes pelas microfacetas. Para diminuir o escurecimento de pequenas molduras, a oclusão dos reflexos perde peso junto da própria superfície e usa uma estimativa mais difusa em direções bloqueadas.
 
 A resolução dos recetores, o volume de oclusão discreto, a amostragem dos emissores e o número limitado de ressaltos podem deixar sombras residuais, fugas de luz, diferenças de brilho e reflexos imprecisos. A reconstrução especular em tempo real usa mipmaps. O bake final é necessário para recalcular os caminhos completos e a filtragem GGX. As colisões e o plano de reflexão continuam definidos pelo manifesto.
 
@@ -79,45 +86,75 @@ Com `--selective`, o compilador verifica a assinatura e os ficheiros do cache or
 
 As edições usam uma pasta temporária, mantendo o Blender e o cache de origem intactos. O modo sem `--selective` permite escolher uma resolução nova. A reconstrução do HTML final continua a empacotar a cena inteira.
 
-## Resultados da 3.19
+## Resultados da 3.20
 
-Foram geradas 12 referências no Cycles com 256 amostras por píxel, sem denoising, ao mesmo enquadramento de 384 × 256. Cada cena tem uma vista original e cinco alterações independentes. O Renderware usa Medium em Mesa GLES com as capturas afetadas atualizadas. As médias abaixo atribuem o mesmo peso a cada uma das dez edições.
+### Referência principal · Blender Cycles
 
-| Erro médio RGB em 255 ↓ | Pré-híbrida | Híbrida 3.18 | Híbrida 3.19 |
+A [comparação por edição](docs/gi/data.js) reutiliza as 12 imagens de referência calculadas no Cycles a 256 amostras por píxel. Mantivemos a câmara, a transformação de cor, a geometria e os [parâmetros dos testes](tests/edits.json). As duas cenas foram renderizadas de novo em Mesa GLES 3 com os shaders do leitor, a 384 × 256, Medium, sem MSAA, depois da atualização das sondas.
+
+| Erro médio RGB em 255 ↓ | Pré-híbrida 3.20 | Híbrida 3.19 | Híbrida 3.20 |
 | --- | ---: | ---: | ---: |
-| Imagem final | 11,52 | 11,37 | 10,39 |
-| Variação provocada pela edição | 6,95 | 6,74 | 4,88 |
+| Imagem final das dez edições | 10,60 | 10,39 | **9,02** |
+| Resposta às mesmas edições | 7,26 | 4,88 | **3,63** |
 
-A primeira medida é a média das diferenças absolutas RGB entre cada imagem final e o Cycles. A segunda compara a diferença entre antes e depois nos dois motores. Mede a resposta à edição e reduz a influência dos desvios iniciais de cada cena. Ambas incluem o ruído finito do Cycles e a diferença entre a amostragem dos motores. São erros no espaço de visualização, sem filtragem adicional.
+A primeira medida compara os píxeis apresentados. A segunda subtrai a imagem inicial da mesma versão à imagem editada e compara essa mudança com a do Cycles. Cada edição parte da cena intacta. O ruído das referências entra nas duas medidas.
 
-A resposta melhorou nas dez edições face aos dois controlos. A imagem final melhorou em seis. Desligar a fonte e mudar a sua cor nas duas cenas aumentou o erro da imagem final. O maior ganho ocorreu ao retirar a poltrona da Casa. O erro da imagem passou de 14,49 na pré-híbrida e 13,78 na 3.18 para 8,27 na 3.19. Nas 26 câmaras estáticas a 480 × 320, as imagens foram idênticas às da 3.18.
+A híbrida 3.20 melhorou a resposta em dez de dez edições face aos dois controlos. Na imagem final melhorou em nove face à 3.19 e em oito face à pré-híbrida atual. Ao desligar a luz da Casa, o erro final subiu de 8,30 para 8,49 face à híbrida 3.19. Nessa vista, a pré-híbrida atual ficou ligeiramente mais próxima do Cycles ao desligar a luz ou alterar a sua cor.
 
-[Resultados individuais](docs/gi/data.js) · [Parâmetros dos casos](tests/edits.json) · [Reprodução da comparação](tests/compare.py)
+### Verificação histórica e visibilidade
+
+Gerámos 26 referências adicionais com o Cycles, a 96 amostras por píxel, sem redução de ruído. Cada câmara tem o mesmo peso. O [registo por câmara](docs/gi/static.json) inclui SSIM de luminância e erro absoluto RGB. As comparações com MSAA usam as mesmas referências.
+
+| Cena intacta | 3.17 | 3.19 | 3.20 | Vistas com menor erro face à 3.19 |
+| --- | ---: | ---: | ---: | ---: |
+| Erro RGB sem MSAA | 10,26 | 10,26 | 9,65 | 22/26 |
+| Erro RGB com MSAA 4× | — | 11,02 | 10,26 | 25/26 |
+
+Verificámos ainda o [bloqueio de raios de sombra](docs/gi/rays.json) contra os triângulos das malhas avaliadas no Blender, com um teste binário sem transmissão. A amostragem usa um em cada treze pares elegíveis entre grupos de superfícies e pontos dos emissores. As duas versões recebem os mesmos pares.
+
+| Teste de visibilidade | Raios | Erro 3.19 | Erro 3.20 |
+| --- | ---: | ---: | ---: |
+| Luz de teste de cada cena na posição inicial e deslocada | 40 399 | 14,65% | 10,63% |
+| Outras luzes, reservadas para verificação | 212 743 | 11,03% | 8,64% |
+| Total | 253 142 | 11,61% | 8,96% |
+
+O primeiro grupo serviu para ajustar os afastamentos da origem e do fim do raio na grelha. A resolução finita e a aproximação por grupos continuam a deixar passar luz ou a bloquear raios visíveis. As percentagens medem decisões de sombra e não a percentagem de píxeis incorretos.
 
 ### Desempenho
 
-Teste em Mesa GLES por software, quatro threads, Medium a 384 × 256. Medimos a mediana da variação relativa do tempo por fotograma em 18 pares, alternando a ordem após aquecimento. Com a luz deslocada e o cálculo já concluído, a híbrida gastou menos 25,9% na Casa e menos 14,4% na Áurea do que a pré-híbrida. A correção calculada é lida de duas texturas e evita avaliar a visibilidade da luz em cada píxel.
+| Cálculo por edição em ms ↓ | Casa 3.19 | Casa 3.20 | Áurea 3.19 | Áurea 3.20 |
+| --- | ---: | ---: | ---: | ---: |
+| Desligar a luz · primeiro cálculo | 2078 | 1337,5 | 1157,5 | 1199 |
+| Alterar a cor | 164,5 | 90 | 137,5 | 70 |
+| Deslocar a luz | 313 | 249 | 376 | 269 |
+| Mover o objeto | 2593,5 | 1595 | 1957 | 1217,5 |
+| Remover o objeto | 1411,5 | 1388 | 1127 | 927 |
 
-Sem edições, face à 3.18, a variação foi de +5,0% na Casa e −1,2% na Áurea. Ao repetir com 48 pares na Casa obtivemos −3,5%. A variabilidade impede concluir que há um ganho estável neste caso.
+O cálculo em Node demorou em média 1 132 ms na 3.19 e 834 ms na 3.20. Cada versão foi medida duas vezes em ordem alternada ABBA. O teste exclui a transferência para a GPU, a compilação dos shaders e as capturas de reflexos. A primeira edição constrói a rede de visibilidade. Com a reutilização de trajetórias desligada, as dez edições produziram exatamente as mesmas texturas de correção.
 
-| Cálculo em segundo plano, ms | Casa | Áurea |
+| Variação mediana do tempo por fotograma | Casa | Áurea |
 | --- | ---: | ---: |
-| Desligar a luz, incluindo a primeira construção dos caminhos | 1599 | 950 |
-| Alterar a cor | 177 | 75 |
-| Deslocar a luz | 260 | 199 |
-| Mover o objeto | 2246 | 1127 |
-| Remover o objeto | 1331 | 864 |
+| Cena intacta · 3.20 face à 3.19 | +5,15% | +8,80% |
+| Luz deslocada · híbrida face à pré-híbrida 3.20 | -14,62% | -16,52% |
 
-Uma amostra por caso com o Worker em Node, na ordem da tabela. O custo da edição é separado do tempo por fotograma. Os tempos excluem a transferência das texturas e a recaptura das sondas. Falta medir o ciclo completo no navegador e em Android com GPU real.
+Valores positivos significam mais tempo por fotograma. Usámos Mesa GLES por software, quatro threads, Medium, 384 × 256, seis pares de aquecimento e vinte pares medidos com alternância de ordem. Cada par usa a mesma vista. Os resultados têm variabilidade elevada. A [medição completa](docs/gi/benchmark.json) inclui percentis e tempos absolutos. Falta validar a fluidez, o consumo de memória e o tempo até estabilizar num navegador com GPU física e num Android real.
 
 ### Repetir os testes
 
-Na raiz do projeto com os exemplos restaurados, usa os HTML autónomos de ambas as versões. A pasta de controlo deve conter os dois HTML 3.18 e a sua pasta `core/`. O teste volta a calcular as referências e a escrever as imagens em `docs/gi/`. A remoção na 3.18 é simulada excluindo a malha e retirando-a do volume. O teste usa os shaders da distribuição em Mesa GLES, sem a interface HTML.
+Na raiz do projeto completo, executa `python3 restore.py`. Cada pasta de versão deve conter os HTML autónomos produzidos por `compile.py` com os nomes `Casa.html` e `Aurea.html`. A pasta da 3.19 deve também incluir o seu diretório `core/`. Os testes voltam a gerar os relatórios e as imagens de comparação.
 
 ```sh
-python3 tests/compare.py /tmp/estudo ./dist ../controlo-318
-SIZE=384x256 CAMERA=2 LP_NUM_THREADS=4 PAIRS=18 python3 tests/paired.py ../controlo-318/Casa.html dist/Casa.html
-SIZE=384x256 CAMERA=2 LP_NUM_THREADS=4 PAIRS=18 COMPARE_JOB=/tmp/estudo/final/Casa-light.job RECAPTURE=1 python3 tests/paired.py dist/Casa.html dist/Casa.html
+python3 compile.py examples/atrium/scene.json /tmp/rw320/Casa.html --cached
+python3 compile.py examples/aurea/scene.json /tmp/rw320/Aurea.html --cached
+python3 tests/compare.py /tmp/estudo /tmp/rw320 ../controlo-319
+python3 tests/sweep.py /tmp/regressao ../controlo-317 ../controlo-319 /tmp/rw320
+node tests/visibility.cjs /tmp/estudo ../controlo-319
+blender -b --python-exit-code 1 -P tests/visibility.py -- /tmp/estudo
+SIZE=384x256 CAMERA=2 LP_NUM_THREADS=4 PAIRS=20 python3 tests/paired.py ../controlo-319/Casa.html /tmp/rw320/Casa.html
+SIZE=384x256 CAMERA=2 LP_NUM_THREADS=4 PAIRS=20 COMPARE_JOB=/tmp/estudo/final/Casa-light.job RECAPTURE=1 python3 tests/paired.py /tmp/rw320/Casa.html /tmp/rw320/Casa.html
+node tests/lighting.cjs
+node tests/bundle.cjs
+node tests/gallery.cjs
 ```
 
 ### Superfícies e validação

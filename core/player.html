@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-PT"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Renderware 3.19</title>
+<title>Renderware 3.20</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none}
 body{margin:0;background:#1c1814;color:#fff6e5;font:14px system-ui;overflow:hidden}
@@ -72,6 +72,42 @@ aside{bottom:calc(64px + env(safe-area-inset-bottom))}
 @media(min-width:1401px) and (max-width:1600px){nav{gap:3px}nav button{padding:9px 8px}}
 @media(max-width:720px){#passes{top:154px;white-space:nowrap}#views{max-width:27vw}nav button{font-size:11px;padding:8px 6px;min-width:29px}}
 @media(max-width:360px){#passes{top:186px}#menu{padding-inline:6px}}
+#giBar{position:fixed;z-index:2;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);border:1px solid #fff3;background:#191610e6;border-radius:24px;padding:4px;display:flex;align-items:center;gap:2px;white-space:nowrap}
+#giBar button{font:550 12px system-ui;background:none;backdrop-filter:none;border:0;padding:8px 13px}
+#giBar button[aria-pressed=true]{background:#f5e8ce;color:#21150a}
+#giBar #worldNew[aria-pressed=true]{background:#aeefda;color:#0b261d}
+.giState{color:#dbd6c7;font:11px system-ui;font-variant-numeric:tabular-nums}
+.giState:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block;margin:0 6px 1px 0}
+.giState[data-gi=active]{color:#91ffd2}
+.giState[data-gi=pending],.giState[data-gi=preview]{color:#ffd592}
+.giState[data-gi=partial]{color:#ffad95}
+#worldState{padding:0 11px 0 7px}
+body:is(.scanning,.quiet,.studying) #giBar{display:none}
+#hint{bottom:81px}
+@media(max-width:1560px){#giBar:has(~ #meter:not([hidden])){bottom:42px}}
+@media(pointer:coarse),(max-width:800px){
+ #giBar{flex-wrap:wrap;justify-content:center;bottom:max(14px,env(safe-area-inset-bottom));width:198px;left:calc(50% + 28px);border-radius:18px}
+ #giBar button{padding:8px 10px;font-size:11.5px;flex:1}
+ #worldState{width:100%;padding:2px 0 3px;text-align:center}
+ #hint{bottom:156px}
+ #meter{bottom:99px}
+ #giBar:has(~ #meter:not([hidden])){bottom:14px}
+}
+@media(max-width:440px){
+ #pad{left:10px;width:96px;height:96px;bottom:20px}
+ #stick{margin:26px}
+ #giBar{width:calc(100% - 187px);max-width:205px;left:calc(50% + 19px)}
+ #giBar button{padding:8px 4px;font-size:11px;min-width:0}
+ #worldState{font-size:10.5px}
+ aside{right:10px}
+ #meter{bottom:128px}
+}
+@media(max-width:335px){
+ #giBar{left:50%;bottom:126px;width:184px}
+ #meter{bottom:195px}
+ #hint{display:none}
+}
+@media(max-height:460px){#giBar{bottom:6px}#meter{top:6px;left:auto;right:5px;transform:none;bottom:auto;min-width:0;font-size:10px}}
 </style>
 <canvas id="scene"></canvas>
 __HUD__
@@ -84,7 +120,12 @@ __HUD__
 <button id="compact" aria-pressed="false" title="Reduz a memória do mapa solar. Pode baixar os FPS." disabled>Compacto</button>
 <button id="fps" aria-pressed="false" aria-keyshortcuts="P" title="Resolução e fotogramas por segundo em movimento">FPS</button>
 </div>
-<output id="meter" hidden></output>
+<div id="giBar" role="group" aria-label="Iluminação global · B">
+<button id="worldPre" aria-pressed="true" title="Manter a luz indireta do bake · B" disabled>Pré-híbrida</button>
+<button id="worldNew" aria-pressed="false" title="Recalcular a luz indireta após edições · B" disabled>Híbrida</button>
+<output id="worldState" class="giState" role="status">A preparar…</output>
+</div>
+<output id="meter"  hidden></output>
 <nav><button id="scanOpen" title="Analisar · V" disabled>◎ Visor</button><button id="menu" hidden aria-label="Voltar às cenas" title="Voltar às cenas">‹ Cenas</button><select aria-label="Câmara" id="views"></select><button id="compare" hidden>Comparar</button><button id="bake" aria-pressed="false" title="Isolar a luz difusa do Blender">Só bake</button><button id="studio" hidden>Materiais</button><button id="tour" hidden>▶ Percurso</button><button id="reset" aria-label="Recomeçar">↺</button><button id="full" aria-label="Ecrã inteiro">⛶</button></nav>
 <div id="passes" hidden><button id="total">Total</button><button id="direct">Direta</button><button id="indirect">GI</button></div>
 <dialog id="dialog"><button id="closeLab">← Voltar</button><iframe title="Materiais e Cycles" id="lab"></iframe></dialog>
@@ -104,6 +145,7 @@ __MOTION__
 __GIZMO__
 __OUTLINE__
 __HYBRID__
+__LIGHTING__
 __VISOR__
 __RUNTIME__
 </script></html>

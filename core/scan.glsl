@@ -4,25 +4,25 @@ uniform highp sampler2DArray captures,finishMap;
 uniform int scan,editCount,liveCount,focusID;
 uniform bool customField,hasPlane;
 vec4 entry(int j,int c){return texelFetch(rig,ivec2(c,j),0);}
-#ifdef RW_HYBRID
 // Rectangles are invisible from the camera, but visible in glossy reflections.
 // Clip at the first opaque probe hit, as in the offline radiance compiler.
-uniform int sourceCount;
-vec3 visibleEmitters(){
+vec3 visibleEmitters(int first,int nRows){
   vec3 ray=P-eye,result=vec3(0.);
-  for(int i=0;i<sourceCount;i++){
-    int j=72+i;
+  for(int i=0;i<nRows;i++){
+    int j=first+i;
     vec3 d=entry(j,0).xyz-eye,n=entry(j,1).xyz;
     float f=dot(ray,n);
     if(f>=-1.e-6)continue;
     float t=dot(d,n)/f;
     if(t<=0.||t>=1.)continue;
+#ifdef PLANE_Z
+    if(reflectionPass==1&&eye.z+t*ray.z<=PLANE_Z)continue;
+#endif
     vec3 offset=t*ray-d,u=entry(j,3).xyz,v=entry(j,4).xyz;
     if(abs(dot(offset,u))<=dot(u,u)&&abs(dot(offset,v))<=dot(v,v))result+=entry(j,2).rgb;
   }
   return result;
 }
-#endif
 float weightAt(int j){
   vec4 loc=entry(j,0);
   vec3 d=P-loc.xyz;
@@ -128,7 +128,7 @@ bool inspect(vec3 base,vec3 n,float r,vec3 energy){
 #ifdef PROBES
     if(surface[k].w<=0.&&w.z>0.){
       float plane=hasPlane?planeMix(n,r):0.;
-      if(plane<1.)field=(1.-plane)*openCone(reflect(normalize(P-eye),n),n,r);
+      if(plane<1.)field=(1.-plane)*mix(blockedField,1.,openCone(reflect(normalize(P-eye),n),n,r));
     }
 #endif
     if(scan==8){

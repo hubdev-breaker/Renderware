@@ -16,6 +16,8 @@ for(const name of ['Casa','Aurea']){
     v.onclick();
     for(const mode of ['pre','legacy','new','ref']){
       els.a.value=mode;els.a.onchange();
+      const launch=new URL(els.play.href,'https://example.org/docs/gi/index.html');
+      assert.equal(launch.searchParams.get('gi'),mode==='pre'?null:'hybrid');
       assert(fs.existsSync(folder+els.left.src));assert(fs.existsSync(folder+els.right.src))
     }
     const url=new URL(els.play.href,'https://example.org/docs/gi/index.html');

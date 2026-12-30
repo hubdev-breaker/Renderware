@@ -40,7 +40,7 @@ def compile_shader(mode,lighting=None,dense=False,adaptive=False):
         defs.extend(['#define MICRO_SURFACE',table('micro',[surface_detail(r.get('surfaceDetail',[0]*4)) for r in m])])
     rough=sorted({(q['band'],q['rough']) for q in m if not q['emit'] and 'rmTile' not in q})
     if not rough:rough=[(0,.5)]
-    terms=['r<'+val((a[1]+b[1])*.5)+'?'+val(a[0])+':' for a,b in zip(rough,rough[1:])]
+    terms=['r<'+val((a[1]+b[1])*.5)+'?'+val(a[0])+':' for a,b in zip(rough,rough[1:]) if a[0]!=b[0]]
     defs.append('float roughBand(float r){return '+''.join(terms)+val(rough[-1][0])+';}')
     defs.append(table('emissionTint',[r.get('emission',[1]*3) for r in m]))
     if adaptive:
@@ -101,7 +101,7 @@ def compile_shader(mode,lighting=None,dense=False,adaptive=False):
                        max(1.e-12,dot(dx,dx)+dot(dy,dy)));
   if(pigment[k].w>=0.){
     if(inspect(pigment[k].rgb*base,n,s.x,irradiance))return;
-    pixel=vec4(displayColor(meshSurface(base,n,v,irradiance,dx,dy,du,dv,curvature,s.x)),1.);
+    pixel=vec4(displayColor(meshSurface(base,n,v,irradiance,dx,dy,du,dv,curvature,s.x,band)),1.);
     return;
   }
 '''

@@ -2,7 +2,7 @@
 
 python3 tests/compare.py OUT_DIR BUILD_DIR OLD_DIR
 BUILD_DIR contains standalone Casa.html and Aurea.html. OLD_DIR contains
-the 3.18 HTML files and its core/ directory. Existing frames can be scored
+the 3.19 HTML files and its core/ directory. Existing frames can be scored
 with --score-only. The generated PNGs are not filtered or resampled.
 """
 from pathlib import Path
@@ -22,9 +22,12 @@ def render(work,build,old):
         src=root/'examples'/('atrium/scene.blend' if name=='Casa' else 'aurea/salon.blend')
         run('blender','-b',src,'-t','6','--python-exit-code','1','-P','tests/cycles_edits.py','--',work/'quality',SPP='256')
         data=json.JSONDecoder().raw_decode((build/f'{name}.html').read_text().split('const assets=',1)[1])[0]
-        cfg={k:data[k] for k in ['catalog','draws','occluders','lighting','title']}
-        for sub in ['final','legacy']:(work/sub/f'{name}.json').write_text(json.dumps(cfg))
-    run('node','tests/edits.cjs',work/'legacy',old/'core',LEGACY='1')
+        for sub in ['final','legacy']:
+            if sub=='legacy':
+                data=json.JSONDecoder().raw_decode((old/f'{name}.html').read_text().split('const assets=',1)[1])[0]
+            cfg={k:data[k] for k in ['catalog','draws','occluders','lighting','title']}
+            (work/sub/f'{name}.json').write_text(json.dumps(cfg))
+    run('node','tests/edits.cjs',work/'legacy',old/'core')
     run('node','tests/edits.cjs',work/'final')
     for mode in modes:
         for name,c in cases.items():
@@ -34,7 +37,6 @@ def render(work,build,old):
                 if edit!='base':
                     job=work/('legacy' if mode=='legacy' else 'final')/f'{name}-{edit}.job'
                     env['PREVIEW' if mode=='pre' else 'HYBRID']=str(job)
-                    if mode=='legacy':env['LEGACY']='1'
                 run(sys.executable,'tests/render.py',scene,work/'settled'/f'{name}-{edit}-{mode}',c['view'],**env)
 
 def score(work,dest):
@@ -51,7 +53,7 @@ def score(work,dest):
         v=c['view']
         manifest=root/'examples'/('atrium' if name=='Casa' else 'aurea')/'scene.json'
         scene=json.loads(manifest.read_text())
-        results={}
+        results={};originals={}
         result[name]=dict(view=v,camera=scene['views'][v]['label'],results=results)
         def step(k):return ' / '.join(f'{x:g}'.replace('.',',') for x in c[k])+' m'
         descriptions=dict(base='Cena original sem edições.',off=f'{c["lamp"]} com potência zero.',
@@ -71,17 +73,17 @@ def score(work,dest):
                 else:row['change']['light']=rig['lights'][c['emitter']]
             for mode in modes:
                 f=key+'-'+mode
-                img=frame(work/'settled'/(f+str(v)+'.png'),f if edit!='base' or mode=='new' else None)
+                img=frame(work/'settled'/(f+str(v)+'.png'),f if edit!='base' or mode!='pre' else None)
                 if edit=='base':
-                    if mode=='pre':original=img
-                    assert np.array_equal(original,img)
-                row[mode]=dict(image=mae(img-ref),delta=mae((img-original)-(ref-ref0)))
+                    originals[mode]=img
+                    if mode=='new':assert np.array_equal(originals['pre'],img)
+                row[mode]=dict(image=mae(img-ref),delta=mae((img-originals[mode])-(ref-ref0)))
             print(name,edit,'  '.join('%s %.2f / %.2f'%(k,row[k]['image'],row[k]['delta']) for k in modes))
     rows=[r for scene in result.values() for k,r in scene['results'].items() if k!='base']
     for m in modes:
         print(m,'average image / delta',*(np.mean([r[m][k] for r in rows]) for k in ['image','delta']))
     for k in ['image','delta']:
-        print('3.19 improvements',k,*[sum(r['new'][k]<r[m][k] for r in rows) for m in modes[:-1]])
+        print('3.20 improvements',k,*[sum(r['new'][k]<r[m][k] for r in rows) for m in modes[:-1]])
     (dest/'data.js').write_text('const dataset='+json.dumps(result,ensure_ascii=False,indent=2)+';\n')
 
 if __name__=='__main__':

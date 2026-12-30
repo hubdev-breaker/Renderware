@@ -32,7 +32,7 @@ vec3 planarRadiance(vec3 env,vec3 n,float r){
     if(weight<=0.)return env;
     vec2 st=(gl_FragCoord.xy-viewport.xy)/viewport.zw;
     vec2 extent=vec2(textureSize(planarMap,0));
-    float lod=log2(max(1.,r*r*min(extent.x,extent.y)*.53));
+    float lod=log2(max(1.,r*r*min(extent.x,extent.y)*.83));
     vec3 encoded=textureLod(planarMap,st+n.xy*.016,lod).rgb;
     return mix(env,encoded*encoded*16.,weight);
 }
@@ -64,16 +64,40 @@ float surfaceGrain(vec3 p,float width,float rough){
 #endif
 // Interpolate the view transform exported by the original Blender scene.
 #ifdef RW_HYBRID
-vec3 visibleEmitters();
+// Absolute capture (1), light delta (2), rest geometry (3), deformed geometry (4).
+uniform highp sampler2D restFace;
+uniform ivec2 restOffset;
+uniform int deltaCount;
 #endif
+uniform int sourceCount;
+vec3 visibleEmitters(int first,int count);
 vec3 displayColor(vec3 linearRGB){
 #ifdef RW_HYBRID
-  if(captureMode==1)linearRGB+=visibleEmitters();
+  if(captureMode!=0){
+    // The original field is GGX-filtered offline. A stationary probe adds
+    // only the radiance difference, never a second copy of the old field.
+    if(captureMode==2)linearRGB+=visibleEmitters(24,deltaCount);
+    else linearRGB+=visibleEmitters(72,sourceCount);
+    if(captureMode==3){
+      linearRGB-=visibleEmitters(24,deltaCount);
+      return sqrt(clamp(linearRGB/64.,0.,1.));
+    }
+    if(captureMode==4){
+      vec3 old=texelFetch(restFace,restOffset+ivec2(gl_FragCoord.xy),0).rgb;
+      // Cancel quantisation on stationary surfaces exactly.
+      vec3 now=round(sqrt(clamp(linearRGB/64.,0.,1.))*255.)/255.;
+      linearRGB=(now-old)*(now+old)*64.;
+    }
+    if(captureMode>=2){
+      return (128.+127.*sign(linearRGB)*sqrt(min(abs(linearRGB)/64.,vec3(1.))))/255.;
+    }
+  }
 #endif
   if(captureMode==1)return sqrt(clamp(linearRGB/16.,0.,1.));
 #ifdef PLANE_Z
   if(reflectionPass==1){
     if(P.z<=PLANE_Z+.004)discard;
+    if(!diffuseOnly)linearRGB+=visibleEmitters(72,sourceCount);
     return sqrt(clamp(linearRGB/16.,0.,1.));
   }
 #endif
@@ -107,18 +131,14 @@ vec4 correction(float layer){
 #endif
   return textureLod(bounceField,vec3(coord,(layer+.5)*.25),0.);
 }
-vec3 differential(vec3 data){
-  vec3 v=(data*255.-128.)/32.;
-  return v*abs(v);
-}
 vec3 relight(vec3 original,vec3 n,int layer){
-  if(!hasBounce)return original;
+  if(!hasBounce||captureMode==3)return original;
   vec4 indirect=correction(1.);
   if(layer!=2){
-    float loss=clamp((indirect.a*255.-128.)/127.,0.,1.);
-    original=original*(1.-loss)+differential(correction(0.).rgb);
+    float loss=clamp(indirect.a,0.,1.);
+    original=original*(1.-loss)+correction(0.).rgb;
   }
-  if(layer!=1)original+=differential(indirect.rgb);
+  if(layer!=1)original+=indirect.rgb;
   return max(original,vec3(0.));
 }
 #else
@@ -144,16 +164,18 @@ vec3 sampleBand(vec2 coord,float index,float band){
 }
 uniform bool useCaptures;
 vec4 entry(int j,int c);
-vec3 sampleLive(vec3 d,int id,float rough);
+vec3 sampleLive(vec3 d,int id,float rough,vec3 rest);
 // Parallax-corrected GGX lookup shared by all three compiled variants.
 vec3 probe(int i,vec3 ray,vec3 invR,float band,float rough){
     vec3 delta=P-origin[i];
     vec3 hit=max((lower[i]-P)*invR,(upper[i]-P)*invR);
     float travel=max(0.,min(min(hit.x,hit.y),hit.z));
     vec3 dir=normalize(delta+ray*travel+1.e-6);
-    if(useCaptures&&entry(i,2).w>=0.)return sampleLive(dir,i,rough);
+
     vec2 coord=vec2(atan(dir.y,dir.x)*.5,asin(clamp(dir.z,-1.,1.)))/PI+.5;
-    return sampleBand(coord,float(i),band);
+    vec3 rest=sampleBand(coord,float(i),band);
+    if(useCaptures&&entry(i,2).w>=0.)return sampleLive(dir,int(entry(i,2).w),rough,rest);
+    return rest;
 }
 #if PROBES <= 4
 vec3 rowLight(int row, float x,vec3 ray,vec3 invR,float band,float rough){
@@ -211,7 +233,9 @@ float openCone(vec3 ray,vec3 normal,float r){
     vec3 uvw=clamp(start+ray*t,vec3(.5),gridDim-.5);
     float d=updatedRange(uvw,textureLod(distances,uvw/gridDim,0.).r*(255./8.));
     float coverage=smoothstep(.05,.75+r*r*t,d);
-    ao=min(ao,mix(coverage,1.,smoothstep(5.,21.,t)));
+    // Distance samples within a voxel can include the reflector itself.
+    float confidence=smoothstep(.5,2.8,t)*(1.-smoothstep(5.,21.,t));
+    ao=min(ao,mix(1.,coverage,confidence));
     t+=max(.65,d*.85);
     if(t>21.||ao<.005)break;
   }
@@ -238,13 +262,13 @@ float bakedDisk(vec2 coord){
 float diskVisibility(vec2 coord){
   float v=bakedDisk(coord);
 #ifdef RW_HYBRID
-  if(hasPatch&&hasBounce)v=clamp(v+(correction(0.).a*255.-128.)/127.,0.,1.);
+  if(hasPatch&&hasBounce)v=clamp(v+correction(0.).a,0.,1.);
 #endif
   return v;
 }
 vec3 solar(vec3 N,vec3 V,float NoV,float r,float f0){
   float nl=dot(N,sunL);
-  if(nl<=0.)return vec3(0.);
+  if(!any(greaterThan(sunEnergy,vec3(0.)))||nl<=0.)return vec3(0.);
   float visible=diskVisibility(lm);
   if(visible==0.)return vec3(0.);
   vec3 H=normalize(V+sunL);
@@ -256,6 +280,7 @@ vec3 solar(vec3 N,vec3 V,float NoV,float r,float f0){
   return sunEnergy*(D*G*schlick(f0,dot(V,H))*nl*visible);
 }
 #define VOLUME_TRACE
+const float blockedField=.14;
 // VISOR
 vec2 integratedGGX(float r,float nv){
     // Analytic split-sum approximation for GGX (Lazarov).
@@ -263,6 +288,35 @@ vec2 integratedGGX(float r,float nv){
     float a004=min(fit.x*fit.x,exp2(-9.28*nv))*fit.x+fit.y;
     vec2 ab=vec2(-1.04,1.04)*a004+fit.zw;
     return ab;
+}
+// Account for the energy returned by repeated microfacet scattering.
+// The single-scatter white furnace response is A+B.
+vec3 conductorEnergy(vec3 f,vec2 ab){
+    vec3 single=clamp(f*ab.x+ab.y,0.,1.);
+    vec3 average=f+(1.-f)/21.;
+    float lost=clamp(1.-ab.x-ab.y,0.,.95);
+    return min(vec3(1.),single/(1.-average*lost));
+}
+// A diffuse bake already carries the source material response. Only
+// the additional grazing loss is applied here. High F0 can also represent
+// mixed conductors, where the unbaked diffuse fraction must be preserved.
+float diffuseWeight(float F,float f0){
+    return (1.-F)/max(1.-F,1.-min(.08,f0));
+}
+vec3 incidentLight(vec3 ray,vec3 n,float band,float r,vec3 irradiance){
+    if(noField)return vec3(0.);
+#ifdef PLANE_Z
+    if(reflectionPass==2&&planeMix(n,r)>=1.)return planarRadiance(vec3(0.),n,r);
+#endif
+    float visibility=openCone(ray,n,r);
+    // A blocked lobe still receives light from the blocker. Use the
+    // broad field for this low-frequency component, with one probe lookup.
+    float spread=(1.-visibility)*(1.-r);
+    float lobe=mix(r,1.,spread);
+    float wide=band+floor((levels-1.-band)*spread+.5);
+    vec3 bounced=fieldSample(ray,wide,lobe);
+    vec3 env=mix(irradiance*.36+bounced*blockedField,bounced,visibility);
+    return planarRadiance(env,n,r);
 }
 // SURFACE_DETAIL
 // MATERIAL_FUNCTIONS
@@ -334,9 +388,13 @@ void main(){
     s.x=sqrt(sqrt(a*a+specVariance*(1.-smoothstep(.42,.6,s.x))));
     band=roughBand(s.x);
   }
-  if(s.w>0. && scan<=0){pixel=vec4(displayColor(base*emissionTint[k]*s.w),1.);return;}
+  if(s.w>0. && scan<=0){pixel=vec4(displayColor(captureMode==2?vec3(0.):base*emissionTint[k]*s.w),1.);return;}
   vec3 irradiance=((scan>=1&&scan<=3)||scan==8)?vec3(0.):illumination(lm);
-  if(scan<=0||scan>=4&&scan!=8)irradiance=relight(irradiance,n,scan==4?1:scan==5?2:0);
+  if(scan<=0||scan>=4&&scan!=8){
+    vec3 rest=irradiance;
+    irradiance=relight(rest,n,scan==4?1:scan==5?2:0);
+    if(captureMode==2)irradiance-=rest;
+  }
   if(editCount>0 && (scan<=0||scan==4||scan==6))irradiance=max(vec3(0.),irradiance+changes(n));
 // MATERIAL_PASS
   if(inspect(base,n,s.x,irradiance))return;
@@ -347,21 +405,8 @@ void main(){
     vec2 ab=integratedGGX(r,nv);
     float F=clamp(s.y*ab.x+ab.y,0.,1.);
     vec3 ray=reflect(-v,n);
-    vec3 env=vec3(0.);
-    if(!noField){
-      // Occluded rays see local bounce from nearby surfaces instead of black.
-      {
-#ifdef ADAPTIVE
-        float openRay=openCone(ray,n,r);
-        env=irradiance*.2;
-        if(openRay>0.)env=mix(env,fieldSample(ray,band,r),openRay);
-#else
-        env=mix(irradiance*.2,fieldSample(ray,band,r),openCone(ray,n,r));
-#endif
-      }
-    }
-    if(!noField)env=planarRadiance(env,n,r);
-    rgb=rgb*(1.-F)+F*env+solar(n,v,nv,r,s.y);
+    vec3 env=F>0.?incidentLight(ray,n,band,r,irradiance):vec3(0.);
+    rgb=rgb*diffuseWeight(F,s.y)+F*env+solar(n,v,nv,r,s.y);
   }
   pixel=vec4(displayColor(rgb),1.);
 }

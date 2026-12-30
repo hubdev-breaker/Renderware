@@ -84,7 +84,7 @@ function transportSolver(config){
     const prev=field(base,lo,hi),next=field(grid,lo,hi);
     const patch=new Uint8Array(2*next.length);
     for(let i=0;i<next.length;i++){patch[2*i]=prev[i];patch[2*i+1]=next[i]}
-    return {grid,patch,lo,size:hi.map((v,i)=>v-lo[i])}
+    return {grid,patch,lo,low,high,size:hi.map((v,i)=>v-lo[i])}
   }
   // Receiver charts use the same UVs as the full-resolution Cycles bake.
   // The worker retains one static visibility graph across emitter edits.
@@ -128,7 +128,20 @@ function transportSolver(config){
     }
     return -1
   }
-  function graph(grid,edits){
+  // Precompute the deterministic cosine quadrature once per worker.
+  const kernel=Array.from({length:samples},(_,t)=>{
+    const f=(t+.5)/samples,s=Math.sqrt(f),angle=2.39996322973*t;
+    return {U:s*Math.cos(angle),V:s*Math.sin(angle),N:Math.sqrt(1-f)}
+  });
+  function graph(grid,edits,region){
+    const ref=edits.length?original:null,remap=ref?new Int32Array(ref.patches.length).fill(-1):null;
+    const lo=region?.low?.slice()||dim.slice(),hi=region?.high?.slice()||[0,0,0];
+    // Include changed receivers even when two meshes share occupied voxels.
+    function include(data,i){
+      for(let k=0;k<3;k++){
+        lo[k]=Math.min(lo[k],data[i+k]);hi[k]=Math.max(hi[k],data[i+k])
+      }
+    }
     const pos=edits.length?rest.slice():rest,changes=new Map(edits);
     const head=new Int32Array(W*H*D).fill(-1),ids=new Int32Array(total).fill(-1),patches=[];
     // Aggregate samples by cell, surface orientation and drawable.
@@ -136,13 +149,14 @@ function transportSolver(config){
       const id=owner[i];if(id<0)continue;
       const q=changes.get(id),j=i*6;
       if(q){
-        if(q.hidden)continue;
+        include(rest,j);if(q.hidden)continue;
         const m=q.matrix,n=q.normal||m;
         const x=rest[j]*cell+origin[0]-q.pivot[0],y=rest[j+1]*cell+origin[1]-q.pivot[1],z=rest[j+2]*cell+origin[2]-q.pivot[2];
         for(let k=0;k<3;k++){
           pos[j+k]=(q.p[k]-origin[k]+m[k]*x+m[k+3]*y+m[k+6]*z)/cell;
           pos[j+k+3]=n[k]*rest[j+3]+n[k+3]*rest[j+4]+n[k+6]*rest[j+5]
         }
+        include(pos,j);
         const scale=1/Math.hypot(pos[j+3],pos[j+4],pos[j+5]);
         for(let k=3;k<6;k++)pos[j+k]*=scale
       }
@@ -158,22 +172,43 @@ function transportSolver(config){
       }
       if(p<0){
         p=patches.length;
-        patches.push({id,a,b,c,next:head[key],x:0,y:0,z:0,u:0,v:0,w:0,count:0});head[key]=p
+        const source=ref&&!q?ref.ids[i]:-1;
+        if(source>=0)remap[source]=p;
+        patches.push({id,a,b,c,source,next:head[key],x:0,y:0,z:0,u:0,v:0,w:0,count:0});head[key]=p
       }
       ids[i]=p;
       const h=patches[p];h.count++;h.x+=x;h.y+=y;h.z+=z;h.u+=a;h.v+=b;h.w+=c
     }
+    // All hits are assigned at cell resolution. Enclose the changed cells,
+    // including their full footprint, in a conservative sphere.
+    const center=lo.map((v,j)=>(v+hi[j])*.5);
+    const radius=Math.hypot(...hi.map((v,j)=>(v-lo[j])*.5+stride));
+    const [cx,cy,cz]=center,r2=radius*radius;
     const L=patches.length,links=new Int32Array(L*samples).fill(-1);
     for(let i=0;i<L;i++){
       const h=patches[i],len=Math.hypot(h.u,h.v,h.w);
       const a=h.u/=len,b=h.v/=len,c=h.w/=len;
       h.x/=h.count;h.y/=h.count;h.z/=h.count;
+    }
+    // Normalise every candidate before scoring hits, including later entries.
+    for(let i=0;i<L;i++){
+      const h=patches[i],a=h.u,b=h.v,c=h.w;
+      const x=h.x+1.55*a,y=h.y+1.55*b,z=h.z+1.55*c;
+      const X0=cx-x,Y0=cy-y,Z0=cz-z;
+      const clearance=X0*X0+Y0*Y0+Z0*Z0-r2;
       const m=Math.hypot(a,b),tx=m>.0001?-b/m:1,ty=m>.0001?a/m:0;
       for(let t=0;t<samples;t++){
-        const f=(t+.5)/samples,s=Math.sqrt(f),angle=2.39996322973*t;
-        const U=s*Math.cos(angle),V=s*Math.sin(angle),N=Math.sqrt(1-f);
+        const {U,V,N}=kernel[t];
         const dx=tx*U-ty*c*V+a*N,dy=ty*U+tx*c*V+b*N,dz=(a*ty-b*tx)*V+c*N;
-        const hit=trace(grid,h.x+1.55*a,h.y+1.55*b,h.z+1.55*c,dx,dy,dz,Math.max(X,Y,Z)*1.75);
+        if(h.source>=0&&clearance>0){
+          const distance=X0*dx+Y0*dy+Z0*dz;
+          if(distance<=0||distance*distance<clearance){
+            const hit=ref.links[h.source*samples+t];
+            if(hit>=0)links[i*samples+t]=remap[hit];
+            continue
+          }
+        }
+        const hit=trace(grid,x,y,z,dx,dy,dz,Math.max(X,Y,Z)*1.75);
         if(hit<0)continue;
         let best=.025;
         for(let j=head[hit];j>=0;j=patches[j].next){
@@ -209,7 +244,7 @@ function transportSolver(config){
       if(sum<1e-7){neighbors[i*8]=id;weights[i*8]=sum=1}
       for(let k=0;k<8;k++)weights[i*8+k]/=sum
     }
-    return {ids,patches,links,grid,pos,neighbors,weights}
+    return {ids,patches,links,grid,pos,neighbors,weights,center,radius}
   }
   function interpolate(G,values){
     const {neighbors,weights}=G,out=new Float32Array(3*total);
@@ -227,7 +262,12 @@ function transportSolver(config){
   }
   // Integrate each rectangular light with stratified samples in emitter space.
   // Equal colour/power changes use the same visibility paths on both sides.
-  function direct(G,rows,N=rows.length>4?2:4){
+  function direct(G,rows,N=rows.length>4?2:4,cacheStatic=false){
+    // A segment to the emitter centre, widened by its circumradius, encloses
+    // the full sample fan. Reuse the old integral only for disjoint fans.
+    const reuse=cacheStatic&&G!==original;
+    const [cx,cy,cz]=G.center;
+    if(cacheStatic&&!reuse)G.forms=new Map();
     const {grid,patches}=G,out=new Float32Array(3*patches.length);
     for(const {q,sign} of rows){
       const u=q.u,v=q.v,n=q.normal;
@@ -240,20 +280,36 @@ function transportSolver(config){
         points.push([px+u[0]*h+v[0]*l,py+u[1]*h+v[1]*l,pz+u[2]*h+v[2]*l])
       }
       const factor=flux/(N*N*cell*cell);
+      const bound=G.radius+Math.hypot(...u,...v)/cell;
+      const forms=cacheStatic?(reuse?original.forms.get(q):new Float64Array(patches.length)):null;
+      if(cacheStatic&&!reuse)G.forms.set(q,forms);
       for(let i=0;i<patches.length;i++){
         const p=patches[i],x=p.x,y=p.y,z=p.z,a=p.u,b=p.v,c=p.w;
         const facing=(x-px)*n[0]+(y-py)*n[1]+(z-pz)*n[2];
         if(facing<=0)continue;
+        const ox=x+.95*a,oy=y+.95*b,oz=z+.95*c;
+        if(reuse&&p.source>=0){
+          const xx=cx-ox,yy=cy-oy,zz=cz-oz,rx=px-ox,ry=py-oy,rz=pz-oz;
+          const d=Math.max(0,Math.min(1,(xx*rx+yy*ry+zz*rz)/Math.max(1e-9,rx*rx+ry*ry+rz*rz)));
+          if((xx-d*rx)**2+(yy-d*ry)**2+(zz-d*rz)**2>bound*bound){
+            const energy=forms[p.source];
+            for(let k=0;k<3;k++)out[3*i+k]+=energy*q.radiance[k];
+            continue
+          }
+        }
         let form=0;
         for(let j=0;j<points.length;j++){
           const t=points[j],dx=t[0]-x,dy=t[1]-y,dz=t[2]-z;
           const receiver=dx*a+dy*b+dz*c;
           if(receiver<=0)continue;
-          const d2=dx*dx+dy*dy+dz*dz,d=Math.sqrt(d2);
-          if(trace(grid,x+1.45*a,y+1.45*b,z+1.45*c,dx/d,dy/d,dz/d,d-1.5)>=0)continue;
+          const d2=dx*dx+dy*dy+dz*dz;
+          // Bias only the ray origin. Keep the endpoint on the emitter.
+          const hx=t[0]-ox,hy=t[1]-oy,hz=t[2]-oz,d=Math.sqrt(hx*hx+hy*hy+hz*hz);
+          if(d>.05&&trace(grid,ox,oy,oz,hx/d,hy/d,hz/d,d-.05)>=0)continue;
           form+=receiver*facing/(d2*(d2+Math.abs(factor)*.35))
         }
         const energy=Math.min(Math.abs(factor)*form,q.gain??1)*sign;
+        if(cacheStatic&&!reuse)forms[i]=energy;
         for(let k=0;k<3;k++)out[3*i+k]+=energy*q.radiance[k]
       }
     }
@@ -285,7 +341,7 @@ function transportSolver(config){
     const key=JSON.stringify(edits);
     if(key!==previous){
       region=move(edits);
-      geometry=edits.length?graph(region.grid,edits):original;previous=key
+      geometry=edits.length?graph(region.grid,edits,region):original;previous=key
     }
     const {grid,patch,lo,size}=region,{ids,pos}=geometry;
     const result={patch:patch?.slice(),lo,size};
@@ -296,9 +352,9 @@ function transportSolver(config){
     let current,baseLights;
     if(edits.length){
       baseLights=area.map(q=>({q,sign:1}));
-      if(!staticDirect)staticDirect=direct(original,baseLights);
+      if(!staticDirect)staticDirect=direct(original,baseLights,undefined,true);
       if(!staticGI)staticGI=gather(original,baked);
-      current=geometry.originalLight??=direct(geometry,baseLights)
+      current=geometry.originalLight??=direct(geometry,baseLights,undefined,true)
     }
     // Linear in emitted radiance. Coalesce power and colour edits, cache
     // responses at unchanged poses, and use exactly the same quadrature when
@@ -369,8 +425,9 @@ function transportSolver(config){
         const x=step[3*i+k];I[3*i+k]+=x;work[3*i+k]=x
       }
     }
-    const pixels=new Uint8Array(4*4*page).fill(128);
-    function encode(x){return Math.max(0,Math.min(255,128+Math.round(32*Math.sign(x)*Math.sqrt(Math.abs(x)))))}
+    // Linear RGB differences stay signed across zero. The worker transfers
+    // ownership of this buffer once. WebGL stores it in filterable RGBA16F.
+    const pixels=new Float32Array(4*4*page);
     function write(start,width,layer){
       const end=start+width*width;
       for(let i=start;i<end;i++){
@@ -390,14 +447,14 @@ function transportSolver(config){
         }
         if(!count)continue;
         for(let k=0;k<3;k++){
-          pixels[j+k]=encode(sums[k]/count);pixels[j+4*page+k]=encode(sums[3+k]/count)
+          pixels[j+k]=sums[k]/count;pixels[j+4*page+k]=sums[3+k]/count
         }
-        pixels[j+3]=128+Math.round(127*sums[6]/count);
-        pixels[j+4*page+3]=128+Math.round(127*sums[7]/count)
+        pixels[j+3]=sums[6]/count;
+        pixels[j+4*page+3]=sums[7]/count
       }
     }
     write(0,side,0);if(surfaces.aux)write(page,side/2,2);
-    return {...result,rgb:pixels,shape:[side,side,4]}
+    return {...result,linear:true,rgb:pixels,shape:[side,side,4]}
   }
   return ({edits,lights})=>solve(edits,lights)
 }
@@ -415,12 +472,12 @@ function startTransport(){
 function createTransport(gl,config,notify){
   let worker,latest=0,busy=false,queued=null,patch=null,bounce=null,failed=false;
   const tex=gl.TEXTURE_3D;
-  function replace(old,unit,size,data,format,channels){
+  function replace(old,unit,size,data,format,channels,type=gl.UNSIGNED_BYTE){
     if(!data){if(old)gl.deleteTexture(old.handle);return null}
     gl.activeTexture(gl.TEXTURE0+unit);
     const handle=old?.handle||gl.createTexture();
     gl.bindTexture(tex,handle);
-    gl.texImage3D(tex,0,format,...size,0,channels,gl.UNSIGNED_BYTE,data);
+    gl.texImage3D(tex,0,format,...size,0,channels,type,data);
     gl.texParameteri(tex,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
     for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])gl.texParameteri(tex,k,gl.CLAMP_TO_EDGE);
     if(gl.getError()!==gl.NO_ERROR)throw Error('Memória insuficiente para a prévia');
@@ -452,7 +509,7 @@ function createTransport(gl,config,notify){
           try{
             patch=replace(patch,12,r.size,r.patch,gl.RG8,gl.RG);
             if(patch)patch.lo=r.lo;
-            bounce=replace(bounce,13,r.shape,r.rgb,gl.RGBA8,gl.RGBA)
+            bounce=replace(bounce,13,r.shape,r.rgb,gl.RGBA16F,gl.RGBA,gl.FLOAT)
           }catch{return fail()}
           notify()
         };

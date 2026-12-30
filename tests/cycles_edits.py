@@ -11,19 +11,10 @@ p=Path(B.data.filepath)
 spec=json.loads(p.with_name('scene.json').read_text())
 key='Casa' if spec['title']=='Casa' else 'Aurea'
 case=json.loads(Path(__file__).with_name('edits.json').read_text())[key]
-pose=spec['views'][case['view']]['pose']
-x,y,z,a,b=pose[:5]
-f,cx,cy=pose[5:] or [916.48,768,512]
 camera=B.data.cameras.new('Matched view')
 eye=B.data.objects.new('Matched view',camera)
 s.collection.objects.link(eye)
 s.camera=eye
-ca,sa,cb,sb=math.cos(a),math.sin(a),math.cos(b),math.sin(b)
-eye.matrix_world=Matrix(((ca,-sa*sb,-sa*cb,x),(-sa,-ca*sb,-ca*cb,y),(0,cb,-sb,z),(0,0,0,1)))
-camera.sensor_fit='HORIZONTAL'
-camera.lens=f*camera.sensor_width/1536
-camera.shift_x=(768-cx)/1536
-camera.shift_y=(cy-512)/1536
 camera.clip_start=.03
 camera.clip_end=30
 camera.dof.use_dof=False
@@ -50,12 +41,28 @@ energy=light.data.energy
 rgb=light.data.color[:]
 lp,op=light.location.copy(),obj.location.copy()
 print('REF',key,case,energy,rgb,s.cycles.samples,s.cycles.max_bounces,flush=True)
-for test in args[1:] or ['base','off','color','light','move','remove']:
-    light.data.energy=0 if test=='off' else energy
-    light.data.color=[c*t for c,t in zip(rgb,case['tint'])] if test=='color' else rgb
-    light.location=lp+Vector(case['lightStep']) if test=='light' else lp
-    obj.location=op+Vector(case['objectStep']) if test=='move' else op
-    obj.hide_render=test=='remove'
-    B.context.view_layer.update()
-    r.filepath=str(out/f'{key}-{test}.png')
-    B.ops.render.render(write_still=True)
+sweep=os.getenv('ALL_VIEWS')
+for i in (range(len(spec['views'])) if sweep else [case['view']]):
+    pose=spec['views'][i]['pose']
+    x,y,z,a,b=pose[:5]
+    f,cx,cy=pose[5:] or [916.48,768,512]
+    ca,sa,cb,sb=math.cos(a),math.sin(a),math.cos(b),math.sin(b)
+    eye.matrix_world=Matrix(((ca,-sa*sb,-sa*cb,x),(-sa,-ca*sb,-ca*cb,y),(0,cb,-sb,z),(0,0,0,1)))
+    camera.sensor_fit='HORIZONTAL'
+    camera.lens=f*camera.sensor_width/1536
+    camera.shift_x=(768-cx)/1536
+    camera.shift_y=(cy-512)/1536
+    if sweep:
+        s.cycles.seed=320
+        r.filepath=str(out/f'{key}-{i}.png')
+        B.ops.render.render(write_still=True)
+        continue
+    for test in args[1:] or ['base','off','color','light','move','remove']:
+        light.data.energy=0 if test=='off' else energy
+        light.data.color=[c*t for c,t in zip(rgb,case['tint'])] if test=='color' else rgb
+        light.location=lp+Vector(case['lightStep']) if test=='light' else lp
+        obj.location=op+Vector(case['objectStep']) if test=='move' else op
+        obj.hide_render=test=='remove'
+        B.context.view_layer.update()
+        r.filepath=str(out/f'{key}-{test}.png')
+        B.ops.render.render(write_still=True)
