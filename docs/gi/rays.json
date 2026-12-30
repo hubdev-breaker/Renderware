@@ -1,0 +1,51 @@
+{
+  "method": "1 in 13 front-facing receiver/emitter pairs, binary visibility, 1 mm endpoint offsets, opaque casting triangles",
+  "Casa": {
+    "triangles": 345708,
+    "original": {
+      "rays": 10095,
+      "errors319": 1194,
+      "errors320": 927,
+      "leaked320": 820,
+      "blocked320": 107
+    },
+    "movedLight": {
+      "rays": 10301,
+      "errors319": 1264,
+      "errors320": 1003,
+      "leaked320": 878,
+      "blocked320": 125
+    },
+    "otherLights": {
+      "rays": 121470,
+      "errors319": 11053,
+      "errors320": 8784,
+      "leaked320": 6275,
+      "blocked320": 2509
+    }
+  },
+  "Aurea": {
+    "triangles": 534944,
+    "original": {
+      "rays": 10355,
+      "errors319": 1695,
+      "errors320": 1177,
+      "leaked320": 643,
+      "blocked320": 534
+    },
+    "movedLight": {
+      "rays": 9648,
+      "errors319": 1766,
+      "errors320": 1189,
+      "leaked320": 694,
+      "blocked320": 495
+    },
+    "otherLights": {
+      "rays": 91273,
+      "errors319": 12410,
+      "errors320": 9598,
+      "leaked320": 5198,
+      "blocked320": 4400
+    }
+  }
+}

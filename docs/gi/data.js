@@ -6,7 +6,7 @@ const dataset={
       "base": {
         "caption": "Cena original sem edições.",
         "pre": {
-          "image": 7.08863,
+          "image": 7.07596,
           "delta": 0.0
         },
         "legacy": {
@@ -14,7 +14,7 @@ const dataset={
           "delta": 0.0
         },
         "new": {
-          "image": 7.08863,
+          "image": 7.07596,
           "delta": 0.0
         }
       },
@@ -53,16 +53,16 @@ const dataset={
           }
         },
         "pre": {
-          "image": 8.16458,
-          "delta": 6.91723
+          "image": 8.48362,
+          "delta": 6.92715
         },
         "legacy": {
-          "image": 8.10941,
-          "delta": 6.53592
-        },
-        "new": {
           "image": 8.30041,
           "delta": 5.41065
+        },
+        "new": {
+          "image": 8.49387,
+          "delta": 4.36345
         }
       },
       "color": {
@@ -100,16 +100,16 @@ const dataset={
           }
         },
         "pre": {
-          "image": 7.1605,
-          "delta": 4.2953
+          "image": 7.18853,
+          "delta": 4.42933
         },
         "legacy": {
-          "image": 7.24694,
-          "delta": 4.16171
-        },
-        "new": {
           "image": 7.69008,
           "delta": 3.61982
+        },
+        "new": {
+          "image": 7.57001,
+          "delta": 2.09712
         }
       },
       "light": {
@@ -147,16 +147,16 @@ const dataset={
           }
         },
         "pre": {
-          "image": 8.18095,
-          "delta": 4.7295
+          "image": 7.99652,
+          "delta": 4.94906
         },
         "legacy": {
-          "image": 8.23518,
-          "delta": 4.77037
-        },
-        "new": {
           "image": 7.63502,
           "delta": 3.28354
+        },
+        "new": {
+          "image": 7.31313,
+          "delta": 1.57236
         }
       },
       "move": {
@@ -188,16 +188,16 @@ const dataset={
           }
         },
         "pre": {
-          "image": 12.50376,
-          "delta": 8.83433
+          "image": 12.17845,
+          "delta": 9.13121
         },
         "legacy": {
-          "image": 12.00109,
-          "delta": 8.36159
-        },
-        "new": {
           "image": 9.48706,
           "delta": 6.14233
+        },
+        "new": {
+          "image": 9.33171,
+          "delta": 5.40638
         }
       },
       "remove": {
@@ -230,16 +230,16 @@ const dataset={
           }
         },
         "pre": {
-          "image": 14.48516,
-          "delta": 10.22996
+          "image": 13.90975,
+          "delta": 10.65082
         },
         "legacy": {
-          "image": 13.78133,
-          "delta": 9.53019
-        },
-        "new": {
           "image": 8.27243,
           "delta": 4.87557
+        },
+        "new": {
+          "image": 7.78868,
+          "delta": 4.02938
         }
       }
     }
@@ -251,7 +251,7 @@ const dataset={
       "base": {
         "caption": "Cena original sem edições.",
         "pre": {
-          "image": 11.66248,
+          "image": 9.75753,
           "delta": 0.0
         },
         "legacy": {
@@ -259,7 +259,7 @@ const dataset={
           "delta": 0.0
         },
         "new": {
-          "image": 11.66248,
+          "image": 9.75753,
           "delta": 0.0
         }
       },
@@ -298,16 +298,16 @@ const dataset={
           }
         },
         "pre": {
-          "image": 10.81206,
-          "delta": 8.70997
+          "image": 10.47185,
+          "delta": 8.70926
         },
         "legacy": {
-          "image": 10.79183,
-          "delta": 8.57853
-        },
-        "new": {
           "image": 11.86438,
           "delta": 6.51264
+        },
+        "new": {
+          "image": 9.92881,
+          "delta": 5.52828
         }
       },
       "color": {
@@ -345,16 +345,16 @@ const dataset={
           }
         },
         "pre": {
-          "image": 11.4005,
-          "delta": 5.86076
+          "image": 10.15853,
+          "delta": 6.18832
         },
         "legacy": {
-          "image": 11.41044,
-          "delta": 5.80659
-        },
-        "new": {
           "image": 11.76867,
           "delta": 3.95274
+        },
+        "new": {
+          "image": 9.52004,
+          "delta": 2.64304
         }
       },
       "light": {
@@ -392,16 +392,16 @@ const dataset={
           }
         },
         "pre": {
-          "image": 14.42527,
-          "delta": 6.99743
+          "image": 11.9982,
+          "delta": 7.61056
         },
         "legacy": {
-          "image": 14.27365,
-          "delta": 6.86512
-        },
-        "new": {
           "image": 13.05385,
           "delta": 5.04858
+        },
+        "new": {
+          "image": 10.11408,
+          "delta": 3.87253
         }
       },
       "move": {
@@ -433,16 +433,16 @@ const dataset={
           }
         },
         "pre": {
-          "image": 13.04363,
-          "delta": 5.5753
+          "image": 11.12043,
+          "delta": 6.01696
         },
         "legacy": {
-          "image": 13.03002,
-          "delta": 5.55014
-        },
-        "new": {
           "image": 12.62775,
           "delta": 4.64525
+        },
+        "new": {
+          "image": 9.94275,
+          "delta": 2.93934
         }
       },
       "remove": {
@@ -475,16 +475,16 @@ const dataset={
           }
         },
         "pre": {
-          "image": 14.97524,
-          "delta": 7.30769
+          "image": 12.53831,
+          "delta": 7.94838
         },
         "legacy": {
-          "image": 14.86112,
-          "delta": 7.21475
-        },
-        "new": {
           "image": 13.23314,
           "delta": 5.33564
+        },
+        "new": {
+          "image": 10.16918,
+          "delta": 3.81043
         }
       }
     }

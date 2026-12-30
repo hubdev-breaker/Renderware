@@ -2,7 +2,7 @@
 <html lang="pt">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Renderware 3.19 · Estudo de iluminação</title>
+<title>Renderware 3.20 · Estudo de iluminação</title>
 <style>
 *{box-sizing:border-box}html{background:#111513;color:#eff1ea;color-scheme:dark;font:15px/1.5 system-ui,-apple-system,sans-serif}
 body{margin:0;background:radial-gradient(ellipse at 20% -10%,#29312a55,transparent 60%)}main{max-width:1250px;padding:22px clamp(14px,4vw,62px) 44px;margin:auto}
@@ -32,12 +32,12 @@ table{width:100%;border-collapse:collapse;margin-bottom:12px;font-variant-numeri
 td:first-child,th:first-child{text-align:left}tr:last-child td{color:#a2f4c7}
 .primary{display:block;text-align:center;margin-top:18px;font-weight:550}.primary:hover{background:#c8ffdd}
 summary{cursor:pointer;color:#d1d9d0}details{margin:24px 0 0;padding:18px 0 0;border-top:1px solid #343c36}
-details p{max-width:900px}#hint{font-size:13px;margin-bottom:0}
+details p{max-width:900px}details a{color:#a2f4c7;text-decoration:underline;text-underline-offset:3px}details table{max-width:680px}#hint{font-size:13px;margin-bottom:0}
 @media(max-width:800px){section{grid-template-columns:1fr}.title{margin:19px 0 14px}aside{padding:16px}.legend{top:7px;left:7px;right:7px}.meta{gap:7px}.cases button{padding:9px 11px}}
 @media(max-width:440px){.title{align-items:center}.tabs button{padding:7px 12px}label{font-size:12px}select{font-size:13px}.meta>span{display:none}main{padding-top:14px}header{padding-bottom:14px}h1{font-size:29px}}
 </style>
 <main>
-<header><div class="brand"><svg width="26" height="29" viewBox="0 0 32 34" fill="none" stroke="#a2f4c7" stroke-width="1.7"><path d="M16 1 30 9v16l-14 8L2 25V9Z M2 9l14 8 14-8M16 17v16M9 29V13L23 5"/></svg>Renderware <span class="tag">3.19</span></div><a href="../../index.html">← Cenas</a></header>
+<header><div class="brand"><svg width="26" height="29" viewBox="0 0 32 34" fill="none" stroke="#a2f4c7" stroke-width="1.7"><path d="M16 1 30 9v16l-14 8L2 25V9Z M2 9l14 8 14-8M16 17v16M9 29V13L23 5"/></svg>Renderware <span class="tag">3.20</span></div><a href="../../index.html">← Cenas</a></header>
 <div class="row title"><h1>Iluminação</h1><div class="tabs"><button id="Casa">Casa</button><button id="Aurea">Áurea</button></div></div>
 <div class="cases" id="cases" role="group" aria-label="Alteração"></div>
 <section>
@@ -54,20 +54,34 @@ details p{max-width:900px}#hint{font-size:13px;margin-bottom:0}
 <table><thead><tr><th>Modo</th><th>Imagem</th><th>Variação</th></tr></thead><tbody id="scores"></tbody></table>
 <p id="hint">Erro médio RGB em 255 face ao Cycles. Quanto menor, melhor.</p>
 <a id="play" class="primary">Testar na cena ↗</a>
-<p style="margin-bottom:0;font-size:13px">Abre o Visor para trocar de modo. No teclado, usa B. Aguarda a atualização das sondas antes de comparar.</p>
+<p style="margin-bottom:0;font-size:13px">Troca de modo diretamente na cena ou com B. Espera que termine a atualização das sondas. O histórico e o Cycles estão disponíveis em imagem.</p>
 </aside>
 </section>
 <details><summary>Como interpretar os resultados</summary>
 <p><b>Imagem</b> mede a diferença absoluta média em todos os píxeis. <b>Variação</b> mede o erro na resposta à edição. Em cada motor, subtraímos a imagem original à imagem editada e comparamos as diferenças. As duas métricas usam os canais RGB apresentados no ecrã. O ruído do Cycles também entra no erro.</p>
 <p>As imagens usam a mesma câmara e 384 × 256 píxeis. O Cycles usa 256 amostras por píxel e a transformação de cor do ficheiro Blender. As capturas do Renderware foram calculadas com os shaders WebGL 2 em Mesa GLES, perfil Medium, com as sondas próximas atualizadas. As imagens podem ser ampliadas pelo navegador.</p>
-<p>A pré-híbrida mantém a iluminação indireta gravada e estima a alteração direta. A 3.18 acrescenta uma correção de oclusão e um ressalto. A 3.19 estima três ressaltos, atualiza a visibilidade e usa a refletância difusa das superfícies. As aproximações podem perder sombras finas e detalhes especulares. No controlo 3.18, o objeto removido foi excluído da renderização e deslocado para fora do volume.</p>
+<p>A pré-híbrida preserva a iluminação indireta original. A híbrida estima três ressaltos difusos e atualiza a visibilidade. Na 3.20, as sondas fixas aplicam diferenças de radiância ao reflexo pré-calculado. Persistem limitações em sombras finas, reflexos e materiais muito brilhantes. Cada versão é comparada com a sua própria imagem inicial.</p>
+</details>
+<details><summary>Resultados das duas cenas · 3.20</summary>
+<p>Na resposta às dez edições, a híbrida 3.20 ficou mais próxima do Cycles em todos os casos. Na imagem final ganhou à 3.19 em nove. A exceção foi desligar a luz da Casa.</p>
+<table>
+<thead><tr><th>Média das edições</th><th>Imagem</th><th>Variação</th></tr></thead>
+<tbody>
+<tr><td>Pré-híbrida 3.20</td><td>10,60</td><td>7,26</td></tr>
+<tr><td>Híbrida 3.19</td><td>10,39</td><td>4,88</td></tr>
+<tr><td>Híbrida 3.20</td><td>9,02</td><td>3,63</td></tr>
+</tbody>
+</table>
+<p>Usámos ainda <a href="static.json">26 vistas sem edições</a> e referências Cycles com 96 amostras por píxel. Sem MSAA, o erro médio RGB passou de 10,26 na 3.17 e na 3.19 para 9,65 na 3.20. A melhoria apareceu em 22 das 26 vistas.</p>
+<p>Num teste separado, comparámos <a href="rays.json">253 142 raios de sombra</a> com interseções contra os triângulos originais no Blender. A grelha de oclusão discordou em 8,96% dos raios na 3.20 e em 11,61% na 3.19. A precisão depende da espessura dos objetos e da distância à luz.</p>
+<p>As <a href="benchmark.json">medições de desempenho</a> separam o cálculo após uma edição do tempo por fotograma. Foram feitas em Node e Mesa por software. O desempenho num telemóvel depende do navegador e da GPU.</p>
 </details>
 </main>
 <script src="data.js"></script>
 <script>
 const el=id=>document.getElementById(id);
 const tests={base:'Original',off:'Desligar luz',color:'Alterar cor',light:'Mover luz',move:'Mover objeto',remove:'Remover objeto'};
-const modes={new:'Híbrida 3.19',ref:'Cycles',pre:'Pré-híbrida',legacy:'Híbrida 3.18'};
+const modes={new:'Híbrida 3.20',ref:'Cycles',pre:'Pré-híbrida',legacy:'Híbrida 3.19'};
 let [scene,job]=location.hash.slice(1).split('-');
 if(!Object.hasOwn(dataset,scene))scene='Casa';
 if(!Object.hasOwn(tests,job))job='remove';
@@ -89,12 +103,14 @@ function render(){
  el('case-'+job).scrollIntoView({block:'nearest',inline:'nearest'});
  for(const [id,name,select] of [['left','labelA','a'],['right','labelB','b']]){
    const mode=el(select).value;
-   el(id).src=scene+'-'+job+'-'+(job==='base'&&mode!=='ref'?'new':mode)+'.png';
+   el(id).src=scene+'-'+job+'-'+(job==='base'&&mode==='pre'?'new':mode)+'.png';
    el(id).alt=el(name).textContent=modes[mode]
  }
  el('scene').textContent=(scene==='Casa'?'CASA':'ÁUREA')+'   /   '+d.camera.toUpperCase();
  el('name').textContent=tests[job];el('action').textContent=v.caption;
- el('play').href='../../dist/'+scene+'.html?view='+d.view+(v.change?'&edit='+encodeURIComponent(JSON.stringify(v.change)):'')+'#menu';
+ const hybrid=el('a').value!=='pre';
+ el('play').textContent='Testar '+(hybrid?'híbrida':'pré-híbrida')+' 3.20 ↗';
+ el('play').href='../../dist/'+scene+'.html?view='+d.view+(hybrid?'&gi=hybrid':'')+(v.change?'&edit='+encodeURIComponent(JSON.stringify(v.change)):'')+'#menu';
  el('scores').replaceChildren();
  for(const k of ['pre','legacy','new']){
   const row=document.createElement('tr');

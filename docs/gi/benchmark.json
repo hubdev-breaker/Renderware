@@ -1,0 +1,125 @@
+{
+  "unit": "milliseconds",
+  "transport": {
+    "environment": "Node.js, two runs per version in ABBA order, per-scene solver, no transfer or GL",
+    "jobs": [
+      {
+        "version": "3.19",
+        "times": {
+          "Casa-off": 2036,
+          "Casa-color": 202,
+          "Casa-light": 270,
+          "Casa-move": 2428,
+          "Casa-remove": 1179,
+          "Aurea-off": 931,
+          "Aurea-color": 116,
+          "Aurea-light": 378,
+          "Aurea-move": 2496,
+          "Aurea-remove": 1299
+        }
+      },
+      {
+        "version": "3.20",
+        "times": {
+          "Casa-off": 804,
+          "Casa-color": 91,
+          "Casa-light": 309,
+          "Casa-move": 1782,
+          "Casa-remove": 2080,
+          "Aurea-off": 806,
+          "Aurea-color": 73,
+          "Aurea-light": 220,
+          "Aurea-move": 1052,
+          "Aurea-remove": 597
+        }
+      },
+      {
+        "version": "3.20",
+        "times": {
+          "Casa-off": 1871,
+          "Casa-color": 89,
+          "Casa-light": 189,
+          "Casa-move": 1408,
+          "Casa-remove": 696,
+          "Aurea-off": 1592,
+          "Aurea-color": 67,
+          "Aurea-light": 318,
+          "Aurea-move": 1383,
+          "Aurea-remove": 1257
+        }
+      },
+      {
+        "version": "3.19",
+        "times": {
+          "Casa-off": 2120,
+          "Casa-color": 127,
+          "Casa-light": 356,
+          "Casa-move": 2759,
+          "Casa-remove": 1644,
+          "Aurea-off": 1384,
+          "Aurea-color": 159,
+          "Aurea-light": 374,
+          "Aurea-move": 1418,
+          "Aurea-remove": 955
+        }
+      }
+    ]
+  },
+  "frames": {
+    "environment": "Mesa GLES 3 software, 4 threads, Medium 384x256, 6 warmup and 20 measured alternating pairs, no MSAA",
+    "baseline": [
+      "3.19",
+      "3.20"
+    ],
+    "movedLight": [
+      "pre",
+      "hybrid"
+    ],
+    "results": {
+      "Casa baseline vs 319": {
+        "medianMs": [
+          118.349645,
+          129.1217855
+        ],
+        "p95Ms": [
+          219.32720765,
+          205.2444322
+        ],
+        "medianPairedPercent": 5.15
+      },
+      "Aurea baseline vs 319": {
+        "medianMs": [
+          394.531237,
+          412.351112
+        ],
+        "p95Ms": [
+          872.29680115,
+          592.92181475
+        ],
+        "medianPairedPercent": 8.8
+      },
+      "Casa moved light pre vs hybrid": {
+        "medianMs": [
+          276.9929655,
+          230.3251905
+        ],
+        "p95Ms": [
+          391.7213783,
+          471.65845655
+        ],
+        "medianPairedPercent": -14.62
+      },
+      "Aurea moved light pre vs hybrid": {
+        "medianMs": [
+          924.6275335,
+          793.2526405
+        ],
+        "p95Ms": [
+          1385.58723545,
+          1081.21593645
+        ],
+        "medianPairedPercent": -16.52
+      }
+    }
+  }
+}
