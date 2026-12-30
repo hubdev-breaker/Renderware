@@ -20,6 +20,14 @@ const dataset={
         "current": {
           "image": 7.08434,
           "delta": 0.0
+        },
+        "quality": {
+          "image": 7.104658,
+          "delta": 0
+        },
+        "fixed": {
+          "image": 7.104658,
+          "delta": 0
         }
       },
       "off": {
@@ -71,6 +79,14 @@ const dataset={
         "current": {
           "image": 8.36095,
           "delta": 4.76334
+        },
+        "quality": {
+          "image": 8.679406,
+          "delta": 5.159383
+        },
+        "fixed": {
+          "image": 8.338833,
+          "delta": 6.895701
         }
       },
       "color": {
@@ -122,6 +138,14 @@ const dataset={
         "current": {
           "image": 7.39959,
           "delta": 2.24915
+        },
+        "quality": {
+          "image": 7.511776,
+          "delta": 2.476156
+        },
+        "fixed": {
+          "image": 7.140184,
+          "delta": 4.423452
         }
       },
       "light": {
@@ -173,6 +197,14 @@ const dataset={
         "current": {
           "image": 7.27434,
           "delta": 1.69716
+        },
+        "quality": {
+          "image": 7.302483,
+          "delta": 1.757823
+        },
+        "fixed": {
+          "image": 8.053151,
+          "delta": 4.987671
         }
       },
       "move": {
@@ -218,6 +250,14 @@ const dataset={
         "current": {
           "image": 8.78038,
           "delta": 4.79096
+        },
+        "quality": {
+          "image": 8.802829,
+          "delta": 4.782277
+        },
+        "fixed": {
+          "image": 12.24447,
+          "delta": 9.13859
         }
       },
       "remove": {
@@ -264,6 +304,14 @@ const dataset={
         "current": {
           "image": 7.47349,
           "delta": 3.59256
+        },
+        "quality": {
+          "image": 7.531687,
+          "delta": 3.617045
+        },
+        "fixed": {
+          "image": 14.011868,
+          "delta": 10.659319
         }
       }
     }
@@ -289,6 +337,14 @@ const dataset={
         "current": {
           "image": 9.74131,
           "delta": 0.0
+        },
+        "quality": {
+          "image": 9.73701,
+          "delta": 0
+        },
+        "fixed": {
+          "image": 9.73701,
+          "delta": 0
         }
       },
       "off": {
@@ -340,6 +396,14 @@ const dataset={
         "current": {
           "image": 9.87406,
           "delta": 5.31053
+        },
+        "quality": {
+          "image": 9.695767,
+          "delta": 5.305966
+        },
+        "fixed": {
+          "image": 10.4263,
+          "delta": 8.745856
         }
       },
       "color": {
@@ -391,6 +455,14 @@ const dataset={
         "current": {
           "image": 9.4782,
           "delta": 2.44683
+        },
+        "quality": {
+          "image": 9.404883,
+          "delta": 2.516981
+        },
+        "fixed": {
+          "image": 10.153375,
+          "delta": 6.285112
         }
       },
       "light": {
@@ -442,6 +514,14 @@ const dataset={
         "current": {
           "image": 10.09061,
           "delta": 3.86276
+        },
+        "quality": {
+          "image": 9.922482,
+          "delta": 3.837992
+        },
+        "fixed": {
+          "image": 12.131626,
+          "delta": 7.86829
         }
       },
       "move": {
@@ -487,6 +567,14 @@ const dataset={
         "current": {
           "image": 9.92245,
           "delta": 2.92721
+        },
+        "quality": {
+          "image": 9.889177,
+          "delta": 2.901652
+        },
+        "fixed": {
+          "image": 11.213437,
+          "delta": 6.212124
         }
       },
       "remove": {
@@ -533,6 +621,14 @@ const dataset={
         "current": {
           "image": 10.03706,
           "delta": 3.67268
+        },
+        "quality": {
+          "image": 10.076131,
+          "delta": 3.75749
+        },
+        "fixed": {
+          "image": 12.684896,
+          "delta": 8.188995
         }
       }
     }
