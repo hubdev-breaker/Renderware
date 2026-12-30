@@ -40,7 +40,7 @@ async function main(){
       gl.linkProgram(prog);
       if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
       const locations={};
-      for(const key of ['eye','R','U','F','scale','shift','diffuseOnly','light','grain','viewLut','environmentMap','sunVisibility','distances','component','localMap','reflectionPass','viewport','planarMap','scan','drawID','liveCount','editCount','rig','captures','finishMap','customField','focusID','captureMode','curve'])
+      for(const key of ['eye','R','U','F','scale','shift','diffuseOnly','light','grain','viewLut','environmentMap','sunVisibility','distances','component','localMap','reflectionPass','viewport','planarMap','scan','drawID','liveCount','editCount','rig','captures','finishMap','customField','useCaptures','hasPlane','focusID','captureMode','curve','transformed','pivot','center','model','normalMatrix'])
         locations[key]=gl.getUniformLocation(prog,key);
       const item={prog,locations};programs.set(id,item);return item
     }catch(e){gl.deleteProgram(prog);throw e}
@@ -237,7 +237,7 @@ async function main(){
     el("views").value=key;p={x,y,z,a,b};lens=optics;walk=0;free=false;auto(null);projection()
   }
   function reset(){place(0)}
-  document.title=assets.title+' · Renderware 3.16';
+  document.title=assets.title+' · Renderware 3.17';
   assets.views.forEach((v,i)=>el('views').add(new Option(v.label,i)));
   el('views').onchange=e=>{place(+e.target.value);e.target.blur()};
   el('views').hidden=assets.views.length<2;
@@ -312,11 +312,11 @@ async function main(){
   };
   onkeyup=e=>keys.delete(e.code);
   canvas.onpointerdown=e=>{
-    if(drag)return;
+    if(drag||visor.dragging())return;
     auto(null);canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY}
   };
   canvas.onpointermove=e=>{
-    if(drag&&drag.id===e.pointerId){
+    if(drag&&drag.id===e.pointerId&&!visor.dragging()){
       dirty=true;free=true;
       const s=3/Math.max(innerWidth,innerHeight);
       p.a+=(e.clientX-drag.x)*s;p.b=clamp(p.b-(e.clientY-drag.y)*s,-1.569,1.569);
@@ -379,7 +379,7 @@ async function main(){
     const dt=clamp((now-last)*.001,0,.06);last=now;
     if(t!==null){
       dirty=true;t+=dt;p=tourAt(t);if(t>=route[route.length-1][0])auto(null)
-    }else if(!study&&(keys.size||lateral||longitudinal||(free&&walk<1))){
+    }else if(!study&&!visor.dragging()&&(keys.size||lateral||longitudinal||(free&&walk<1))){
       dirty=true;
       p.a+=(has('ArrowRight')-has('ArrowLeft'))*dt*1.77;
       p.b=clamp(p.b+(has('ArrowUp')-has('ArrowDown'))*dt*1.35,-1.569,1.569);
@@ -390,12 +390,13 @@ async function main(){
       move(p,(x*Math.cos(p.a)+y*Math.sin(p.a))*step,(y*Math.cos(p.a)-x*Math.sin(p.a))*step,dt*(has('KeyE')-has('KeyQ')))
     }
     requestAnimationFrame(frame);
+    if(!busy&&!study)visor.tick(now);
     if(!busy&&!study&&component==='total'&&!readPoint)face=visor.next();
-    if(!dirty&&!face){
+    if(!dirty&&!face&&!readPoint){
       if(lastDraw!==null&&now-lastDraw>=900)restartMeter();
       return
     }
-    if(!meter.hidden){
+    if(!meter.hidden&&dirty){
       if(lastDraw===null)since=now;
       else {
         frames++;frameTimes.push(now-lastDraw);
@@ -413,6 +414,8 @@ async function main(){
       const flip=pass===1?-1:1,zEye=pass===1?2*plane-p.z:p.z;
       function camera(u){
         visor.bind(u,face,readPoint);
+        gl.uniform1i(u.transformed,0);
+        gl.uniform1i(u.hasPlane,Number(plane!==undefined&&p.z>plane+.004&&mode!=='light'));
         if(face){
           for(const key of ['eye','R','U','F'])gl.uniform3fv(u[key],face[key]);
           gl.uniform2f(u.scale,1,1);gl.uniform2f(u.shift,0,0);
@@ -426,11 +429,12 @@ async function main(){
         }
       }
       camera(uniforms);
-      let switched=false,drawIndex=0,loc=uniforms;
+      let switched=false,drawIndex=0,loc=uniforms,previous=false;
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-      for(const [offset,count,x,y,z,r,gate,base] of assets.draws){
-        drawIndex++;
-        if(!face&&pass!==1&&Array.isArray(gate)&&p.y<gate[1]&&(p.x-gate[0])*gate[2]<gate[3]*(gate[1]-p.y))continue;
+      for(const [offset,count,bx,by,bz,radius,gate,base] of assets.draws){
+        const edit=visor.transforms.get(drawIndex++);
+        const x=edit?edit.p[0]:bx,y=edit?edit.p[1]:by,z=edit?edit.p[2]:bz,r=edit?edit.radius:radius;
+        if(!visor.transforms.size&&!face&&pass!==1&&Array.isArray(gate)&&p.y<gate[1]&&(p.x-gate[0])*gate[2]<gate[3]*(gate[1]-p.y))continue;
         const dx=x-p.x,dy=y-p.y,dz=flip*(z-zEye),along=s*dx+c*dy;
         const depth=h*along+v*dz;
         if(!face){
@@ -446,10 +450,17 @@ async function main(){
         if(gate==='local'&&!switched){
           const local=programFor('local',false,false),u=local.locations;
           gl.useProgram(local.prog);switched=true;
-          loc=u;camera(u);
+          loc=u;camera(u);previous=false;
           gl.uniform1i(u.localMap,6);gl.uniform1i(u.grain,1);gl.uniform1i(u.viewLut,2);
           gl.uniform1i(u.diffuseOnly,Number(only&&!study||!!face));
           gl.uniform1i(u.component,component==='direct'?1:component==='indirect'?2:0)
+        }
+        if(!!edit!==previous)gl.uniform1i(loc.transformed,Number(!!edit));
+        previous=!!edit;
+        if(edit){
+          gl.uniform3f(loc.pivot,bx,by,bz);gl.uniform3fv(loc.center,edit.p);
+          gl.uniformMatrix3fv(loc.model,false,edit.matrix);
+          gl.uniformMatrix3fv(loc.normalMatrix,false,edit.normal)
         }
         if(readPoint)gl.uniform1i(loc.drawID,drawIndex);
         gl.bindVertexArray(pages.get(base));gl.drawElements(gl.TRIANGLES,count,indexType,offset)
@@ -464,11 +475,17 @@ async function main(){
       if(!wasDirty&&!dirty)return
     }
     if(readPoint){
-      const x=clamp(Math.floor(readPoint[0]*canvas.width/innerWidth),0,canvas.width-1);
-      const y=clamp(canvas.height-1-Math.floor(readPoint[1]*canvas.height/innerHeight),0,canvas.height-1);
-      gl.enable(gl.SCISSOR_TEST);gl.scissor(x,y,1,1);draw(0);
-      const id=new Uint8Array(4);gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,id);
-      gl.disable(gl.SCISSOR_TEST);readPoint=null;visor.hit(id[0]+256*id[1]-1,id[2])
+      const task=readPoint;
+      const x=clamp(Math.floor(task.x*canvas.width/innerWidth),0,canvas.width-1);
+      const y=clamp(canvas.height-1-Math.floor(task.y*canvas.height/innerHeight),0,canvas.height-1);
+      // Reuse the single-sample capture target. MSAA would average unrelated IDs.
+      visor.begin();gl.viewport(-x,-y,canvas.width,canvas.height);
+      gl.disable(gl.DITHER);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,1,1);draw(0);
+      const id=new Uint8Array(4);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,id);
+      gl.disable(gl.SCISSOR_TEST);gl.enable(gl.DITHER);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+      gl.viewport(...viewRect);readPoint=null;
+      visor.read(task,id,[(2*x+1)/canvas.width-1,(2*y+1)/canvas.height-1]);
+      if(!wasDirty&&!dirty){visor.draw();return}
     }
     visor.draw();
     const reflect=visor.beauty()&&plane!==undefined&&p.z>plane+.004&&mode!=='light'&&(!only||study);
@@ -508,7 +525,8 @@ async function main(){
       p.a=Math.atan2(dx,dy);p.b=Math.atan2(point[2]-p.z,Math.hypot(dx,dy));
       lens=[];walk=1;free=true;projection()
     },
-    pick(x,y){readPoint=[x,y];dirty=true}
+    pick(x,y,scan=7,auto=false){readPoint={x,y,scan,auto}},
+    profile(){return mode}
   });
   el('status').hidden=true;
   frame(last);

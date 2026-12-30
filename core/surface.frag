@@ -2,7 +2,9 @@
 precision highp float;
 precision highp int;
 precision highp sampler2DArray;
-in vec3 P,N,albedo;
+in vec3 P,N,albedo,restP,restN;
+uniform bool transformed;
+uniform mat3 model,normalMatrix;
 in vec2 uv;
 centroid in vec2 lm;
 flat in int k;
@@ -20,16 +22,22 @@ uniform vec4 viewport;
 uniform sampler2D planarMap;
 // The mirrored camera uses the same projection as the main pass. Store linear
 // HDR in a square-root encoding so WebGL 2 needs no floating-point extensions.
+float planeMix(vec3 n,float r){
+    if(abs(P.z-PLANE_Z)>.004 || n.z<.96 || r>=.46)return 0.;
+    return (1.-smoothstep(.16,.46,r))*smoothstep(.96,.999,n.z);
+}
 vec3 planarRadiance(vec3 env,vec3 n,float r){
-    if(reflectionPass!=2 || abs(P.z-PLANE_Z)>.004 || n.z<.96 || r>=.46)return env;
+    if(reflectionPass!=2)return env;
+    float weight=planeMix(n,r);
+    if(weight<=0.)return env;
     vec2 st=(gl_FragCoord.xy-viewport.xy)/viewport.zw;
     vec2 extent=vec2(textureSize(planarMap,0));
     float lod=log2(max(1.,r*r*min(extent.x,extent.y)*.53));
     vec3 encoded=textureLod(planarMap,st+n.xy*.016,lod).rgb;
-    float weight=(1.-smoothstep(.16,.46,r))*smoothstep(.96,.999,n.z);
     return mix(env,encoded*encoded*16.,weight);
 }
 #else
+float planeMix(vec3 n,float r){return 0.;}
 vec3 planarRadiance(vec3 env,vec3 n,float r){return env;}
 #endif
 
@@ -85,39 +93,50 @@ vec3 sampleBand(vec2 coord,float index,float band){
 #endif
   return exp2(textureLod(environmentMap,tc,0.).rgb*encoding)/16.-.0625;
 }
+uniform bool useCaptures;
+vec4 entry(int j,int c);
+vec3 sampleLive(vec3 d,int id,float rough);
 // Parallax-corrected GGX lookup shared by all three compiled variants.
-vec3 probe(int i,vec3 ray,vec3 invR,float band){
+vec3 probe(int i,vec3 ray,vec3 invR,float band,float rough){
     vec3 delta=P-origin[i];
     vec3 hit=max((lower[i]-P)*invR,(upper[i]-P)*invR);
     float travel=max(0.,min(min(hit.x,hit.y),hit.z));
     vec3 dir=normalize(delta+ray*travel+1.e-6);
+    if(useCaptures&&entry(i,2).w>=0.)return sampleLive(dir,i,rough);
     vec2 coord=vec2(atan(dir.y,dir.x)*.5,asin(clamp(dir.z,-1.,1.)))/PI+.5;
     return sampleBand(coord,float(i),band);
 }
 #if PROBES <= 4
-vec3 rowLight(int row, float x,vec3 ray,vec3 invR,float band){
+vec3 rowLight(int row, float x,vec3 ray,vec3 invR,float band,float rough){
     int start=row*lattice.x;
 #if PROBES == 2
-    return probe(probeID[start+lattice.x/2],ray,invR,band);
+    return probe(probeID[start+lattice.x/2],ray,invR,band,rough);
 #else
-    if(lattice.x==1)return probe(probeID[start],ray,invR,band);
+    if(lattice.x==1)return probe(probeID[start],ray,invR,band,rough);
     int col=min(int(x),lattice.x-2);
     int a=probeID[start+col],b=probeID[start+col+1];
-    vec3 left=probe(a,ray,invR,band);
+    vec3 left=probe(a,ray,invR,band,rough);
     if(a==b)return left;
-    return mix(left,probe(b,ray,invR,band),smoothstep(0.,1.,x-float(col)));
+    return mix(left,probe(b,ray,invR,band,rough),smoothstep(0.,1.,x-float(col)));
 #endif
 }
 #endif
-vec3 radiance(vec3 ray,float band){
+float denseWeight(int i){
+    vec3 delta=P-origin[i];
+    vec3 outside=P-clamp(P,lower[i],upper[i]);
+    float d2=.65+dot(delta,delta)+40.*dot(outside,outside);
+    float w=1./(d2*d2);
+    return w*smoothstep(.00001,.00004,w);
+}
+vec3 radiance(vec3 ray,float band,float rough){
   vec3 invR=1./mix(min(ray,vec3(-1e-5)),max(ray,vec3(1e-5)),step(vec3(0.),ray));
 #if PROBES <= 4
   // Stable world-space interpolation, with no frame-to-frame ranking.
   vec2 xy=clamp((P.xy-firstProbe)/pitch,vec2(0.),vec2(lattice-1));
-  if(lattice.y==1)return rowLight(0,xy.x,ray,invR,band);
+  if(lattice.y==1)return rowLight(0,xy.x,ray,invR,band,rough);
   int row=min(int(xy.y),lattice.y-2);
-  vec3 a=rowLight(row,xy.x,ray,invR,band);
-  vec3 b=rowLight(row+1,xy.x,ray,invR,band);
+  vec3 a=rowLight(row,xy.x,ray,invR,band,rough);
+  vec3 b=rowLight(row+1,xy.x,ray,invR,band,rough);
   return mix(a,b,smoothstep(0.,1.,xy.y-float(row)));
 #else
   vec3 result=vec3(0.);
@@ -126,13 +145,9 @@ vec3 radiance(vec3 ray,float band){
   int start=firstActive(P.y);
   for(int j=0;j<PROBES;j++){
     int i=start+j;
-    vec3 delta=P-origin[i];
-    vec3 outside=P-clamp(P,lower[i],upper[i]);
-    float d2=.65+dot(delta,delta)+40.*dot(outside,outside);
-    float weight=1./(d2*d2);
-    if(weight<.00001)continue;
-    weight*=smoothstep(.00001,.00004,weight);
-    result+=probe(i,ray,invR,band)*weight;
+    float weight=denseWeight(i);
+    if(weight<=0.)continue;
+    result+=probe(i,ray,invR,band,rough)*weight;
     total+=weight;
   }
   return result/max(1.e-8,total);
@@ -196,15 +211,20 @@ vec2 integratedGGX(float r,float nv){
 // SURFACE_DETAIL
 // MATERIAL_FUNCTIONS
 void main(){
+  if(queryPixel())return;
   vec3 n=normalize(N+vec3(.000001)),v=normalize(eye-P);
   if(dot(n,v)<0.)n=-n;
+  // Pixel footprint of geometric curvature. Widen only undersampled highlights.
+  vec3 gxN=dFdx(n),gyN=dFdy(n);
+  float specVariance=min(.024,.14*(dot(gxN,gxN)+dot(gyN,gyN)));
   vec4 m=mapData[k],s=surface[k];
   vec3 dx=dFdx(P),dy=dFdy(P);
+  vec3 sx=dFdx(restP),sy=dFdy(restP);
   // Keep fine grain through the trilinear transition without a second lookup.
   vec3 tex=texture(grain,vec3(uv.x,1.-uv.y,m.x),-.4).rgb;
 #ifdef TRI_SCALE
   float scale=spatialScale[k];
-  if(scale>0.)tex=solidTexture(P*scale+vec3(.27,.49,.71),n,m.x,dx*scale,dy*scale);
+  if(scale>0.)tex=solidTexture(restP*scale+vec3(.27,.49,.71),restN,m.x,sx*scale,sy*scale);
 #endif
   float h=dot(tex,vec3(.2126,.7152,.0722));
   // A negative transfer code denotes an sRGB colour texture.
@@ -215,7 +235,7 @@ void main(){
 #ifdef MICRO_SURFACE
   if(micro[k].y==0.)
 #endif
-  base*=surfaceGrain(P,max(length(dx),length(dy)),s.x);
+  base*=surfaceGrain(restP,max(length(sx),length(sy)),s.x);
 #endif
   vec3 rx=cross(dy,n),ry=cross(n,dx);
   float det=dot(dx,rx);
@@ -223,9 +243,9 @@ void main(){
   n=normalize(n-s.z*slope);
 #ifdef MICRO_SURFACE
   vec4 props=micro[k];
-  float footprint=max(length(dx),length(dy));
+  float footprint=max(length(sx),length(sy));
   float relief=0.;
-  if(any(notEqual(props,vec4(0.))))relief=microHeight(P,footprint,props.x);
+  if(any(notEqual(props,vec4(0.))))relief=microHeight(restP,footprint,props.x);
   vec3 grad=(rx*dFdx(relief)+ry*dFdy(relief))*sign(det)/max(1e-10,abs(det));
   base*=max(.35,1.+.53*props.y*relief);
   n=normalize(n-.00085*props.z*grad);
@@ -249,9 +269,14 @@ void main(){
     band=roughBand(s.x);
   }
   // FINISH_MAP
+  if(specVariance>.00002&&s.x<.6&&scan!=3){
+    float a=s.x*s.x;
+    s.x=sqrt(sqrt(a*a+specVariance*(1.-smoothstep(.42,.6,s.x))));
+    band=roughBand(s.x);
+  }
   if(s.w>0. && scan<=0){pixel=vec4(displayColor(base*emissionTint[k]*s.w),1.);return;}
-  vec3 irradiance=illumination(lm);
-  if(editCount>0 && scan!=5)irradiance=max(vec3(0.),irradiance+changes(n));
+  vec3 irradiance=((scan>=1&&scan<=3)||scan==8)?vec3(0.):illumination(lm);
+  if(editCount>0 && (scan<=0||scan==4||scan==6))irradiance=max(vec3(0.),irradiance+changes(n));
 // MATERIAL_PASS
   if(inspect(base,n,s.x,irradiance))return;
   vec3 rgb=base*irradiance;

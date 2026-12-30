@@ -30,7 +30,7 @@ vec3 meshSurface(vec3 modulation,vec3 n,vec3 v,vec3 irradiance,vec3 dx,vec3 dy,v
     vec3 underlying=base*diffuse;
     if(props.y>0.&&dot(refracted,refracted)>0.){
         float path=volume.w/max(.01,-dot(refracted,n));
-        vec3 incident=radiance(refracted,bands[k])*beer(volume.xyz,path);
+        vec3 incident=fieldSample(refracted,bands[k],r)*beer(volume.xyz,path);
         underlying=mix(underlying,base*incident,props.y);
     }
     vec3 rgb=underlying*(1.-metal)*(1.-fr)+reflected*envF+

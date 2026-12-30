@@ -4,6 +4,12 @@ from pathlib import Path
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
 out=Path('out')
+spec=json.loads(Path('scene.json').read_text())
+if 'visorRig' in spec:
+    import sys
+    sys.path.insert(0,str(Path.cwd()))
+    import rig
+    rig.transform_meshes(B.context.scene,spec['visorRig'])
 rows=json.loads((out/'local.json').read_text())
 field=np.zeros((512,1024,4),'f')
 stats={}

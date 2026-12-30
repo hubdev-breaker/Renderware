@@ -27,6 +27,7 @@ vec3 exitNormal(vec2 ab){
 }
 // VISOR
 void main(){
+    if(queryPixel())return;
     vec3 v=normalize(eye-P),n=normalize(N);
     if(dot(n,v)<0.)n=-n;
     vec3 direct=decode(layer(lm,0.));
@@ -67,6 +68,10 @@ void main(){
         vec3 inward=refract(-v,n,1./top.y);
         vec3 outN=exitNormal(exitData.gb);
         float thickness=.2*exitData.r*exitData.r;
+        if(transformed){
+            outN=normalize(normalMatrix*outN);
+            thickness/=max(1.e-6,length(transpose(normalMatrix)*inward));
+        }
         float path=thickness/max(.05,-dot(inward,n));
         vec3 escaped=refract(inward,-outN,top.y);
         float exitF=dielectric(max(0.,dot(inward,outN)),1./top.y);

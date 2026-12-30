@@ -1,4 +1,4 @@
-"""Renderware 3.16. One fresh workspace per invocation. Publish only a successful build."""
+"""Renderware 3.17. One fresh workspace per invocation. Publish only a successful build."""
 from pathlib import Path
 import argparse, subprocess, tempfile, json, shutil, sys, os, hashlib
 
@@ -65,6 +65,8 @@ def compile_scene(manifest,dest,reuse=False,spp=24,size=2048,rig=None):
         sys.path.insert(0,str(root/'core'))
         from rig import read
         spec['visorRig']=read(rig,spec['title'])
+        # Portal proofs depend on both occluders and target bounds.
+        if spec['visorRig']['objects']:spec.pop('portals',None)
     source=manifest.parent/spec['source']
     if dest.resolve() in (source.resolve(),manifest.resolve()):raise ValueError('Output would overwrite input')
     signature=fingerprint(source,spec,manifest.parent)
@@ -125,7 +127,7 @@ if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('manifest',type=Path)
     p.add_argument('output',type=Path)
-    p.add_argument('--rig',type=Path,help='Bake exported lights and probe positions without replacing the original cache')
+    p.add_argument('--rig',type=Path,help='Bake exported objects, lights and probe positions without replacing the original cache')
     p.add_argument('--cached',action='store_true')
     p.add_argument('--spp',type=int,default=24)
     p.add_argument('--size',type=int,choices=[256,512,1024,2048,4096],default=2048)

@@ -7,20 +7,24 @@ vec3 sampleLive(vec3 d,int id,float rough){
   return e*e*16.;
 }
 vec3 fieldSample(vec3 ray,float band,float rough){
-  if(!customField)return radiance(ray,band);
+  if(!customField)return radiance(ray,band,rough);
+  vec3 invRay=1./mix(min(ray,vec3(-1e-5)),max(ray,vec3(1e-5)),step(vec3(0.),ray));
   vec3 sum=vec3(0.);
   float total=0.;
   for(int j=0;j<liveCount;j++){
     float w=weightAt(j);
-    if(w<.0000001)continue;
+    if(w<=0.)continue;
     vec4 loc=entry(j,0),lo=entry(j,1),hi=entry(j,2);
-    vec3 q=max((lo.xyz-P)/(ray+1.e-7),(hi.xyz-P)/(ray+1.e-7));
+    vec3 q=max((lo.xyz-P)*invRay,(hi.xyz-P)*invRay);
     vec3 dir=normalize(P-loc.xyz+ray*max(0.,min(q.x,min(q.y,q.z)))+1.e-6);
-    vec2 uv=vec2(atan(dir.y,dir.x)*.5,asin(clamp(dir.z,-1.,1.)))/PI+.5;
-    sum+=w*(hi.w>=0.?sampleLive(dir,int(hi.w),rough):sampleBand(uv,lo.w,band));
+    if(hi.w>=0.)sum+=w*sampleLive(dir,int(hi.w),rough);
+    else{
+      vec2 uv=vec2(atan(dir.y,dir.x)*.5,asin(clamp(dir.z,-1.,1.)))/PI+.5;
+      sum+=w*sampleBand(uv,lo.w,band);
+    }
     total+=w;
   }
-  return sum/max(total,.0000001);
+  return sum/max(total,1.e-8);
 }
 uniform float curve;
 // Cross-bilateral reconstruction in linear light, attenuated at sharp boundaries.

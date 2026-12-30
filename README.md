@@ -1,33 +1,53 @@
-# Renderware 3.16 · Visor
+# Renderware 3.17 · Edição no visor
 
-[Abrir a seleção de cenas](index.html) · [Próximos passos](docs/roadmap.md) · [Versão 3.14](https://github.com/hubdev-breaker/Renderware/tree/release/3.14)
+[Descarregar as duas cenas](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/download/3.17.zip) · [Projeto completo](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/release/3.17.zip) · [Versão 3.16](https://github.com/hubdev-breaker/Renderware/tree/release/3.16)
 
-[Descarregar a versão 3.16](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/release/3.16.zip)
+Extrai o ZIP, abre `index.html` e escolhe **Casa** ou **Áurea**. Mantém as subpastas de `dist/` junto dos HTML. O visor usa WebGL 2 e os recursos da pasta extraída. A revisão de arte permite escolher uma fotografia local.
 
-Extrai o ZIP e abre `index.html`. Os dois visores já compilados nesta distribuição usam scripts locais divididos por tamanho. Mantém as subpastas de `dist/` junto dos HTML. A revisão de arte permite escolher uma fotografia local.
+## Operar o visor
 
-## Visor de iluminação
+Abre **◎ Visor** ou carrega em **V**. A mira lê o objeto e o material quando a câmara estabiliza. O cartão identifica todos os materiais usados pela malha. Rugosidade, metal e cor são os parâmetros de referência, antes da variação por texel.
 
-Entra na Casa ou na Áurea e carrega em **◎ Visor** ou **V**. O mesmo botão de teclado e o botão × fecham o painel. As alterações continuam visíveis ao sair do visor. O ficheiro original permanece intacto.
+| Ação | Controlo |
+| --- | --- |
+| Fixar a seleção | Toca na superfície, escolhe na lista ou usa **F**. **Fixado · soltar** retoma a seleção automática. |
+| Mover | **1** ou **Mover**. Arrasta X, Y ou Z no mundo. O centro desloca a seleção no plano da vista. |
+| Rodar | **2** ou **Rodar**. Arrasta o anel colorido. Os campos indicam graus na ordem de Euler XYZ. |
+| Ajustar a escala | **3** ou **Escala**. Nos objetos, cada eixo é local. O centro mantém as proporções. Nas luzes há largura e altura em metros. Nas sondas há raio. |
+| Afinar | Introduz o valor exato nos campos. Carrega em **Livre** para alternar o encaixe ou mantém Shift durante o gesto. O encaixe usa 5 cm, 15° ou 0,1×. |
+| Direcionar a luz | Escolhe um emissor, aponta a câmara à superfície e usa **Apontar luz à mira**. A linha tracejada indica a direção. **◎** centra a câmara no elemento. |
+| Voltar atrás | Esc cancela o arrasto ativo. **↶ ↷** percorrem até 40 edições. **⟲** repõe a cena. |
+| Guardar | **⇩** exporta o JSON de edição. **⇧** importa-o na mesma cena. Ficheiros de iluminação da versão 1 continuam a abrir. |
 
-- **Objetos** permite tocar numa superfície ou escolher uma malha na lista. O cartão mostra os materiais dessa malha e destaca o material atingido. Seleciona outro acabamento para ler os seus parâmetros. Os valores de rugosidade são os de referência antes da modulação por texel.
-- **Luzes** permite escolher um emissor retangular, arrastar os eixos, editar XYZ em metros e ajustar a potência e a cor. O traço aponta na direção de emissão. A nova luz nasce 1,35 m à frente da câmara. O sol, a geometria emissiva e os materiais emissivos continuam no bake.
-- **Sondas** mostra os centros e os limites de projeção. Os círculos indicam o raio de influência. **Influência** apresenta o peso relativo da sonda selecionada nas superfícies do campo editável. O verde mais claro corresponde a maior participação. Esta distribuição ponderada substitui a grelha otimizada ao editar as sondas. O alcance é um limite exterior, não uma garantia de visibilidade.
-- **◎** aponta a câmara ao elemento. Usa os botões + e Remover para alterar a quantidade. Cada cena aceita até 24 sondas principais e 24 luzes de área. É possível apagar a última de cada tipo. A página de reflexos local da Casa é independente.
-- **↶ ↷** percorrem até 40 alterações. **⟲** repõe a iluminação. **⇩** exporta o JSON e **⇧** importa-o na mesma cena. Exporta antes de recarregar a página. Em ecrãs estreitos desliza os canais na horizontal e recolhe o painel com ⌄ para usar o controlo de movimento.
-- A barra mostra cena, albedo, normais em coordenadas do mundo, rugosidade, luz direta, indireta e sondas. A leitura de luz usa a transformação de visualização da cena. O albedo inclui a modulação de microcavidades. As camadas de diagnóstico da Casa conservam a resolução do cache anterior de 1024².
+A seleção trabalha por malha exportada. Peças unidas no Blender movem-se em conjunto. A caixa tracejada assinala a extensão da malha fixada. O centro de edição é o centro dos limites da geometria, com uma linha de ligação quando o painel cobre o ponto. No telemóvel, desliza os canais na horizontal e recolhe o painel com **⌄** para usar o controlo de movimento.
 
-### O que se recalcula
+O visor mantém as alterações ao fechar. Exporta o JSON antes de recarregar a página. É possível adicionar e remover luzes de área e sondas até ao limite de 24 de cada tipo, incluindo remover a última. A luz nova nasce 1,35 m à frente da câmara. O sol, os materiais emissivos e a geometria das luminárias são independentes das luzes de área.
 
-Na edição interativa, o renderer calcula a diferença entre a contribuição estimada original e a nova para os emissores alterados. Usa a área, distância, orientação e uma estimativa de visibilidade no volume da cena principal. Há um corte suave aos 14 m. A página auxiliar não usa o volume nesta estimativa. Mover uma luz não move a malha do candeeiro. Remover todas as luzes não elimina energia indireta previamente gravada.
+## Ler a influência de uma sonda
 
-Ao largar uma sonda, o visor recaptura as seis direções dessa sonda. Ao alterar uma luz, agenda as sondas cujos centros ficam a menos do respetivo raio mais 2 m da posição anterior ou nova. A fila avança uma face de 64² por fotograma na vista de transporte total. A captura usa luz difusa e emissão e filtra por mipmaps. O pré-filtro GGX de produção é calculado pelo compilador. O raio apenas muda os pesos. A edição mantém a luz indireta original até ao bake final.
+**Sondas** abre o mapa de influência. Cinzento indica contribuição nula ou residual da sonda escolhida. À medida que o peso aumenta, o mapa passa por ciano, verde, amarelo e vermelho. **Maior** seleciona a sonda com maior peso na mistura sob a mira. **Volume** mostra os círculos de alcance do campo editável e a caixa tracejada usada para corrigir a paralaxe. **Influência** alterna entre mapa e cena.
 
-Para compilar a iluminação exportada, usa o JSON com a cena correspondente. O compilador aplica as luzes em memória, recalcula os passes e usa as posições das sondas. O comando não substitui o cache original nem grava alterações no Blender.
+A percentagem representa o peso no reflexo base. O visor multiplica a quota entre as sondas pela fração que resta depois da oclusão e da substituição por reflexo planar. Por exemplo, uma quota de 60% com 50% de campo dá 30%. A leitura mede a mistura antes da resposta do material, da camada de verniz e da transformação de cor. Não mede a percentagem de luminosidade final. Na Casa, as superfícies de panorama local são identificadas separadamente.
+
+Sem edição das sondas, o cálculo respeita a grelha e os pesos do perfil escolhido. Mudar a distribuição ou o raio ativa a ponderação por distância e volume. Recapturar por si só preserva o modo de mistura. Os restantes canais isolam albedo, normais no mundo, rugosidade, luz direta e indireta. As camadas de luz de diagnóstico da Casa conservam a resolução do cache anterior de 1024².
+
+[Áurea original](docs/visor/antes.png) · [Poltrona deslocada, rodada e escalada](docs/visor/edicao.png) · [Influência da sonda 9](docs/visor/sonda-09.png)
+
+As três imagens são saídas diretas do renderer de teste Mesa GLES, em Medium a 800 × 540 com MSAA 4×. A alteração da poltrona é uma demonstração de edição. A sombra anterior continua visível até ao bake.
+
+## O que se recalcula
+
+- A transformação afeta a geometria, as normais, os limites de visibilidade, a seleção, as capturas e os reflexos planares. A projeção de detalhe permanece presa à malha durante o gesto. A escala não uniforme usa a inversa transposta para as normais.
+- Para cada luz editada, a prévia subtrai a contribuição estimada original e soma a nova. Usa quatro amostras do retângulo no campo próximo, aproximação ao centro à distância e corte suave aos 14 m. A visibilidade é estimada pelo volume da cena principal. O panorama auxiliar não usa esse volume.
+- O visor agenda seis faces de 64² por sonda movida. Alterações de luz e geometria abrangem as sondas próximas das posições antiga e nova, com margem para o tamanho da malha. A fila avança uma face por fotograma com o transporte total ativo. A captura usa luz difusa e emissão, com filtragem por mipmaps. O compilador calcula o pré-filtro GGX final.
+- O bake difuso, as sombras gravadas, a visibilidade solar e o volume de oclusão continuam ligados à geometria original durante a prévia. As caixas de colisão e a altura do plano espelhado pertencem ao manifesto. Alterar o cenário pode exigir revê-las separadamente. A recaptura seletiva não substitui a recompilação do transporte.
+- A leitura da mira usa um alvo sem MSAA, após 96 ms de estabilidade. O armazenamento das 144 faces só é reservado na primeira recaptura. Em repouso, o visor evita leituras e redesenhos contínuos. A filtragem especular alarga os brilhos em regiões de grande curvatura projetada.
+
+Para o bake final do ficheiro exportado, executa na pasta do projeto completo com o manifesto correspondente. O compilador aplica as malhas e os emissores em memória antes de extrair a geometria e calcular o transporte. Mantém o cache de origem e o ficheiro Blender intactos. Uma malha ausente ou um centro de origem divergente interrompem o processo.
 
 ```sh
 python3 restore.py
-python3 compile.py examples/atrium/scene.json dist/Casa-editada.html --rig Casa-luz.json --size 4096 --spp 32
+python3 compile.py examples/atrium/scene.json dist/Casa-editada.html --rig Casa-visor.json --size 4096 --spp 32
 ```
 
 ### Superfícies e validação
@@ -40,7 +60,7 @@ Os acabamentos usam quatro mapas periódicos procedurais de 256², independentes
 
 No enquadramento aproximado da captura em Light, 691 × 1374, a diferença entre as médias RGB de duas faixas a 3–8 píxeis da junta desceu de 12,48 para 5,91 em 255. A medida descreve apenas esta junta. A comparação usa Mesa GLES e não mede a qualidade num dispositivo Android.
 
-O teste `node tests/visor.cjs` usa controlos e GPU simulados para verificar o estado do visor, os sete canais, materiais, arrasto, remoção até zero, histórico e reposição. Executa-o na distribuição dividida antes de `make`. Os testes `tests/isolation.py` e `tests/alternate.py` exercitam o compilador e GLES com cenas independentes. Para a medição de canto usa `python3 tests/corner.py dist/Casa.html resultado` depois de `make`.
+O teste `node tests/visor.cjs` usa controlos e GPU simulados para verificar a mira, os sete canais, o arrasto, os anéis, os materiais, a escala, o histórico, a importação e a remoção até zero. `python3 tests/rebake.py` confirma a posição e as dimensões de uma malha após recompilar no Blender, a alteração do mapa e a integridade do cache original. Executa-o na distribuição dividida antes de `make`. Os testes `tests/isolation.py` e `tests/alternate.py` exercitam o compilador e GLES com cenas independentes. Para a medição de canto usa `python3 tests/corner.py dist/Casa.html resultado` depois de `make`.
 
 ## Compilação
 

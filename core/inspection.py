@@ -15,7 +15,7 @@ def describe(assets,lighting,aux,labels,recipes):
         f=indices[i:i+n].astype('i4').reshape(-1,3)+base
         slots=np.unique(v[f[:,0],43]).tolist()
         label=labels[order[offset]]
-        rows.append(dict(label=label['name'],slots={str(k):label['slots'].get(str(k),str(k)) for k in slots}))
+        rows.append(dict(label=label['name'],extent=(np.ptp(a[f.reshape(-1),:3],axis=0)*.5).tolist(),slots={str(k):label['slots'].get(str(k),str(k)) for k in slots}))
         if gate=='local':continue
         p=a[f,:3]
         large=np.linalg.norm(np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]),axis=1)>.08
@@ -46,7 +46,7 @@ def describe(assets,lighting,aux,labels,recipes):
 
 def player(root=Path('.')):
     html=(root/'player.html').read_text()
-    for tag,file in [('HUD','visor.html'),('MOTION','motion.js'),('RUNTIME','runtime.js'),('VISOR','visor.js')]:
+    for tag,file in [('HUD','visor.html'),('MOTION','motion.js'),('RUNTIME','runtime.js'),('VISOR','visor.js'),('GIZMO','gizmo.js')]:
         html=html.replace('__'+tag+'__',(root/file).read_text())
     return html
 

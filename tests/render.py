@@ -114,6 +114,37 @@ gl.glTexImage2D(3553,0,32849,*im.size,0,6407,5121,im.tobytes())
 for prop,value in [(10241,9729),(10242,33071),(10243,33071)]:gl.glTexParameteri(3553,prop,value)
 gl.glEnable(2929);gl.glViewport(0,0,W,H)
 draws=buffers['draws']
+scan=int(os.getenv('SCAN',0))
+target=int(os.getenv('EDIT_ID',-1))
+offset3=np.fromstring(os.getenv('MOVE','0,0,0'),sep=',')
+sizes=np.fromstring(os.getenv('SCALE','1,1,1'),sep=',')
+angle=np.deg2rad(float(os.getenv('YAW',0)))
+basis=np.array([[cos(angle),sin(angle),0],[-sin(angle),cos(angle),0],[0,0,1]])
+lighting=buffers.get('lighting',{})
+probes=lighting.get('probes',[])
+probes=probes[:lighting.get('customCount',len(probes))]
+rig=np.zeros((72,5,4),'<f4')
+for i,q in enumerate(probes):
+    radius=q.get('radius',max(1,np.linalg.norm(np.subtract(q['hi'],q['lo']))*.68))
+    rig[i,:3]=[[*q['p'],radius],[*q['lo'],i],[*q['hi'],-1]]
+num_edits=0
+if 'EMITTER' in os.environ:
+    u,v,n=np.array(json.loads(os.environ['EMITTER']))
+    rig[24]=[[*json.loads(os.environ['LIGHT_POS']),4*np.linalg.norm(u)*np.linalg.norm(v)],
+             [*n,max(np.linalg.norm(u),np.linalg.norm(v))],[24,17,10,14],[*u,0],[*v,0]]
+    num_edits=1
+gl.glActiveTexture(33993);rig_tex=c_uint();gl.glGenTextures(1,byref(rig_tex));gl.glBindTexture(3553,rig_tex)
+gl.glTexImage2D(3553,0,34836,5,72,0,6408,5126,rig.tobytes())
+for prop in [10241,10240]:gl.glTexParameteri(3553,prop,9728)
+for program in [special,prog]:
+    if not program:continue
+    gl.glUseProgram(program)
+    for key,value in [('rig',9),('liveCount',len(probes)),('focusID',int(os.getenv('FOCUS','0'))),
+                      ('customField',int(os.getenv('CUSTOM',int('customCount' in lighting)))),
+                      ('hasPlane',int('reflectionPlane' in buffers.get('render',{}) and profile!='light')),('editCount',num_edits),('scan',scan)]:
+        gl.glUniform1i(gl.glGetUniformLocation(program,key.encode()),value)
+if scan:gl.glDisable(3024)
+gl.glActiveTexture(33990)
 if samples:
     single=c_uint()
     gl.glGenFramebuffers(1,byref(single))
@@ -159,7 +190,7 @@ def view(name,x,y,z,a,b,*optics):
     gl.glUniform2f(uniform('scale'),c_float(2*F*zoom/W),c_float(2*F*zoom/H))
     gl.glUniform2f(uniform('shift'),c_float(2*(cx-768)*zoom/W),c_float(2*(512-cy)*zoom/H))
     gl.glClearColor(c_float(0),c_float(0),c_float(0),c_float(1))
-    use=enabled and z>plane+.004
+    use=not scan and enabled and z>plane+.004
     for stage in ((1,2) if use else (0,)):
         flip=-1 if stage==1 else 1
         z_eye=2*plane-z if stage==1 else z
@@ -180,9 +211,13 @@ def view(name,x,y,z,a,b,*optics):
         tx=(max(768,512*W/H)+abs(cx-768))/F
         ty=(512+abs(cy-512))/F
         switched=False
-        for offset,count,X,Y,Z,r,gate,base in draws:
+        for idx,(offset,count,X,Y,Z,r,gate,base) in enumerate(draws):
+            pivot=(X,Y,Z)
+            if idx==target:
+                X,Y,Z=offset3+np.array(pivot)
+                r*=max(sizes)
             if not os.getenv('NO_CULL'):
-                if stage!=1 and isinstance(gate,list) and y<gate[1] and (x-gate[0])*gate[2]<gate[3]*(gate[1]-y):continue
+                if target<0 and stage!=1 and isinstance(gate,list) and y<gate[1] and (x-gate[0])*gate[2]<gate[3]*(gate[1]-y):continue
                 dx,dy,dz=X-x,Y-y,flip*(Z-z_eye)
                 along=sin(a)*dx+cos(a)*dy
                 depth=cos(b)*along+sin(b)*dz
@@ -205,6 +240,14 @@ def view(name,x,y,z,a,b,*optics):
                         (gl.glUniform2fv if key in ('scale','shift') else gl.glUniform3fv)(loc,1,val)
                 gl.glUniform1i(gl.glGetUniformLocation(special,b'localMap'),6)
                 gl.glUniform1i(gl.glGetUniformLocation(special,b'component'),int(os.getenv('COMPONENT',0)))
+            def loc(key):return gl.glGetUniformLocation(special if switched else prog,key.encode())
+            gl.glUniform1i(loc('drawID'),idx+1)
+            gl.glUniform1i(loc('transformed'),int(idx==target))
+            if idx==target:
+                gl.glUniform3fv(loc('pivot'),1,(c_float*3)(*pivot))
+                gl.glUniform3fv(loc('center'),1,(c_float*3)(X,Y,Z))
+                for key,matrix in [('model',basis*sizes[:,None]),('normalMatrix',basis/sizes[:,None])]:
+                    gl.glUniformMatrix3fv(loc(key),1,0,(c_float*9)(*matrix.ravel()))
             gl.glBindVertexArray(pages[base])
             gl.glDrawElements(4,count,5123 if buffers['indexSize']==2 else 5125,ptr(offset))
         if switched:gl.glUseProgram(prog)
@@ -218,7 +261,7 @@ def view(name,x,y,z,a,b,*optics):
     assert not gl.glGetError()
     img=Image.frombytes('RGBA',(W,H),pixels.raw).convert('RGB').transpose(Image.Transpose.FLIP_TOP_BOTTOM)
 
-    assert np.asarray(img).std()>1, 'Empty output'
+    assert scan>=7 or np.asarray(img).std()>1, 'Empty output'
     img.save(sys.argv[2]+str(name)+'.png')
     print(profile,name,img.size,round(np.asarray(img).mean(),2),flush=True)
 for i,v in enumerate(buffers['views']):

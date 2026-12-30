@@ -1,25 +1,97 @@
-// 24 probe records followed by signed contributions from edited emitters.
+// One rig row holds a probe or a signed delta of a rectangular emitter.
 uniform highp sampler2D rig;
 uniform highp sampler2DArray captures,finishMap;
 uniform int scan,drawID,editCount,liveCount,focusID;
-uniform bool customField;
+uniform bool customField,hasPlane;
 vec4 entry(int j,int c){return texelFetch(rig,ivec2(c,j),0);}
 float weightAt(int j){
   vec4 loc=entry(j,0);
   vec3 d=P-loc.xyz;
+  float d2=dot(d,d);
+  if(d2>=loc.w*loc.w || (entry(j,1).w<0.&&entry(j,2).w<0.))return 0.;
   vec3 outside=P-clamp(P,entry(j,1).xyz,entry(j,2).xyz);
-  float a=.45+dot(d,d)+40.*dot(outside,outside);
-  return (1.-smoothstep(.68*loc.w,loc.w,length(d)))/(a*a);
+  float a=.45+d2+40.*dot(outside,outside);
+  float w=(1.-smoothstep(.68*loc.w,loc.w,sqrt(d2)))/(a*a);
+  return w<1.e-7?0.:w;
+}
+#ifdef PROBES
+// Use exactly the same lattice indices, smoothing and support as radiance().
+float profileWeight(int j){
+#if PROBES <= 4
+  vec2 xy=clamp((P.xy-firstProbe)/pitch,vec2(0.),vec2(lattice-1));
+  ivec2 a=min(ivec2(xy),max(lattice-2,ivec2(0)));
+  vec2 t=smoothstep(vec2(0.),vec2(1.),xy-vec2(a));
+#if PROBES == 2
+  a.x=lattice.x/2;t.x=0.;
+#endif
+  float w=0.;
+  for(int i=0;i<4;i++){
+    ivec2 b=ivec2(i%2,i/2);
+    ivec2 cell=min(a+b,lattice-1);
+    if(probeID[cell.y*lattice.x+cell.x]==j){
+      vec2 f=mix(1.-t,t,vec2(b));
+      w+=f.x*f.y;
+    }
+  }
+  return w;
+#else
+  int first=firstActive(P.y);
+  return (j<first||j>=first+PROBES)?0.:denseWeight(j);
+#endif
+}
+#endif
+// x is the selected share, y the strongest index + 1, z the total weight.
+vec3 probeStats(){
+  float total=0.,target=0.,best=0.,id=0.;
+#ifdef PROBES
+  for(int j=0;j<liveCount;j++){
+    float w=customField?weightAt(j):profileWeight(j);
+    total+=w;
+    if(j==focusID)target=w;
+    if(w>best){id=float(j+1);best=w;}
+  }
+#else
+  // A dedicated local panorama has no contribution from the probe grid.
+  return vec3(0.,255.,0.);
+#endif
+  return vec3(target/max(total,1.e-8),id,total);
+}
+bool queryPixel(){
+  if(scan!=7&&scan!=9)return false;
+  vec3 code;
+  if(scan==7)code=vec3(float(drawID%256),float(drawID/256),float(k));
+  else{
+    // Millimetres along the camera forward vector. Zero is reserved for misses.
+    float z=round(1000./gl_FragCoord.w);
+    code=vec3(mod(z,256.),mod(floor(z/256.),256.),floor(z/65536.));
+  }
+  pixel=vec4(code/255.,1.);
+  return true;
 }
 vec3 changes(vec3 n){
   vec3 sum=vec3(0.);
   for(int j=0;j<editCount;j++){
-    vec4 pos=entry(24+j,0),axis=entry(24+j,1),power=entry(24+j,2);
+    int row=24+j;
+    vec4 pos=entry(row,0),axis=entry(row,1),power=entry(row,2);
     vec3 d=pos.xyz-P;
     float r=max(.001,length(d));
     vec3 l=d/r;
-    float flux=max(dot(n,l),0.)*max(dot(axis.xyz,-l),0.);
-    if(flux<=0.||r>=power.w)continue;
+    float facing=dot(axis.xyz,-l);
+    if(facing<=0.||r>=power.w)continue;
+    float flux=max(dot(n,l),0.)*facing*pos.w/(PI*r*r+pos.w);
+    // 2x2 Gauss quadrature resolves width, height and roll in the near field.
+    float blend=1.-smoothstep(2.,5.,r/max(.001,axis.w));
+    if(blend>0.){
+      vec3 u=entry(row,3).xyz*.577350269,v=entry(row,4).xyz*.577350269;
+      float q=0.;
+      for(int i=0;i<4;i++){
+        vec3 b=d+(i<2?u:-u)+(i%2==0?v:-v);
+        float b2=max(1.e-6,dot(b,b));
+        q+=max(0.,dot(n,b))*max(0.,dot(axis.xyz,-b))/b2*pos.w/(4.*PI*b2+pos.w);
+      }
+      flux=mix(flux,q,blend);
+    }
+    if(flux<=0.)continue;
     float vis=1.;
 #ifdef VOLUME_TRACE
     vec3 o=(P-gridOrigin)/voxel+n*1.3;
@@ -31,7 +103,7 @@ vec3 changes(vec3 n){
       t+=max(.55,h*.85);
     }
 #endif
-    sum+=power.xyz*(vis*(1.-smoothstep(power.w*.78,power.w,r))*flux*pos.w/(3.141593*r*r+pos.w));
+    sum+=power.xyz*(vis*(1.-smoothstep(power.w*.78,power.w,r))*flux);
   }
   return sum;
 }
@@ -42,15 +114,29 @@ bool inspect(vec3 base,vec3 n,float r,vec3 energy){
   if(scan==2)c=.5+.5*n;
   if(scan==3)c=vec3(r);
   if(scan==4||scan==5)c=displayColor(energy);
-  if(scan==6){
-    float total=0.,target=0.;
-    for(int j=0;j<liveCount;j++){
-      float w=weightAt(j);
-      total+=w;
-      if(j==focusID)target=w;
+  if(scan==6||scan==8){
+    vec3 w=probeStats();
+    float field=0.;
+#ifdef PROBES
+    if(surface[k].w<=0.&&w.z>0.){
+      float plane=hasPlane?planeMix(n,r):0.;
+      if(plane<1.)field=(1.-plane)*openCone(reflect(normalize(P-eye),n),n,r);
     }
-    c=mix(vec3(.03,.06,.09),vec3(.16,.96,.76),sqrt(target/max(total,.0000001)))*(.52+.48*abs(dot(n,normalize(eye-P))));
+#endif
+    if(scan==8){
+      float ratio=round(w.x*65535.);
+      pixel=vec4(mod(ratio,256.),floor(ratio/256.),w.y,1.+round(254.*field))/255.;
+      return true;
+    }
+    float a=clamp(w.x*field,0.,1.);
+    vec3 hue=mix(vec3(.08,.19,.28),vec3(.08,.84,.98),smoothstep(0.,.25,a));
+    hue=mix(hue,vec3(.27,1.,.62),smoothstep(.25,.5,a));
+    hue=mix(hue,vec3(1.,.85,.25),smoothstep(.5,.75,a));
+    hue=mix(hue,vec3(1.,.32,.17),smoothstep(.75,1.,a));
+    vec3 lit=displayColor(base*energy);
+    float y=dot(lit,vec3(.2126,.7152,.0722));
+    c=mix(vec3(y)*.76,hue,.24+.60*smoothstep(0.,.08,a));
+    if(w.z<=0.)c=vec3(.10,.075,.125)+y*.42;
   }
-  if(scan==7)c=vec3(float(drawID%256),float(drawID/256),float(k))/255.;
   pixel=vec4(c,1.);return true;
 }

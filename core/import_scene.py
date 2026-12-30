@@ -7,6 +7,9 @@ out=Path('out').resolve()
 spec=json.loads(Path('scene.json').read_text())
 settings=spec.get('transport',{})
 scene=B.context.scene
+if 'visorRig' in spec:
+    import rig
+    rig.apply(scene,spec['visorRig'])
 cached=int(os.environ['RW_CACHE'])
 size=int(os.environ['RW_SIZE'])
 meshes=[o for o in scene.objects if o.type=='MESH' and not o.hide_render]
@@ -145,8 +148,6 @@ print(base,counts)
 if not cached:
     from probes import trace
     if 'visorRig' in spec:
-        import rig
-        rig.apply(scene,spec['visorRig'])
         settings={**settings,'positions':spec['visorRig']['probes']}
     trace(scene,out,materials,settings)
     receivers=[o for o in meshes if not o.get('localAtlas') and o.visible_diffuse]
