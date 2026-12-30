@@ -4,48 +4,48 @@
     "triangles": 345708,
     "original": {
       "rays": 10095,
-      "errors319": 1194,
       "errors320": 927,
-      "leaked320": 820,
-      "blocked320": 107
+      "errors321": 488,
+      "leaked321": 418,
+      "blocked321": 70
     },
     "movedLight": {
       "rays": 10301,
-      "errors319": 1264,
       "errors320": 1003,
-      "leaked320": 878,
-      "blocked320": 125
+      "errors321": 480,
+      "leaked321": 391,
+      "blocked321": 89
     },
     "otherLights": {
       "rays": 121470,
-      "errors319": 11053,
       "errors320": 8784,
-      "leaked320": 6275,
-      "blocked320": 2509
+      "errors321": 5019,
+      "leaked321": 3563,
+      "blocked321": 1456
     }
   },
   "Aurea": {
     "triangles": 534944,
     "original": {
       "rays": 10355,
-      "errors319": 1695,
       "errors320": 1177,
-      "leaked320": 643,
-      "blocked320": 534
+      "errors321": 896,
+      "leaked321": 596,
+      "blocked321": 300
     },
     "movedLight": {
       "rays": 9648,
-      "errors319": 1766,
       "errors320": 1189,
-      "leaked320": 694,
-      "blocked320": 495
+      "errors321": 883,
+      "leaked321": 626,
+      "blocked321": 257
     },
     "otherLights": {
       "rays": 91273,
-      "errors319": 12410,
       "errors320": 9598,
-      "leaked320": 5198,
-      "blocked320": 4400
+      "errors321": 7778,
+      "leaked321": 4958,
+      "blocked321": 2820
     }
   }
 }

@@ -11,198 +11,6 @@
     "luma SSIM"
   ],
   "runs": {
-    "static317": {
-      "version": "3.17",
-      "msaa": 0,
-      "mean": {
-        "mae": 10.256487,
-        "ssim": 0.679331
-      },
-      "frames": [
-        {
-          "scene": "Casa",
-          "view": 0,
-          "label": "Corredor",
-          "mae": 10.692512,
-          "ssim": 0.648836
-        },
-        {
-          "scene": "Casa",
-          "view": 1,
-          "label": "Sala",
-          "mae": 9.428921,
-          "ssim": 0.711675
-        },
-        {
-          "scene": "Casa",
-          "view": 2,
-          "label": "Poltrona",
-          "mae": 7.938104,
-          "ssim": 0.734554
-        },
-        {
-          "scene": "Casa",
-          "view": 3,
-          "label": "Puxador",
-          "mae": 7.726817,
-          "ssim": 0.754304
-        },
-        {
-          "scene": "Casa",
-          "view": 4,
-          "label": "Canto",
-          "mae": 12.088006,
-          "ssim": 0.549715
-        },
-        {
-          "scene": "Casa",
-          "view": 5,
-          "label": "Mesa",
-          "mae": 7.208564,
-          "ssim": 0.742217
-        },
-        {
-          "scene": "Casa",
-          "view": 6,
-          "label": "Regresso",
-          "mae": 8.600752,
-          "ssim": 0.653193
-        },
-        {
-          "scene": "Casa",
-          "view": 7,
-          "label": "Porta",
-          "mae": 10.025374,
-          "ssim": 0.619592
-        },
-        {
-          "scene": "Casa",
-          "view": 8,
-          "label": "Inverso",
-          "mae": 10.127479,
-          "ssim": 0.64886
-        },
-        {
-          "scene": "Casa",
-          "view": 9,
-          "label": "Detalhe",
-          "mae": 8.855723,
-          "ssim": 0.69724
-        },
-        {
-          "scene": "Casa",
-          "view": 10,
-          "label": "Entrada",
-          "mae": 9.987237,
-          "ssim": 0.593062
-        },
-        {
-          "scene": "Casa",
-          "view": 11,
-          "label": "Janela",
-          "mae": 8.926215,
-          "ssim": 0.711915
-        },
-        {
-          "scene": "Casa",
-          "view": 12,
-          "label": "Quarto",
-          "mae": 8.470805,
-          "ssim": 0.728628
-        },
-        {
-          "scene": "Casa",
-          "view": 13,
-          "label": "Cama",
-          "mae": 8.381439,
-          "ssim": 0.701505
-        },
-        {
-          "scene": "Casa",
-          "view": 14,
-          "label": "Objetos",
-          "mae": 8.058051,
-          "ssim": 0.598035
-        },
-        {
-          "scene": "Casa",
-          "view": 15,
-          "label": "Vidro",
-          "mae": 9.092943,
-          "ssim": 0.580371
-        },
-        {
-          "scene": "Aurea",
-          "view": 0,
-          "label": "Salão",
-          "mae": 12.178582,
-          "ssim": 0.684049
-        },
-        {
-          "scene": "Aurea",
-          "view": 1,
-          "label": "Bergère",
-          "mae": 11.748006,
-          "ssim": 0.644173
-        },
-        {
-          "scene": "Aurea",
-          "view": 2,
-          "label": "Canapé",
-          "mae": 13.287286,
-          "ssim": 0.714513
-        },
-        {
-          "scene": "Aurea",
-          "view": 3,
-          "label": "Flores e porcelana",
-          "mae": 15.368184,
-          "ssim": 0.689767
-        },
-        {
-          "scene": "Aurea",
-          "view": 4,
-          "label": "Talha e marchetaria",
-          "mae": 14.803653,
-          "ssim": 0.607647
-        },
-        {
-          "scene": "Aurea",
-          "view": 5,
-          "label": "Candeeiro",
-          "mae": 10.902408,
-          "ssim": 0.661969
-        },
-        {
-          "scene": "Aurea",
-          "view": 6,
-          "label": "Cortinados",
-          "mae": 10.095422,
-          "ssim": 0.774847
-        },
-        {
-          "scene": "Aurea",
-          "view": 7,
-          "label": "Tinta e latão",
-          "mae": 10.318821,
-          "ssim": 0.781932
-        },
-        {
-          "scene": "Aurea",
-          "view": 8,
-          "label": "Suspensão",
-          "mae": 11.721056,
-          "ssim": 0.726318
-        },
-        {
-          "scene": "Aurea",
-          "view": 9,
-          "label": "Vista lateral",
-          "mae": 10.636312,
-          "ssim": 0.703676
-        }
-      ]
-    },
     "static319": {
       "version": "3.19",
       "msaa": 0,
@@ -587,195 +395,387 @@
         }
       ]
     },
-    "ms319": {
-      "version": "3.19",
-      "msaa": 4,
+    "static321": {
+      "version": "3.21",
+      "msaa": 0,
       "mean": {
-        "mae": 11.020696,
-        "ssim": 0.660499
+        "mae": 9.6645,
+        "ssim": 0.683559
       },
       "frames": [
         {
           "scene": "Casa",
           "view": 0,
           "label": "Corredor",
-          "mae": 11.538313,
-          "ssim": 0.626342
+          "mae": 10.428867,
+          "ssim": 0.653347
         },
         {
           "scene": "Casa",
           "view": 1,
           "label": "Sala",
-          "mae": 10.558455,
-          "ssim": 0.678745
+          "mae": 9.38738,
+          "ssim": 0.711742
         },
         {
           "scene": "Casa",
           "view": 2,
           "label": "Poltrona",
-          "mae": 8.799472,
-          "ssim": 0.711059
+          "mae": 7.995314,
+          "ssim": 0.734476
         },
         {
           "scene": "Casa",
           "view": 3,
           "label": "Puxador",
-          "mae": 7.852919,
-          "ssim": 0.748723
+          "mae": 7.673052,
+          "ssim": 0.749854
         },
         {
           "scene": "Casa",
           "view": 4,
           "label": "Canto",
-          "mae": 12.610365,
-          "ssim": 0.5374
+          "mae": 11.875003,
+          "ssim": 0.552924
         },
         {
           "scene": "Casa",
           "view": 5,
           "label": "Mesa",
-          "mae": 7.536075,
-          "ssim": 0.73815
+          "mae": 7.257796,
+          "ssim": 0.74092
         },
         {
           "scene": "Casa",
           "view": 6,
           "label": "Regresso",
-          "mae": 9.246897,
-          "ssim": 0.630383
+          "mae": 8.391852,
+          "ssim": 0.656724
         },
         {
           "scene": "Casa",
           "view": 7,
           "label": "Porta",
-          "mae": 10.544203,
-          "ssim": 0.592743
+          "mae": 9.782108,
+          "ssim": 0.621277
         },
         {
           "scene": "Casa",
           "view": 8,
           "label": "Inverso",
-          "mae": 10.509684,
-          "ssim": 0.638159
+          "mae": 9.969835,
+          "ssim": 0.650186
         },
         {
           "scene": "Casa",
           "view": 9,
           "label": "Detalhe",
-          "mae": 9.205444,
-          "ssim": 0.695055
+          "mae": 9.235518,
+          "ssim": 0.695475
         },
         {
           "scene": "Casa",
           "view": 10,
           "label": "Entrada",
-          "mae": 10.418399,
-          "ssim": 0.567773
+          "mae": 9.72149,
+          "ssim": 0.59547
         },
         {
           "scene": "Casa",
           "view": 11,
           "label": "Janela",
-          "mae": 9.345113,
-          "ssim": 0.703668
+          "mae": 8.947659,
+          "ssim": 0.71276
         },
         {
           "scene": "Casa",
           "view": 12,
           "label": "Quarto",
-          "mae": 9.552619,
-          "ssim": 0.688515
+          "mae": 8.314436,
+          "ssim": 0.727952
         },
         {
           "scene": "Casa",
           "view": 13,
           "label": "Cama",
-          "mae": 11.402791,
-          "ssim": 0.613611
+          "mae": 8.151537,
+          "ssim": 0.704618
         },
         {
           "scene": "Casa",
           "view": 14,
           "label": "Objetos",
-          "mae": 7.981357,
-          "ssim": 0.601044
+          "mae": 7.889621,
+          "ssim": 0.598219
         },
         {
           "scene": "Casa",
           "view": 15,
           "label": "Vidro",
-          "mae": 9.005625,
-          "ssim": 0.581472
+          "mae": 8.872813,
+          "ssim": 0.582676
         },
         {
           "scene": "Aurea",
           "view": 0,
           "label": "Salão",
-          "mae": 13.755551,
-          "ssim": 0.661285
+          "mae": 10.42179,
+          "ssim": 0.705443
         },
         {
           "scene": "Aurea",
           "view": 1,
           "label": "Bergère",
-          "mae": 11.860548,
-          "ssim": 0.635828
+          "mae": 11.382378,
+          "ssim": 0.647604
         },
         {
           "scene": "Aurea",
           "view": 2,
           "label": "Canapé",
-          "mae": 14.966895,
-          "ssim": 0.686593
+          "mae": 11.705682,
+          "ssim": 0.730401
         },
         {
           "scene": "Aurea",
           "view": 3,
           "label": "Flores e porcelana",
-          "mae": 16.757809,
-          "ssim": 0.659795
+          "mae": 14.484775,
+          "ssim": 0.693018
         },
         {
           "scene": "Aurea",
           "view": 4,
           "label": "Talha e marchetaria",
-          "mae": 14.915446,
-          "ssim": 0.604887
+          "mae": 13.276354,
+          "ssim": 0.617824
         },
         {
           "scene": "Aurea",
           "view": 5,
           "label": "Candeeiro",
-          "mae": 11.709707,
-          "ssim": 0.653885
+          "mae": 10.048248,
+          "ssim": 0.664818
         },
         {
           "scene": "Aurea",
           "view": 6,
           "label": "Cortinados",
-          "mae": 10.48369,
-          "ssim": 0.767083
+          "mae": 8.954875,
+          "ssim": 0.771457
         },
         {
           "scene": "Aurea",
           "view": 7,
           "label": "Tinta e latão",
-          "mae": 11.729211,
-          "ssim": 0.751937
+          "mae": 8.509613,
+          "ssim": 0.798517
         },
         {
           "scene": "Aurea",
           "view": 8,
           "label": "Suspensão",
-          "mae": 12.307695,
-          "ssim": 0.719508
+          "mae": 9.227922,
+          "ssim": 0.734218
         },
         {
           "scene": "Aurea",
           "view": 9,
           "label": "Vista lateral",
-          "mae": 11.94381,
-          "ssim": 0.679338
+          "mae": 9.371094,
+          "ssim": 0.720616
+        }
+      ]
+    },
+    "ms321": {
+      "version": "3.21",
+      "msaa": 4,
+      "mean": {
+        "mae": 10.3021,
+        "ssim": 0.664856
+      },
+      "frames": [
+        {
+          "scene": "Casa",
+          "view": 0,
+          "label": "Corredor",
+          "mae": 11.26239,
+          "ssim": 0.62944
+        },
+        {
+          "scene": "Casa",
+          "view": 1,
+          "label": "Sala",
+          "mae": 10.451107,
+          "ssim": 0.678286
+        },
+        {
+          "scene": "Casa",
+          "view": 2,
+          "label": "Poltrona",
+          "mae": 8.794078,
+          "ssim": 0.710033
+        },
+        {
+          "scene": "Casa",
+          "view": 3,
+          "label": "Puxador",
+          "mae": 7.683489,
+          "ssim": 0.748797
+        },
+        {
+          "scene": "Casa",
+          "view": 4,
+          "label": "Canto",
+          "mae": 12.375153,
+          "ssim": 0.540756
+        },
+        {
+          "scene": "Casa",
+          "view": 5,
+          "label": "Mesa",
+          "mae": 7.584198,
+          "ssim": 0.734434
+        },
+        {
+          "scene": "Casa",
+          "view": 6,
+          "label": "Regresso",
+          "mae": 9.057963,
+          "ssim": 0.631376
+        },
+        {
+          "scene": "Casa",
+          "view": 7,
+          "label": "Porta",
+          "mae": 10.314891,
+          "ssim": 0.58948
+        },
+        {
+          "scene": "Casa",
+          "view": 8,
+          "label": "Inverso",
+          "mae": 10.346185,
+          "ssim": 0.639849
+        },
+        {
+          "scene": "Casa",
+          "view": 9,
+          "label": "Detalhe",
+          "mae": 9.521535,
+          "ssim": 0.692375
+        },
+        {
+          "scene": "Casa",
+          "view": 10,
+          "label": "Entrada",
+          "mae": 10.18733,
+          "ssim": 0.565904
+        },
+        {
+          "scene": "Casa",
+          "view": 11,
+          "label": "Janela",
+          "mae": 9.289273,
+          "ssim": 0.704918
+        },
+        {
+          "scene": "Casa",
+          "view": 12,
+          "label": "Quarto",
+          "mae": 9.345445,
+          "ssim": 0.689997
+        },
+        {
+          "scene": "Casa",
+          "view": 13,
+          "label": "Cama",
+          "mae": 11.187917,
+          "ssim": 0.615602
+        },
+        {
+          "scene": "Casa",
+          "view": 14,
+          "label": "Objetos",
+          "mae": 7.813361,
+          "ssim": 0.601431
+        },
+        {
+          "scene": "Casa",
+          "view": 15,
+          "label": "Vidro",
+          "mae": 8.798923,
+          "ssim": 0.582477
+        },
+        {
+          "scene": "Aurea",
+          "view": 0,
+          "label": "Salão",
+          "mae": 11.622179,
+          "ssim": 0.682945
+        },
+        {
+          "scene": "Aurea",
+          "view": 1,
+          "label": "Bergère",
+          "mae": 11.246185,
+          "ssim": 0.642121
+        },
+        {
+          "scene": "Aurea",
+          "view": 2,
+          "label": "Canapé",
+          "mae": 13.008911,
+          "ssim": 0.704958
+        },
+        {
+          "scene": "Aurea",
+          "view": 3,
+          "label": "Flores e porcelana",
+          "mae": 15.626244,
+          "ssim": 0.6639
+        },
+        {
+          "scene": "Aurea",
+          "view": 4,
+          "label": "Talha e marchetaria",
+          "mae": 13.33315,
+          "ssim": 0.612099
+        },
+        {
+          "scene": "Aurea",
+          "view": 5,
+          "label": "Candeeiro",
+          "mae": 10.455627,
+          "ssim": 0.660017
+        },
+        {
+          "scene": "Aurea",
+          "view": 6,
+          "label": "Cortinados",
+          "mae": 9.135213,
+          "ssim": 0.761576
+        },
+        {
+          "scene": "Aurea",
+          "view": 7,
+          "label": "Tinta e latão",
+          "mae": 9.46894,
+          "ssim": 0.776734
+        },
+        {
+          "scene": "Aurea",
+          "view": 8,
+          "label": "Suspensão",
+          "mae": 9.619358,
+          "ssim": 0.727966
+        },
+        {
+          "scene": "Aurea",
+          "view": 9,
+          "label": "Vista lateral",
+          "mae": 10.325568,
+          "ssim": 0.698795
         }
       ]
     },
