@@ -64,6 +64,7 @@ export async function createWebGL2(gl,assets,resources,progress,notice){
       const flip=pass===1?-1:1,zEye=pass===1?2*plane-p.z:p.z;
       function camera(u){
         output.bind(u,stage,parameters);bindChannel(gl,u,channel,probe,face,readPoint);
+        gl.uniform1i(u.finishMap,8);
         gl.uniform1i(u.transformed,0);
         gl.uniform1i(u.hasPlane,Number(plane!==undefined&&p.z>plane+.004&&mode!=='light'));
         if(face){

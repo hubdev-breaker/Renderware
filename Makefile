@@ -1,16 +1,27 @@
-.PHONY: all check audit isolation contacts gallery portable
-all:
+.PHONY: all check audit isolation contacts gallery portable scenes publish
+all: scenes
+	$(MAKE) publish
+
+scenes:
 	python3 restore.py
-	python3 compile.py examples/aurea/scene.json build/Aurea.html --cached
-	python3 compile.py examples/atrium/scene.json build/Casa.html --cached
-	python3 -m distribution.web_package build/Aurea.html dist
-	python3 -m distribution.web_package build/Casa.html dist
+	python3 compile.py examples/aurea/scene.json build/scenes/Aurea.rw --cached
+	python3 compile.py examples/atrium/scene.json build/scenes/Casa.rw --cached
+
+publish:
+	python3 -m distribution.web_package build/scenes/Aurea.rw dist --manifest examples/aurea/scene.json
+	python3 -m distribution.web_package build/scenes/Casa.rw dist --manifest examples/atrium/scene.json
 
 portable: all
-	python3 -m distribution.web_package build/Aurea.html build/portable --portable
-	python3 -m distribution.web_package build/Casa.html build/portable --portable
-	python3 -m distribution.web_package build/Aurea.html build/viewer --no-inspector
-	python3 -m distribution.web_package build/Casa.html build/viewer --no-inspector
+	$(MAKE) derivatives
+
+.PHONY: derivatives
+derivatives:
+	python3 -m distribution.bundle build/scenes/Aurea.rw build/Aurea.html --manifest examples/aurea/scene.json
+	python3 -m distribution.web_package build/scenes/Aurea.rw build/portable --manifest examples/aurea/scene.json --portable
+	python3 -m distribution.web_package build/scenes/Aurea.rw build/viewer --manifest examples/aurea/scene.json --no-inspector
+	python3 -m distribution.bundle build/scenes/Casa.rw build/Casa.html --manifest examples/atrium/scene.json
+	python3 -m distribution.web_package build/scenes/Casa.rw build/portable --manifest examples/atrium/scene.json --portable
+	python3 -m distribution.web_package build/scenes/Casa.rw build/viewer --manifest examples/atrium/scene.json --no-inspector
 
 audit:
 	python3 tests/architecture.py
@@ -27,6 +38,8 @@ isolation:
 	python3 tests/rebake.py
 
 check: portable
+	python3 tests/resources.py
+	python3 tests/reuse.py
 	$(MAKE) audit
 	$(MAKE) isolation
 	python3 tests/check.py build/Aurea.html build/Casa.html
@@ -44,5 +57,5 @@ check: portable
 contacts:
 	CONTACTS=docs/contacts.json blender -b examples/aurea/salon.blend --python-exit-code 1 -P examples/aurea/contacts.py
 
-gallery: all
+gallery: portable
 	python3 tests/visual.py

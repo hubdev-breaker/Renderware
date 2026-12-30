@@ -85,13 +85,24 @@ async function engineTest(name){
     readPixels:(x,y,w,h,format,type,result)=>result.set([0,128,3,255])
   },{get:(o,k)=>o[k]??(k===k.toUpperCase()?1:noop)});
   const resources={
-    async readPart([file]){return JSON.parse(fs.readFileSync('dist/'+name+'/'+file,'utf8').slice('document.currentScript.payload='.length).trim().slice(0,-1))},
+    async readPart([file]){return JSON.parse(fs.readFileSync('dist/'+data.folder+file,'utf8').slice('document.currentScript.payload='.length).trim().slice(0,-1))},
     async decode(){if(++decodes===fault)throw Error('decoder fault');return {}}
   };
+  const freeze=o=>{
+    if(o&&typeof o==='object'&&!Object.isFrozen(o)){
+      for(const v of Object.values(o))freeze(v);
+      Object.freeze(o)
+    }
+  };
+  freeze(data);
+  await assert.rejects(createEngine(gl,{assetVersion:2},resources),/incompatível/);
   const engine=await createEngine(gl,data,resources);
+  const peer=await createEngine(gl,data,resources);
   const [x,y,z,a,b,...lens]=data.views[0].pose;
   const view={pose:{x,y,z,a,b},projection:projectionFor(480,320,lens)};
   assert(engine.frame(view).drawn&&draws>0);
+  assert(peer.frame(view).drawn);
+  const initialPeer=peer.controls.scene.snapshot();
   const start=draws;for(let k=0;k<500;k++)assert.equal(engine.frame(view),undefined);
   assert.equal(draws,start);
   const sample=engine.frame(view,{measure:true}).sample;
@@ -111,6 +122,12 @@ async function engineTest(name){
   const {scene,status}=engine.controls;
   scene.preview('assets',0,'position',[.5,2,1]);assert(engine.frame(view).drawn);
   assert.equal(status().state,'preview');scene.cancel();assert.equal(status().state,'off');
+  scene.remove('assets',0);
+  assert.equal(peer.controls.scene.snapshot(),initialPeer);
+  assert(!peer.controls.scene.snapshot().assets[0].hidden);
+  assert(!peer.controls.scene.history().undo);
+  assert.equal(peer.quality().mode,'medium');
+  peer.verify();
   engine.verify();console.log(name,'PASS: immutable scene, history, invalid rigs, session isolation, 12 profiles, rollback, 500 idle ticks')
 }
 (async()=>{for(const name of ['Casa','Aurea'])await engineTest(name)})().catch(e=>{console.error(e);process.exitCode=1});

@@ -31,9 +31,6 @@ export function createResources(folder){
     try{return await loadPart(part)}catch{return loadPart(part,true)}
   }
   const source=data=>sourceFrom(data,readPart);
-  function consumed(part){
-    if(folder===null)document.getElementById('data-'+part[0]).remove()
-  }
   async function decode(data){
     const url=await source(data);
     return new Promise((resolve,reject)=>{
@@ -47,5 +44,16 @@ export function createResources(folder){
       image.src=url
     })
   }
-  return {source,readPart,decode,consumed,release:pic=>pic.removeAttribute('src')}
+  // The single-view application can drop one-shot inline nodes after startup.
+  // Shared loaders never release their DOM implicitly during an engine upload.
+  function releaseStartup({mesh,index,surfaceData,tiles,refs,...others}){
+    if(folder!==null)return;
+    const once=new Set();
+    for(const item of [mesh,index,surfaceData])
+      for(const [file] of item.parts||[])once.add(file);
+    for(const item of [...Object.values(others),...tiles,...Object.values(refs)])
+      for(const [file] of item?.parts||[])once.delete(file);
+    for(const file of once)document.getElementById('data-'+file)?.remove()
+  }
+  return {source,readPart,decode,releaseStartup,release:pic=>pic.removeAttribute('src')}
 }

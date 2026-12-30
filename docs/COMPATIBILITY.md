@@ -1,16 +1,20 @@
 # Compatibilidade e migração
 
-| Fluxo anterior | Na 3.22 |
+| Fluxo anterior | Na 3.23 |
 | --- | --- |
 | `python3 compile.py cena.json Cena.html` | Mantém a interface, incluindo `--cached`, `--rig` e `--selective` |
-| `python3 core/web_package.py Cena.html dist` | `python3 -m distribution.web_package Cena.html dist` |
+| Recurso persistente | `python3 compile.py cena.json build/Cena.rw --cached` quando existe cache compatível |
+| Publicação a partir de HTML | A entrada agora é `.rw` ou JSON de execução v1. Usa `python3 -m distribution.web_package build/Cena.rw dist` |
+| JSON de execução da 3.22 | Recompila o manifesto de autoria. O motor rejeita a versão ausente ou incompatível |
 | HTML para teste, com dados incorporados | Continua disponível em `build/` |
-| Publicação por partes | `dist/` com o mesmo esquema de soma de verificação e carregamento |
+| Publicação por partes | As duas apresentações usam `dist/parts/` com nomes por conteúdo. Extrai a distribuição completa |
 | Um ficheiro portátil | `--portable` adia a leitura dos blocos incorporados |
 | Abertura sem ferramentas | `--no-inspector` elimina os módulos, controlos e estilos do painel |
 | Compilação independente | `--data-only` grava JSON sem galeria nem laboratório |
 | Modelo de edição do visor | `engine.controls.scene` com leituras imutáveis, comandos e histórico |
 | Edições guardadas | Importação v1 e v2, exportação v2 |
+
+A migração preserva os projetos Blender, os manifestos de autoria, a cache verificada e os ficheiros de edição compatíveis. Não mistures páginas, partes ou dados de execução de versões diferentes. Uma mudança de versão requer uma nova publicação. O procedimento está no [guia de recursos](ASSETS.md).
 
 ## Dependências
 

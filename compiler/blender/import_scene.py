@@ -4,6 +4,7 @@ import bpy as B, numpy as np, sys, json, os, math
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 from compiler.blender.principled import principled,source
 from compiler.materials.detail import surface_detail
+from contracts.assets import FINISHES
 out=Path('out').resolve()
 spec=json.loads(Path('scene.json').read_text())
 settings=spec.get('transport',{})
@@ -67,6 +68,11 @@ def material_id(mat):
             row.update(height=q.get('height',0),gamma=1)
             if 'rmTile' not in q:row['principled']=q
         else:row['principled']=q
+    if 'rw_finish' in mat:
+        finish = mat['rw_finish']
+        if finish not in FINISHES or 'rmTile' in row:
+            raise ValueError('Invalid procedural finish for '+mat.name)
+        row['recipe'] = finish
     slots[mat]=len(materials)
     materials.append(row)
     return slots[mat]

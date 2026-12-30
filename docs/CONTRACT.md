@@ -1,12 +1,14 @@
-# Contrato de integração da 3.22
+# Contrato de integração da 3.23
 
 ## Dados da cena
 
 O manifesto aponta para um ficheiro Blender e contém pelo menos uma vista. Cada pose contém `[x,y,z,yaw,pitch]` e pode incluir `[f,cx,cy]` em unidades do sensor de referência 1536 × 1024. O espaço é métrico, Z vertical, +Y em frente com yaw zero. Os ângulos da câmara são radianos. As rotações XYZ dos objetos são graus e compõem-se na ordem Rz Ry Rx.
 
-O resultado de `--data-only` é JSON com geometria, imagens codificadas, perfis, código dos shaders, materiais, iluminação e informação para edições. A publicação pode adicionar referências e o laboratório do manifesto original. O formato de dados compilados é interno à versão. O formato persistente das edições tem uma versão própria.
+O formato persistente da compilação é a [biblioteca de recursos v1](ASSETS.md). O manifesto `.rw` usa `format = renderware.scene` e `version = 1`. O formato de edições mantém a sua própria versão.
 
-O motor consome os buffers de entrada e liberta campos grandes após a transferência. Para abrir duas instâncias completas, cria uma entrada independente para cada uma. Evita clonar os buffers durante o desenho.
+O resultado de `--data-only` é a projeção JSON para execução. Tem `assetVersion = 1`, `materials.main`, `materials.local` e `surfaceLayout`. A tabela de materiais já não faz parte da iluminação. A informação para reconstruir as arestas fica no compilador. Apenas as correções resultantes seguem para o navegador. A publicação acrescenta as referências e o laboratório quando recebe um manifesto de autoria compatível.
+
+O motor aceita a mesma descrição em duas instâncias com contextos gráficos separados. Os dados e a fonte dos recursos devem permanecer disponíveis enquanto uma nova instância possa precisar deles. A libertação explícita das secções DOM de arranque é exclusiva do leitor portátil de utilização única.
 
 ## API da cena
 

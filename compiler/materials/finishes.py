@@ -1,11 +1,11 @@
 import numpy as np
-import base64
+from contracts.assets import FINISH_SEED, FINISH_SIDE, FINISHES
 
-def assign_recipes(lighting,recipes):
-    if any(int(i)>=len(lighting["materials"]) for i in recipes):raise ValueError("Unknown finish material")
-    for i,m in enumerate(lighting['materials']):
+def assign_recipes(materials,recipes):
+    if any(int(i)>=len(materials) for i in recipes):raise ValueError("Unknown finish material")
+    for i,m in enumerate(materials):
         micro=m.get('surfaceDetail')
-        kind=recipes.get(str(i)) or (('woven' if micro[0] else 'mineral') if micro else None)
+        kind=recipes.get(str(i)) or m.get('recipe') or (('woven' if micro[0] else 'mineral') if micro else None)
         if kind:
             if 'rmTile' in m:raise ValueError('Map already present')
             m['recipe']=kind
@@ -15,15 +15,15 @@ def detail_table(materials):
     for m in materials:
         name=m.get('recipe')
         scale=m['surfaceDetail'][0]/40 if name=='woven' and 'surfaceDetail' in m else 2.4
-        rows.append([float([None,'grain','pebble','mineral','woven'].index(name)-1),0. if name=='grain' else scale])
+        rows.append([float(FINISHES.index(name) if name else -1),0. if name=='grain' else scale])
     return rows
 
-def surfaces(assets):
+def surfaces():
     """Linear periodic slopes, roughness offsets and micro-cavity, independent of color."""
     from scipy.ndimage import gaussian_filter,distance_transform_edt
-    size=256
+    size=FINISH_SIDE
     y,x=np.mgrid[:size,:size]
-    rng=np.random.default_rng(315)
+    rng=np.random.default_rng(FINISH_SEED)
     def noise(s):
         a=gaussian_filter(rng.standard_normal(x.shape),s,mode='wrap')
         return a/a.std()
@@ -40,4 +40,5 @@ def surfaces(assets):
     u=x*(2*np.pi*40/size)+.34*noise(11)
     v=y*(2*np.pi*42/size)+.32*noise(9)
     woven=pack(.38*(np.sin(u)+np.sin(v))+.45*np.cos(.5*u)*np.cos(.5*v)+.1*noise(.8),noise((2,8)),.22)
-    assets['surfaceData']=base64.b64encode(np.stack([grain,pebble,mineral,woven]).tobytes()).decode()
+    layers=dict(grain=grain,pebble=pebble,mineral=mineral,woven=woven)
+    return np.stack([layers[key] for key in FINISHES]).tobytes()

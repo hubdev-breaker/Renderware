@@ -1,5 +1,4 @@
 """Compact per-surface samples used by the differential transport worker."""
-import base64
 import numpy as np
 from PIL import Image
 
@@ -46,7 +45,7 @@ def samples(out,assets,side=320):
     bounds=np.asarray(field['dim'])*field['cell']
     def page(local,width):
         take=np.flatnonzero(is_local==local)
-        if not len(take):return ''
+        if not len(take):return b''
         attr,tid=raster(mesh,faces[take],width)
         inside=tid>=0
         owner=ids[take[tid[inside]]]
@@ -59,7 +58,7 @@ def samples(out,assets,side=320):
         n/=np.maximum(np.abs(n).sum(axis=1,keepdims=True),1e-8)
         octa=np.where(n[:,2:3]>=0,n[:,:2],(1-np.abs(n[:,1::-1]))*np.where(n[:,:2]<0,-1,1))
         normals=np.rint((octa+1)*127.5).astype('u1')
-        materials=assets['aux'] if local else assets['lighting']['materials']
+        materials=assets['materials']['local' if local else 'main']
         color=np.zeros((len(a),3))
         for idx,m in enumerate(materials):
             t=np.rint(a[:,13]).astype(int)==idx
@@ -93,5 +92,5 @@ def samples(out,assets,side=320):
             val=(np.exp2(raw/(25.5 if curve==32 else 51))-1)/curve
         reflected=np.rint(255*np.sqrt(np.clip(color,0,.96))).astype('u1')
         light=np.clip(np.rint(np.log2(1+32*val)*25.5),0,255).astype('u1')
-        return base64.b64encode(b''.join(x.tobytes() for x in (labels,xyz,normals,reflected,light))).decode()
+        return b''.join(x.tobytes() for x in (labels,xyz,normals,reflected,light))
     return dict(side=side,main=page(False,side),aux=page(True,side//2))

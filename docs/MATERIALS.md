@@ -14,6 +14,8 @@ O adaptador [principled.py](../compiler/blender/principled.py) lê os nós do Bl
 
 O caminho de Principled lê também IOR, verniz, anisotropia, transmissão e dispersão dentro dos limites do shader. A semelhança com o Cycles depende do material, do bake e da representação da iluminação. Os modelos de transporte são diferentes.
 
+Cada material é guardado com identidade própria. As imagens ligam-se pelo conteúdo. Os parâmetros da iluminação dependentes da cena são guardados à parte. Para aplicar uma das receitas da biblioteca a outro material Blender, usa `apply_finish(store, identifier, mat)`. A propriedade `rw_finish` seleciona o acabamento e uma indicação explícita em `render.finishes` tem precedência. Os mapas de rugosidade e metal empacotados excluem o acabamento procedural. Ver [exemplo de reutilização](ASSETS.md).
+
 ## Como usar um gerador
 
 1. Guarda o gerador, os parâmetros, a semente e as dependências junto do conteúdo. Produz uma malha estática avaliada pelo Blender.
@@ -23,4 +25,4 @@ O caminho de Principled lê também IOR, verniz, anisotropia, transmissão e dis
 
 Os acabamentos `grain`, `woven`, `mineral` e `pebble` produzem padrões periódicos determinísticos de relevo, variação de rugosidade e oclusão de microdetalhe. Há restrições de combinação com mapas tangentes. O compilador rejeita combinações incompatíveis. Uma textura periódica por si só não resolve descontinuidades de escala ou orientação entre superfícies.
 
-A 3.22 preserva o mesmo subconjunto de materiais. Malhas avaliadas ficam estáticas. Grafos arbitrários do Blender e alterações procedurais contínuas em runtime exigem preparação adicional.
+A 3.23 preserva o mesmo subconjunto de materiais. Malhas avaliadas ficam estáticas. Grafos arbitrários do Blender e alterações procedurais contínuas em runtime exigem preparação adicional.

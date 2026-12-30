@@ -112,7 +112,7 @@ async function run(name,launch=false,fault="",root="dist",sample=false){
  assert.equal(peak,1);
  for(const item of [manifest.direct,manifest.indirect,manifest.radiance,...Object.values(manifest.refs),
            fault==='light'?manifest.map:manifest.mapSmall]){
-   for(const [file] of item.parts||[])assert(!files.includes(name+'/'+file),'eager load '+file);
+   for(const [file] of item.parts||[])assert(!files.includes(manifest.folder+file),'eager load '+file);
  }
  console.log(name,fault||'initial',files.length,'files',total,'chars');
  if(process.env.PORTABLE)assert.equal(files.length,0);

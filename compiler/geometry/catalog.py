@@ -1,12 +1,12 @@
 """Per-draw labels, bounds, slots and matching concave UV edges."""
 import numpy as np
-import base64,itertools
+import itertools
 
 def describe(assets,labels):
-    v=np.frombuffer(base64.b64decode(assets['mesh']),'u1').reshape(-1,44)
+    v=np.frombuffer(assets['mesh'],'u1').reshape(-1,44)
     a=v[:,:40].copy().view('<f4')
     size=assets['indexSize']
-    indices=np.frombuffer(base64.b64decode(assets['index']),'<u%d'%size)
+    indices=np.frombuffer(assets['index'],'<u%d'%size)
     order={d[0]:i for i,d in enumerate(sorted(assets['draws']))}
     rows=[];matches={}
     for offset,n,*_,gate,base in assets['draws']:

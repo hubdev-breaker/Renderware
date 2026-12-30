@@ -17,14 +17,16 @@ Cada linha permite referências dentro do próprio componente. A tabela indica a
 | Leitor | Contratos, motor, projeção e recursos |
 | Entrada `player/inspect.mjs` | Leitor e inspetor |
 | Entrada `player/viewer.mjs` | Leitor e respetivas dependências, sem ferramentas |
-| Adaptador Blender | Materiais |
-| Geometria e materiais do compilador | Nenhum módulo de outra área |
+| Biblioteca de recursos | Contratos |
+| Adaptador Blender | Materiais, contratos e biblioteca de recursos |
+| Geometria do compilador | Nenhum módulo de outra área |
+| Materiais do compilador | Contratos |
 | Iluminação do compilador | Materiais |
 | Gerador GLSL | Materiais, ficheiro de perfis e fontes GLSL |
-| Montagem dos dados | Geometria, materiais, iluminação e gerador GLSL |
+| Montagem dos dados | Biblioteca de recursos, geometria, materiais, iluminação e gerador GLSL |
 | Coordenação da compilação | Contratos, plano seletivo e processos de compilação |
-| Publicação | Módulos próprios e leitura dos ficheiros de apresentação |
-| CLI | Compilação e publicação opcional |
+| Publicação | Biblioteca de recursos, contratos e ficheiros de apresentação |
+| CLI | Biblioteca de recursos, compilação e publicação opcional |
 
 ## Fronteiras que não aparecem nas importações
 
@@ -32,6 +34,7 @@ Cada linha permite referências dentro do próprio componente. A tabela indica a
 - O inspetor recebe a câmara por valor, um indicador de movimento e funções de leitura e comando. Os controlos que procura por identificador pertencem ao painel ou ao botão de abertura. As marcas HTML do inspetor não podem conter scripts nem manipuladores de eventos embutidos. Os módulos do painel pedem os dados ao leitor e usam a função de acesso aos controlos do painel. O contexto gráfico, o canvas e o catálogo bruto ficam fora desse contrato.
 - O worker recebe dados serializáveis e transfere os buffers de saída. A função do solver tem de se manter autónoma. O teste do pacote executa o seu código serializado num contexto separado.
 - A seleção de objetos, canais e sondas pertence ao painel. A interpretação dos quatro bytes de uma medição pertence a `diagnostics.mjs`.
+- A biblioteca valida o tipo, a identidade e a versão dos recursos. O motor aceita a descrição de execução v1. O adaptador de navegador gere o ciclo de vida dos dados incorporados. A GPU não escreve nos dados de entrada.
 - A compilação lê os perfis e as fontes GLSL a partir do projeto. Os processos de bake usam uma pasta temporária exclusiva e recebem parâmetros por ambiente. O compilador pode ser executado sem instalar o leitor.
 - Os testes que comparam versões anteriores aceitam o antigo diretório `core/` apenas como entrada externa. O produto atual não carrega esse código.
 

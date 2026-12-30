@@ -11,7 +11,7 @@ def run():
     audit()
     with tempfile.TemporaryDirectory() as tmp:
         wd=Path(tmp)
-        for part in ('compiler','contracts'):
+        for part in ('assets','compiler','contracts'):
             shutil.copytree(root/part,wd/part)
         shutil.copy(root/'compile.py',wd)
         for name in ['scene.json','unit.blend']:shutil.copy(root/'examples/fixture'/name,wd)

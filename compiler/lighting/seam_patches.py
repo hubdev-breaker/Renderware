@@ -1,19 +1,18 @@
 import numpy as np
-import base64
 
-def seam_patches(assets):
+def seam_patches(assets,borders):
     """Reconcile short strips only on matching material returns, in linear light."""
     import io
     from PIL import Image
     fixes={}
     for key in ['map','mapSmall','indirect']:
         fixes[key]=[]
-        if not assets['borders']:continue
-        im=np.array(Image.open(io.BytesIO(base64.b64decode(assets[key].split(',')[1]))).convert('RGB'))
+        if not borders:continue
+        im=np.array(Image.open(io.BytesIO(assets[key][1])).convert('RGB'))
         size=len(im)
         scale=25.5 if assets['lighting'].get('curve')==32 else 51.
         lut=np.exp2(np.arange(256)/scale)-1
-        for pair in assets['borders']:
+        for pair in borders:
             p=np.array(pair)*size-.5
             vec=p[:,1]-p[:,0]
             lens=np.linalg.norm(vec,axis=1)
@@ -41,5 +40,5 @@ def seam_patches(assets):
             for i in (0,1):
                 y,x=bounds[:,:,i].min((0,2)).tolist()
                 b,r=(bounds[:,:,i].max((0,2))+1).tolist()
-                fixes[key].append([x,y,r-x,b-y,base64.b64encode(im[y:b,x:r].tobytes()).decode()])
-    assets['patches']=fixes
+                fixes[key].append([x,y,r-x,b-y,im[y:b,x:r].tobytes()])
+    return fixes

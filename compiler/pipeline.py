@@ -1,4 +1,4 @@
-"""Build a self-contained scene payload in a private working directory."""
+"""Compile into a shared store and publish the scene manifest last."""
 from pathlib import Path
 import subprocess,tempfile,json,shutil,sys,os,hashlib
 from contracts.manifest import validate
@@ -18,6 +18,7 @@ def fingerprint(src, config, folder=None):
 
 def compile_scene(manifest,dest,reuse=False,spp=24,size=2048,rig=None,selective=False):
     manifest,dest=manifest.resolve(),dest.resolve()
+    if dest.suffix != '.rw':raise ValueError('Expected a .rw manifest')
     spec=json.loads(manifest.read_text())
     validate(spec)
     if selective and rig is None:raise ValueError('--selective requires --rig')
@@ -82,11 +83,11 @@ def compile_scene(manifest,dest,reuse=False,spp=24,size=2048,rig=None,selective=
                     run(*blender,'-P',backend/'local_bake.py',pass_name=component)
                 run(*blender,'-P',backend/'emitters.py','-P',backend/'thickness.py')
                 for stage in ['local_ggx','local_maps']:run(sys.executable,'-m',stages[stage])
-        run(sys.executable,'-m','compiler.build')
+        run(sys.executable,'-m','compiler.build',str(dest.parent))
         if not reuse and rig is None:
             data=dict(input=signature,spp=spp,size=size,files={name:hashlib.sha256((out/name).read_bytes()).hexdigest() for name in names})
             cache.mkdir(exist_ok=True)
             for name in names:shutil.copyfile(out/name,cache/name)
             (cache/'manifest.json').write_text(json.dumps(data,indent=2))
-        (out/'scene-data.json').replace(dest)
+        (out/'scene.rw').replace(dest)
         print(dest,dest.stat().st_size,'bytes')

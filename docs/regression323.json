@@ -1,0 +1,309 @@
+{
+  "baseline": "7e2f57bb8ce2062453f3da4ca37e455f5a7a954c",
+  "version": "3.23",
+  "resources": {
+    "types": {
+      "lighting": 2,
+      "uv": 51,
+      "png": 23,
+      "volume": 2,
+      "cells": 99,
+      "samples": 4,
+      "patch": 144,
+      "placement": 2,
+      "geometry": 51,
+      "indices": 51,
+      "vertices": 51,
+      "jpeg": 10,
+      "recipe": 4,
+      "rgba8": 4,
+      "material": 46,
+      "programs": 2
+    },
+    "unique": 546,
+    "shared": 9,
+    "shared_bytes": 1049163,
+    "scene_counts": {
+      "Casa": 379,
+      "Aurea": 176
+    },
+    "manifest_bytes": {
+      "Casa": 2895,
+      "Aurea": 1528
+    },
+    "store_bytes": 92549708,
+    "distribution_bytes_322": 140306067,
+    "distribution_bytes_323": 138909180,
+    "web_parts": 66
+  },
+  "gates": [
+    "resources PASS",
+    "isolation PASS",
+    "rebake PASS",
+    "reuse PASS",
+    "alternate PASS",
+    "pack PASS",
+    "parts PASS",
+    "replay PASS",
+    "audit PASS",
+    "full PASS",
+    "mobile PASS",
+    "player PASS",
+    "exceptions PASS",
+    "edits PASS",
+    "geometry PASS",
+    "verify PASS"
+  ],
+  "architecture": {
+    "js_modules": 36,
+    "js_edges": 50,
+    "python_modules": 50,
+    "python_edges": 62,
+    "negative_controls_rejected": 33,
+    "violations": 0
+  },
+  "RGB_384x256": {
+    "Casa": {
+      "fields": 43,
+      "cameras": 16,
+      "hybrid": {
+        "off": {
+          "changed_pixels": 0,
+          "mae_cycles_255": 8.44481
+        },
+        "color": {
+          "changed_pixels": 0,
+          "mae_cycles_255": 7.46467
+        },
+        "light": {
+          "changed_pixels": 0,
+          "mae_cycles_255": 7.2772
+        },
+        "move": {
+          "changed_pixels": 0,
+          "mae_cycles_255": 8.82571
+        },
+        "remove": {
+          "changed_pixels": 0,
+          "mae_cycles_255": 7.47371
+        }
+      },
+      "static": 74
+    },
+    "Aurea": {
+      "fields": 43,
+      "cameras": 10,
+      "hybrid": {
+        "off": {
+          "changed_pixels": 0,
+          "mae_cycles_255": 9.86407
+        },
+        "color": {
+          "changed_pixels": 0,
+          "mae_cycles_255": 9.47885
+        },
+        "light": {
+          "changed_pixels": 0,
+          "mae_cycles_255": 10.17242
+        },
+        "move": {
+          "changed_pixels": 0,
+          "mae_cycles_255": 9.91913
+        },
+        "remove": {
+          "changed_pixels": 0,
+          "mae_cycles_255": 10.18423
+        }
+      },
+      "static": 50
+    }
+  },
+  "changed_pixels_vs_baseline": 0,
+  "profiles_540x360_vs_same_profile_default": {
+    "Casa": {
+      "light-0-0": {
+        "mae": 0.0,
+        "peak": 0
+      },
+      "light-0-1": {
+        "mae": 0.0,
+        "peak": 0
+      },
+      "light-1-0": {
+        "mae": 0.107467420399189,
+        "peak": 6
+      },
+      "light-1-1": {
+        "mae": 0.107467420399189,
+        "peak": 6
+      },
+      "medium-0-0": {
+        "mae": 0.0,
+        "peak": 0
+      },
+      "medium-0-1": {
+        "mae": 0.0,
+        "peak": 0
+      },
+      "medium-1-0": {
+        "mae": 0.09817558526992798,
+        "peak": 6
+      },
+      "medium-1-1": {
+        "mae": 0.09817558526992798,
+        "peak": 6
+      },
+      "maximum-0-0": {
+        "mae": 0.0,
+        "peak": 0
+      },
+      "maximum-0-1": {
+        "mae": 0.0,
+        "peak": 0
+      },
+      "maximum-1-0": {
+        "mae": 0.08604252338409424,
+        "peak": 5
+      },
+      "maximum-1-1": {
+        "mae": 0.08604252338409424,
+        "peak": 5
+      }
+    },
+    "Aurea": {
+      "light-0-0": {
+        "mae": 0.0,
+        "peak": 0
+      },
+      "light-0-1": {
+        "mae": 0.0,
+        "peak": 0
+      },
+      "light-1-0": {
+        "mae": 0.13633058965206146,
+        "peak": 6
+      },
+      "light-1-1": {
+        "mae": 0.13633058965206146,
+        "peak": 6
+      },
+      "medium-0-0": {
+        "mae": 0.0,
+        "peak": 0
+      },
+      "medium-0-1": {
+        "mae": 0.0,
+        "peak": 0
+      },
+      "medium-1-0": {
+        "mae": 0.095884770154953,
+        "peak": 9
+      },
+      "medium-1-1": {
+        "mae": 0.095884770154953,
+        "peak": 9
+      },
+      "maximum-0-0": {
+        "mae": 0.0,
+        "peak": 0
+      },
+      "maximum-0-1": {
+        "mae": 0.0,
+        "peak": 0
+      },
+      "maximum-1-0": {
+        "mae": 0.07877057790756226,
+        "peak": 5
+      },
+      "maximum-1-1": {
+        "mae": 0.07877057790756226,
+        "peak": 5
+      }
+    }
+  },
+  "node_mock_dispatch": {
+    "order": [
+      "3.22",
+      "3.23",
+      "3.23",
+      "3.22"
+    ],
+    "runs": {
+      "Casa": [
+        {
+          "signature": "6a0cfd1a655f0988c7129f489d322af60ad268e5d50f10709127a074a27df763",
+          "recorded": 3483,
+          "draws": 93512,
+          "medianBlocksMs": [
+            0.24209428333333563,
+            0.11908425833333543,
+            0.21470894166666313,
+            0.10758514999999988
+          ]
+        },
+        {
+          "signature": "6a0cfd1a655f0988c7129f489d322af60ad268e5d50f10709127a074a27df763",
+          "recorded": 3483,
+          "draws": 93512,
+          "medianBlocksMs": [
+            0.09791523333333316,
+            0.1469829749999993,
+            0.15442320000000412,
+            0.10212070833333656
+          ]
+        },
+        {
+          "signature": "6a0cfd1a655f0988c7129f489d322af60ad268e5d50f10709127a074a27df763",
+          "recorded": 3483,
+          "draws": 93512,
+          "medianBlocksMs": [
+            0.22081040833333343,
+            0.11575912499999959,
+            0.09732311666666646,
+            0.13147842500000023
+          ]
+        }
+      ],
+      "Aurea": [
+        {
+          "signature": "438c4b378940dd2f7bcc4814559194ff40cefceaebd190e9c1fcded1a437a1dc",
+          "recorded": 4499,
+          "draws": 120921,
+          "medianBlocksMs": [
+            0.18507144166666573,
+            0.21524449166666576,
+            0.12804992499998966,
+            0.21110024999999646
+          ]
+        },
+        {
+          "signature": "438c4b378940dd2f7bcc4814559194ff40cefceaebd190e9c1fcded1a437a1dc",
+          "recorded": 4499,
+          "draws": 120921,
+          "medianBlocksMs": [
+            0.09653260833333661,
+            0.09355417499999324,
+            0.1542727083333375,
+            0.09677037500000552
+          ]
+        },
+        {
+          "signature": "438c4b378940dd2f7bcc4814559194ff40cefceaebd190e9c1fcded1a437a1dc",
+          "recorded": 4499,
+          "draws": 120921,
+          "medianBlocksMs": [
+            0.1169473916666675,
+            0.10993161666666158,
+            0.07604036666666616,
+            0.11183654166666959
+          ]
+        }
+      ]
+    }
+  },
+  "portable_sha256": {
+    "Aurea-3.23.html": "e21e56a90a361ef1d967aa78da991d00d4279e8b406764b9c88d1ea9848c4887",
+    "Casa-3.23.html": "5579ea6ba3af39c11a5ba4ac04bd7feab39d1ef4be71c307e80ba54a01078ef3",
+    "Renderware-3.23-Assets.zip": "ab47be241c28d3d2c7e770def64b14a923abc6171f424926a4d935d78a0a4396"
+  }
+}

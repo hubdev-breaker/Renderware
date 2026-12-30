@@ -1,7 +1,13 @@
 // Produce the exact job inputs for both the runtime and the offscreen test.
 const fs=require('fs'),path=require('path'),assert=require('assert');
 const cases=require('./edits.json'),dir=process.argv[2],core=process.argv[3];
-const factory=core?Function(fs.readFileSync(path.join(core,'hybrid.js'),'utf8')+';return transportSolver')():require('../runtime/lighting/solver.mjs').transportSolver;
+const factory=core&&fs.existsSync(path.join(core,'solver.mjs'))?require(path.resolve(core,'solver.mjs')).transportSolver:core?Function(fs.readFileSync(path.join(core,'hybrid.js'),'utf8')+';return transportSolver')():require('../runtime/lighting/solver.mjs').transportSolver;
+// The resource store canonicalises JSON keys. Canonicalise both job envelopes
+// before byte comparison, preserving array order and the exact binary payloads.
+function jobJSON(data){
+  return JSON.stringify(data,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)
+    ?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v)
+}
 for(const [name,c] of Object.entries(cases)){
   const stem=path.join(dir,name);
   const a=JSON.parse(fs.readFileSync(stem+'.json','utf8'));
@@ -32,7 +38,7 @@ for(const [name,c] of Object.entries(cases)){
     console.log(name,test,Math.round(performance.now()-start),'ms',data.size,data.shape);
     for(const k of ['rgb','patch'])if(data[k])data[k]=Buffer.from(data[k].buffer,data[k].byteOffset,data[k].byteLength).toString('base64');
     const f=stem+'-'+test;
-    fs.writeFileSync(f+'.job',JSON.stringify({...data,idx:object?i:-1,offset,remove,lights}));
+    fs.writeFileSync(f+'.job',jobJSON({...data,idx:object?i:-1,offset,remove,lights}));
     const objects=object?[{name:c.object,pivot,p,scale:[1,1,1],rotation:[0,0,0],...(remove?{hidden:true}:{})}]:[];
     fs.writeFileSync(f+'.json',JSON.stringify({version:2,scene:a.title,lights:scene,probes,objects}));
   }

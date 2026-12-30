@@ -1,30 +1,28 @@
-# Renderware 3.22 · Compilador, motor e inspetor independentes
+# Renderware 3.23 · Biblioteca de recursos
 
-[Descarregar as duas cenas](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/download/3.22.zip) · [Projeto completo](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/release/3.22.zip) · [Versão 3.21](https://github.com/hubdev-breaker/Renderware/tree/release/3.21)
+[Descarregar as duas cenas](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/download/3.23.zip) · [Projeto completo](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/release/3.23.zip) · [Versão 3.22](https://github.com/hubdev-breaker/Renderware/tree/release/3.22)
 
-Extrai o ZIP, abre `index.html` e escolhe **Casa** ou **Áurea**. Mantém as subpastas de `dist/` junto dos HTML. O leitor usa WebGL 2 e os recursos da pasta extraída.
+Extrai o ZIP e abre `index.html`. Escolhe a Casa ou a Áurea. Mantém os HTML e a pasta partilhada `dist/parts/` juntos. O leitor usa WebGL 2. Cada edição portátil também pode ser aberta individualmente.
 
-## O que mudou na 3.22
+## Começar a desenvolver
 
-O compilador pode gerar os dados sem instalar o leitor. O motor desenha sem conhecer o DOM. O leitor liga os controlos e a navegação ao motor. O inspetor é opcional e só pede alterações através de comandos. O estado da cena, o histórico, o transporte de luz e os recursos gráficos ficam no motor.
+A geometria, os materiais PBR, as receitas procedurais e a iluminação compilada têm identidades próprias. O compilador escreve os dados uma vez e o publicador prepara os ficheiros do navegador sem ler HTML de uma compilação anterior. O motor pode abrir duas sessões com a mesma descrição de entrada.
 
-- [Como começar a programar](docs/PROGRAMMING.md) · [Migração da 3.21](docs/COMPATIBILITY.md)
+- [Biblioteca e exemplos de reutilização](docs/ASSETS.md) · [Programar para o Renderware](docs/PROGRAMMING.md)
 - [Responsabilidades](docs/ARCHITECTURE.md) · [Dependências permitidas](docs/DEPENDENCIES.md)
-- [Contratos de dados e comandos](docs/CONTRACT.md) · [Materiais e conteúdo procedural](docs/MATERIALS.md)
-- [Testes de isolamento, fidelidade e desempenho](docs/BENCHMARKS.md) · [Medições](docs/regression322.json)
+- [Contrato de execução](docs/CONTRACT.md) · [Materiais](docs/MATERIALS.md) · [Migração da 3.22](docs/COMPATIBILITY.md)
+- [Relatório de verificação](docs/BENCHMARKS.md) · [Resultados](docs/regression323.json)
 
-Para experimentar as duas apresentações sobre o mesmo ficheiro de cena, instala as dependências indicadas no guia e executa na raiz do projeto completo.
+Na raiz do projeto completo, instala as dependências descritas no guia. Os comandos seguintes restauram as fontes, compilam os dois manifestos e publicam os leitores.
 
 ```sh
-python3 restore.py
-python3 compile.py examples/fixture/scene.json build/unit.json --data-only --size 256 --spp 4
-python3 -m distribution.bundle build/unit.json build/unit.html
-python3 -m distribution.bundle build/unit.json build/viewer.html --no-inspector
+python3 -m pip install -r requirements.txt
+make scenes
+make publish
 make audit
 ```
 
-Usa `make check` para a bateria alargada com Blender, Node e Mesa. A comparação com a 3.21 exige também os dados de controlo indicados no relatório. As medições das versões anteriores permanecem abaixo para consulta.
-
+Se já tens as duas cenas compiladas com a pasta `objects/`, coloca-as em `build/scenes/` e executa apenas `make publish`. Usa `make derivatives` para obter os HTML de teste, os portáteis e as versões sem inspetor em `build/`. A bateria alargada usa `make check`.
 
 ### Se a cena não abrir
 
@@ -116,122 +114,6 @@ Com `--selective`, o compilador verifica a assinatura e os ficheiros do cache or
 
 As edições usam uma pasta temporária, mantendo o Blender e o cache de origem intactos. O modo sem `--selective` permite escolher uma resolução nova. A reconstrução do HTML final continua a empacotar a cena inteira.
 
-## Resultados da 3.21
-
-### Referências e qualidade
-
-As dez edições usam as mesmas 12 referências Cycles a 256 amostras por píxel da 3.20. O [comparador](docs/gi/index.html) permite ver as imagens da Casa e da Áurea com luz desligada, cor alterada, luz deslocada, objeto deslocado e objeto removido. Os shaders foram executados em Mesa GLES, Medium, 384 × 256, com as sondas atualizadas.
-
-| Erro médio RGB em 255 ↓ | Pré-híbrida 3.21 | Híbrida 3.20 | Híbrida 3.21 |
-| --- | ---: | ---: | ---: |
-| Imagem final | 10,59 | 9,02 | 8,91 |
-| Variação causada pela edição | 7,25 | 3,63 | 3,57 |
-
-A primeira linha compara a imagem final com o Cycles. A segunda compara a alteração face à imagem original de cada motor. A imagem final melhorou em oito casos face à 3.20. As exceções foram deslocar a luz e retirar o cadeirão na Áurea. O erro da variação melhorou em cinco casos face à 3.20 e nos dez face à pré-híbrida atual.
-
-Também utilizámos [26 vistas sem alterações](docs/gi/static.json) com referências Cycles a 96 amostras por píxel. Sem MSAA, o erro médio subiu de 9,6485 para 9,6645. A semelhança estrutural média subiu de 0,6820 para 0,6836, com melhoria em 19 vistas. Com MSAA 4× o erro passou de 10,2577 para 10,3021. A qualidade estática ainda depende da vista.
-
-| Canto do corredor · 451 × 768 | 3.20 | 3.21 | Cycles a 192 amostras |
-| --- | --- | --- | --- |
-| Imagem | [Anterior](docs/gi/render320-portrait.png) | [Atual](docs/gi/render321-portrait.png) | [Referência nova](docs/gi/cycles-portrait.png) |
-| Só luz | [Anterior](docs/gi/light320-portrait.png) | [Atual](docs/gi/light321-portrait.png) | — |
-
-Na captura de teste, o contraste das manchas já era visível no passe Só luz. Na imagem completa, a variação local caiu 37% na parede esquerda, 43% na direita e 22% no teto. A [medição](docs/gi/portrait.json) usa o desvio padrão da diferença entre duas gaussianas de 2 e 11 píxeis aplicadas à luminância apresentada. Inclui variações de textura e penumbra. A faixa de sombra na junta continua mais escura do que no Cycles. A nova reconstrução multiescala opera no compilador sobre a irradiância linear. Uma leitura do atlas substitui as cinco leituras anteriores por fragmento.
-
-### Oclusão e reflexos
-
-Cada célula de 4,2 cm destas cenas guarda oito bits de ocupação. A visibilidade direta usa subcélulas de 2,1 cm e salta espaço livre com um limite conservador da distância. As trocas indiretas continuam a usar a grelha base. A [comparação com a geometria no Blender](docs/gi/rays.json) usa um em cada 13 raios elegíveis por emissor, com afastamento de 1 mm nas extremidades.
-
-| Visibilidade binária | Raios | Erro 3.20 | Erro 3.21 |
-| --- | ---: | ---: | ---: |
-| Casa | 141 866 | 7,55% | 4,22% |
-| Áurea | 111 276 | 10,75% | 8,59% |
-| Conjunto | 253 142 | 8,96% | 6,14% |
-
-Ainda há 10 552 fugas e 4 992 bloqueios indevidos. A comparação abrange a geometria original sob várias luzes, incluindo uma luz deslocada. O teste da imagem inclui também as alterações geométricas.
-
-No [teste angular](tests/angular.py) de uma função conhecida que atravessa a fronteira entre duas faces, o erro médio absoluto passou de 0,012365 para 0,009467 em Medium e para 0,009072 em Maximum. O teste isola o filtro GLSL com rugosidade de 0,04. A precisão da radiância real continua dependente da posição das sondas, das caixas de paralaxe e dos objetos visíveis a partir das sondas. O custo máximo do conjunto de capturas RGBA8 com mipmaps sobe de cerca de 3 MiB em Light para 6,75 MiB em Medium e 12 MiB em Maximum. A referência temporária de objetos pode ocupar mais 2,25, 5,06 ou 9 MiB. A alocação é feita ao usar as capturas.
-
-### Desempenho
-
-O [registo de tempos](docs/gi/benchmark.json) separa a preparação e a execução. Duas medições por versão em ordem ABBA no Node, com um solucionador por cena. A 3.21 antecipa o cálculo do grafo num Worker quando a híbrida está selecionada e o navegador tem disponibilidade. A primeira edição pode esperar se a preparação ainda estiver em curso.
-
-| Cálculo em ms | Casa 3.20 | Casa 3.21 | Áurea 3.20 | Áurea 3.21 |
-| --- | ---: | ---: | ---: | ---: |
-| Preparação separada | — | 1 275,5 | — | 647,5 |
-| Desligar a luz | 1 966 | 289 | 1 035 | 304,5 |
-| Alterar a cor | 119,5 | 94 | 109 | 149 |
-| Deslocar a luz | 346,5 | 350,5 | 296 | 227,5 |
-| Mover a poltrona | 1 561 | 1 667,5 | 845,5 | 1 007,5 |
-| Remover a poltrona | 827 | 930,5 | 670 | 818 |
-
-O tempo médio por edição passou de 777,55 para 583,80 ms com o grafo já preparado. Incluindo a preparação, ficou em 776,10 ms. A geometria fina tem um custo visível ao mover ou retirar uma malha. Estas medições excluem a transferência e o tempo de captura das sondas.
-
-| Variação mediana emparelhada do tempo por fotograma | Casa | Áurea |
-| --- | ---: | ---: |
-| Cena original · 3.21 face à 3.20 | −5,69% | −1,70% |
-| Luz deslocada · híbrida face à pré-híbrida 3.21 | −19,17% | −20,37% |
-
-Usámos Mesa GLES por software com quatro threads, Medium, 384 × 256, seis pares de aquecimento e 20 pares alternados. A segunda linha compara modos dentro da 3.21 depois da atualização. Faltam medições em GPU de Windows e Android, incluindo a latência entre o gesto e o último reflexo atualizado.
-
-### Repetir os testes históricos da 3.21
-
-Depois de restaurar os ficheiros, as pastas de controlo devem conter os HTML autónomos anteriores e o respetivo diretório de código. O teste das sombras lê os dados preparados pelo comparador. As duas opções de empacotamento abaixo guardam a versão com subpastas e a versão portátil separadamente.
-
-```sh
-python3 restore.py
-python3 compile.py examples/atrium/scene.json /tmp/rw321/Casa.html --cached
-python3 compile.py examples/aurea/scene.json /tmp/rw321/Aurea.html --cached
-for scene in Casa Aurea; do
-  python3 -m distribution.web_package "/tmp/rw321/$scene.html" dist
-  python3 -m distribution.web_package "/tmp/rw321/$scene.html" /tmp/portable --portable
-done
-python3 tests/compare.py /tmp/estudo /tmp/rw321 ../controlo-320
-python3 tests/sweep.py /tmp/regressao ../controlo-319 ../controlo-320 /tmp/rw321
-node tests/visibility.cjs /tmp/estudo ../controlo-320
-blender -b --python-exit-code 1 -P tests/visibility.py -- /tmp/estudo
-CORNER=1 SPP=192 blender -b examples/atrium/scene.blend --python-exit-code 1 -P tests/cycles_edits.py -- /tmp/estudo
-python3 tests/stains.py ../controlo-320/Casa.html /tmp/rw321/Casa.html /tmp/estudo
-python3 tests/angular.py ../controlo-320/Casa.html /tmp/rw321/Casa.html
-python3 tests/benchmark.py /tmp/estudo /tmp/rw321 ../controlo-320
-node tests/lighting.cjs
-node tests/bundle.cjs
-node tests/bundle.cjs --faults
-PORTABLE=/tmp/portable node tests/bundle.cjs
-python3 tests/package.py /tmp/rw321 dist /tmp/portable
-node tests/gallery.cjs
-```
-
-### Superfícies e validação
-
-Os bakes novos mantêm os passes em float32 durante o tratamento, filtram segundo a variância e codificam HDR em RGB8 com uma curva logarítmica mais precisa nas sombras. A distribuição incluída reutiliza o transporte 3.15, aplica reconstrução em luz linear e reconcilia 24 pares de arestas côncavas da Casa. Preserva o contraste de fronteiras de iluminação fortes. Não foram calculados novos percursos de luz para os dois exemplos completos.
-
-Os acabamentos usam quatro mapas periódicos procedurais de 256², independentes da cor. Os canais guardam as duas componentes da inclinação, a variação da rugosidade e a micro-oclusão. A madeira usa as UV originais. O couro, o revestimento mineral e os tecidos usam projeção espacial. Os parâmetros continuam a ser aproximações artísticas. Os mapas de normais e metal/rugosidade já fornecidos pelo autor têm um caminho separado.
-
-[Canais da Áurea](docs/visor/canais.jpg) · [Comparação do canto da Casa](docs/visor/canto.jpg) · [Código da medição](tests/corner.py)
-
-No teste histórico da 3.15 em Light, 691 × 1374, a diferença entre as médias RGB de duas faixas a 3–8 píxeis da junta desceu de 12,48 para 5,91 em 255. A medida descreve apenas esta junta. A comparação usa Mesa GLES e não mede a qualidade num dispositivo Android.
-
-O teste `node tests/visor.cjs` usa controlos e GPU simulados para verificar a seleção pelo inspetor, os oito canais, o arrasto, os anéis, os materiais, a escala, o histórico, a importação e a remoção até zero. `python3 tests/rebake.py` confirma a posição e as dimensões de uma malha após recompilar no Blender, a alteração do mapa e a integridade do cache original. Verifica também os caminhos seletivos. Executa `node tests/hybrid.cjs`, `node tests/bundle.cjs` e `node tests/visor.cjs` na distribuição dividida antes de `make`. Os testes `tests/isolation.py` e `tests/alternate.py` exercitam o compilador e GLES com cenas independentes. Para a medição de canto usa `python3 tests/corner.py dist/Casa.html resultado` depois de `make`.
-
-## Compilação
-
-Para recompilar, executa primeiro `python3 restore.py` na raiz. Este comando junta os ficheiros grandes dos exemplos e verifica a sua integridade. O comando `make` cria os dois HTML autónomos em `build/` e publica as versões por partes em `dist/`. A compilação parte de um manifesto e de uma cena Blender. O resultado é um único HTML com malhas, dados de iluminação, shaders e controlos. Abre o HTML diretamente num navegador com WebGL 2.
-
-- **[Áurea](dist/Aurea.html)** é o salão modelado a partir da fotografia. O seletor oferece dez vistas.
-- **[Casa](dist/Casa.html)** mantém as dezasseis câmaras anteriores, o laboratório de materiais, os objetos locais e as comparações com Cycles.
-- **[Revisão de arte](docs/review/index.html)** permite alternar entre a versão anterior, uma captura calculada só com sondas e uma fotografia local. As ampliações usam os dados do HTML.
-- **[Regressão](docs/regression.json)** e **[teste de isolamento](docs/isolation.log)** registam a verificação técnica.
-
-## Materiais da 3.15
-
-Em [Comparar materiais](docs/surfaces/index.html), arrasta a divisória para comparar a mesma câmara nas duas versões. Os modos Cor e Luz isolam a origem das manchas no canto da Casa. A [medição](docs/surfaces/comparison.json) conta os píxeis com média RGB inferior a 15 em 255, entre as colunas 570–659 e linhas 100–269 da imagem de 960 × 640. O recorte inclui sombras naturais.
-
-- Na Casa, 60 juntas das faces inferiores das sancas passaram a usar meia-esquadria. O mapa de produção recebeu luz extrapolada de cada perfil nos extremos anteriormente sobrepostos e um acerto em 20 juntas verticais. Esta transferência local conserva os restantes mapas da versão anterior. Uma compilação sem cache calcula nova iluminação. Os ficheiros de textura originais mantêm-se.
-- Na Áurea, o tecido, as guarnições e os apoios foram revistos. O teste de contacto procura interseções dos assentos com outros objetos, exceto o pavimento e a cercadura. Entre componentes estofados, calcula uma aproximação da compressão através das distâncias dos vértices à superfície mais próxima. A tolerância de 6 mm neste exemplo permite o contacto entre almofadas. Uma interseção no interior de um triângulo pode escapar à estimativa.
-- A opção de apresentação `render.triplanar` associa um índice de material à escala espacial. Por exemplo, `{"3": 1.83}` aplica 1,83 repetições por metro. As três projeções espelhadas misturam-se segundo a normal. Usa em texturas sem orientação obrigatória, como couro. A madeira conserva as UV originais. O modo não aceita mapas de normais tangentes. O transporte difuso e as sondas conservam a projeção calculada na compilação.
-- Em Blender, a propriedade de material `surfaceDetail` aceita quatro números, por exemplo `[286.0, 1.06, 0.42, 0.18]`. O primeiro indica a frequência dos fios por metro até 1000, ou zero para grão mineral. Os restantes regulam contraste de 0 a 2, relevo e brilho rasante de 0 a 1. O shader ajusta a cor, a normal e a rugosidade e filtra as fibras finas com a distância. É um acabamento procedural de apresentação. O Cycles não interpreta esta propriedade. O cortinado claro ainda é opaco.
-
 ## Utilização
 
 Abre `index.html` e escolhe **Casa** ou **Áurea**. Dentro de cada visor, **‹ Cenas** regressa à galeria. A opção de regresso só aparece ao entrar pela galeria. Os dois HTML também podem ser abertos diretamente.
@@ -243,10 +125,9 @@ Arrasta para olhar. Usa WASD ou o círculo tátil para andar e Q/E ou as setas v
 Testado em Linux com Blender 4.3.2, Python 3.12, NumPy, SciPy, Pillow e g++ com C++17 e OpenMP. Os testes usam Node e bibliotecas EGL/GLES 3 do Mesa. O teste opcional em navegador exige Chromium e Playwright. O player é autónomo.
 
 ```sh
-python3 -m pip install -r requirements.txt
-python3 compile.py examples/fixture/scene.json build/unit.html --size 256 --spp 4
-python3 compile.py examples/aurea/scene.json build/Aurea.html --cached
-python3 compile.py examples/atrium/scene.json build/Casa.html --cached
+python3 compile.py examples/fixture/scene.json build/unit.rw --size 256 --spp 4
+python3 -m distribution.bundle build/unit.rw build/viewer.html --no-inspector
+python3 -m assets build/unit.rw
 make check
 ```
 
@@ -264,7 +145,7 @@ O manifesto aceita uma secção opcional `"render": {"detail": 1.0, "reflectionP
 
 ## Adicionar uma cena
 
-Para compilar apenas os dados são necessários `compile.py`, `compiler/`, `contracts/`, as dependências de compilação, um ficheiro Blender estático com materiais de nós e um manifesto como este. A publicação web usa ainda `distribution/`, `runtime/`, `player/` e, por opção, `tools/inspector/`. A ordem de `views` define a vista inicial. As imagens de textura ficam empacotadas no Blender. Só abras projetos de autoria fidedigna.
+Para compilar apenas os dados são necessários `compile.py`, `compiler/`, `contracts/`, `assets/`, as dependências de compilação, um ficheiro Blender estático com materiais de nós e um manifesto como este. A publicação web usa ainda `distribution/`, `runtime/`, `player/` e, por opção, `tools/inspector/`. A ordem de `views` define a vista inicial. As imagens de textura ficam empacotadas no Blender. Só abras projetos de autoria fidedigna.
 
 ```json
 {
@@ -303,14 +184,6 @@ cp out/0-cycles.png salon.png
 
 Para refazer a modelação a partir dos parâmetros, corre `blender -b --python-exit-code 1 -P author.py` nessa pasta. Esse comando substitui o .blend do exemplo e exige uma nova compilação sem cache.
 
+## Histórico
 
-## Testes da revisão 3.15
-
-- [Diferenças da Casa face à 3.14](docs/regression315.json) em 16 câmaras e três perfis. As mudanças de aspeto do couro, do estuque e das juntas são intencionais. Para repetir a comparação, compila os dois pares de HTML autónomos. Depois, na raiz da versão atual, executa `python3 tests/finishes.py ../versao-anterior/dist` e `python3 tests/finish_check.py` para as oito comparações de materiais.
-
-- [Regressão da Casa face à primeira 3.14](docs/regression314.json) em 16 câmaras por perfil. A comparação com a 3.13 está em [regression.json](docs/regression.json).
-- [Contratos](docs/contracts.log) e [cena gerada para o teste](docs/alternate.log) com luz direcional, textura empacotada, escalas não uniformes e uma grelha de 1 × 3 sondas.
-- [Galeria](docs/gallery.log) com testes de eventos em Node, DOM simulado e registo de comandos gráficos. Os testes visuais de [perfis](docs/profiles.json) executam os shaders em Mesa GLES. Um ensaio em navegador real requer Chromium e Playwright, com `node tests/web.cjs dist/Aurea.html dist/Casa.html`.
-- [Contactos da Áurea](docs/contacts.json). O comando `make contacts` analisa componentes ligados por vértices, interseções e proximidade a 1 mm. A ligação geométrica não garante estabilidade física nem exclui interpenetrações.
-- [Navegação](docs/motion.log) em 40 500 deslocamentos. A câmara volta a testar a posição após uma correção de colisão para não entrar num segundo obstáculo.
-- [Reflexo](docs/reflection.json). `make gallery` gera as imagens a partir dos dois visores autónomos. `python3 tests/visual.py --check-only` compara os fotogramas guardados com e sem a vista espelhada.
+As [medições e as instruções das versões anteriores](https://github.com/hubdev-breaker/Renderware/blob/release/3.22/README.md) permanecem na revisão correspondente. A [galeria de iluminação](docs/gi/index.html), a [revisão de arte](docs/review/index.html) e a [comparação de superfícies](docs/surfaces/index.html) conservam as referências históricas.

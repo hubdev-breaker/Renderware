@@ -1,6 +1,7 @@
+import {sourceFrom} from '../../resources/chunks.mjs';
 import {binary} from '../../resources/binary.mjs';
 
-export async function uploadTextures(gl,assets,{decode,release},progress){
+export async function uploadTextures(gl,assets,{decode,release,readPart},progress){
   const arr=gl.TEXTURE_2D_ARRAY,tex=gl.TEXTURE_2D;
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
@@ -54,16 +55,26 @@ export async function uploadTextures(gl,assets,{decode,release},progress){
     gl.texSubImage3D(arr,0,0,0,i,assets.side,assets.side,1,gl.RGBA,gl.UNSIGNED_BYTE,pic);
     release?.(pic)
   }
-  delete assets.tiles;
   gl.generateMipmap(arr);gl.texParameteri(arr,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  const [side,count]=assets.surfaceLayout;
+  const finish=binary(await sourceFrom(assets.surfaceData,readPart));
+  if(finish.length!==side*side*count*4)throw Error('Mapas de acabamento incompletos.');
+  gl.activeTexture(gl.TEXTURE0+8);gl.bindTexture(arr,gl.createTexture());
+  gl.texStorage3D(arr,1+Math.floor(Math.log2(side)),gl.RGBA8,side,side,count);
+  gl.texSubImage3D(arr,0,0,0,0,side,side,count,gl.RGBA,gl.UNSIGNED_BYTE,finish);
+  gl.generateMipmap(arr);
   gl.enable(gl.DEPTH_TEST);
   progress('cor e superfícies');
-  upload(2,await decode(assets.lut));
-  if(assets.localMap){upload(6,await decode(assets.localMap));delete assets.localMap}
+  async function fixed(unit,source,mono=false){
+    const picture=await decode(source);
+    try{return upload(unit,picture,mono)}finally{release?.(picture)}
+  }
+  await fixed(2,assets.lut);
+  if(assets.localMap)await fixed(6,assets.localMap);
   // Unpack the R8 distance slices once. The GPU interpolates all three axes.
   const [X,Y,Z]=assets.grid,volume=gl.TEXTURE_3D;
   progress('oclusão 3D');
-  const slices=upload(5,await decode(assets.distance),true);
+  const slices=await fixed(5,assets.distance,true);
   const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,tex,slices,0);
   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Erro ao preparar a oclusão 3D.');
@@ -73,7 +84,6 @@ export async function uploadTextures(gl,assets,{decode,release},progress){
   gl.texParameteri(volume,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
   for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])gl.texParameteri(volume,axis,gl.CLAMP_TO_EDGE);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fb);gl.deleteTexture(slices);
-  delete assets.lut;delete assets.distance;
   if(gl.getError()!==gl.NO_ERROR)throw Error('Erro de memória ou formato de textura WebGL.');
   return loadMaps
 }

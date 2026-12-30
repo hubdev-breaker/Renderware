@@ -1,5 +1,7 @@
 """Package the local, acyclic named ES modules as a single offline script."""
 import base64
+from assets.scene import load_scene
+from contracts.assets import VERSION
 import json
 import re
 from pathlib import Path
@@ -67,7 +69,11 @@ def player(inspector=True):
 
 def with_extras(source, manifest=None):
     """The comparison gallery and material lab belong only to a web release."""
-    scene = json.loads(source.read_text())
+    if source.suffix not in ('.rw','.json'):
+        raise ValueError('Expected a compiled .rw or execution JSON')
+    scene = load_scene(source) if source.suffix == '.rw' else json.loads(source.read_bytes())
+    if scene.get('assetVersion') != VERSION:
+        raise ValueError('Incompatible scene. Recompile from the source manifest.')
     images, studio = {}, None
     if manifest:
         spec = json.loads(manifest.read_text())

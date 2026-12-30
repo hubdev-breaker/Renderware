@@ -4,6 +4,7 @@ import {createWebGL2} from './renderer/webgl2/renderer.mjs';
 // The public runtime has no DOM, input polling, inspector or animation loop.
 // The host supplies a context, asset decoder and the view on each tick.
 export async function createEngine(gl,data,resources,options={}){
+  if(data?.assetVersion!==1)throw Error('Formato de recursos incompatível.');
   const {progress=()=>{},notice=()=>{},initial='medium',hybrid=false,launch}=options;
   const renderer=await createWebGL2(gl,data,resources,progress,notice);
   const output=await renderer.select(initial,false,false,'total');

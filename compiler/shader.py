@@ -3,7 +3,10 @@ import json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 SHADERS=ROOT/'compiler/shaders'
-profiles=json.loads((ROOT/'contracts/profiles.json').read_text())
+
+def profile_settings(full,half):
+    defaults=json.loads((ROOT/'contracts/profiles.json').read_text())
+    return {k:dict(v,atlas=half if v['small'] else full) for k,v in defaults.items()}
 
 def options(code):
     render=json.loads(Path('scene.json').read_text()).get('render',{})
@@ -12,16 +15,14 @@ def options(code):
     if render.get('detail'):defines.append('#define GRAIN_GAIN '+str(float(render['detail'])))
     return code.replace('// OPTIONS','\n'.join(defines))
 
-def compile_shader(mode,lighting=None,dense=False,adaptive=False):
-    quality=profiles[mode]
-    f=lighting or json.loads(Path('out/lighting.json').read_text())
+def compile_shader(quality,f,m,dense=False,adaptive=False):
     volume=json.loads(Path('out/volume.json').read_text())
     def val(x):
         if isinstance(x,list):return 'vec%d('%len(x)+','.join(map(val,x))+')'
         return str(float(x))
     def table(name,values):
         return 'const vec%d %s[%d]=vec%d[]('%(len(values[0]),name,len(values),len(values[0]))+','.join(map(val,values))+');'
-    p=f['probes'];m=f['materials']
+    p=f['probes']
     defs=['const int count=%d;'%len(p),
         'const float bands[%d]=float[]('%len(m)+','.join(val(q['band']) for q in m)+');',
         table('origin',[q['p'] for q in p]),table('lower',[q['lo'] for q in p]),table('upper',[q['hi'] for q in p]),

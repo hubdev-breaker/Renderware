@@ -25,16 +25,17 @@ JS = {
 }
 PYTHON = {
     'contracts': set(),
-    'compiler/blender': {'compiler/materials'},
-    'compiler/materials': set(),
+    'assets': {'contracts'},
+    'compiler/blender': {'compiler/materials', 'assets', 'contracts'},
+    'compiler/materials': {'contracts'},
     'compiler/geometry': set(),
     'compiler/lighting': {'compiler/materials'},
     'compiler/shader.py': {'compiler/materials'},
-    'compiler/build.py': {'compiler/shader.py', 'compiler/geometry', 'compiler/materials', 'compiler/lighting'},
+    'compiler/build.py': {'assets', 'compiler/shader.py', 'compiler/geometry', 'compiler/materials', 'compiler/lighting'},
     'compiler/pipeline.py': {'contracts', 'compiler/lighting'},
     'compiler': set(),
-    'distribution': set(),
-    'compile.py': {'compiler/pipeline.py', 'distribution'},
+    'distribution': {'assets', 'contracts'},
+    'compile.py': {'assets', 'compiler/pipeline.py', 'distribution'},
 }
 
 
@@ -67,6 +68,10 @@ def check_source(path, code):
         banned += [r'\bgl\s*\.', r'\b(?:uniform\w*|drawElements|readPixels|texImage\w*)\s*\(']
     if place.startswith(('contracts', 'runtime')):
         banned += [r'\b(?:document|window|innerWidth|innerHeight|localStorage|HTMLElement|requestAnimationFrame|createInspector)\b']
+    if place.startswith('runtime'):
+        banned += [r'\bdelete\s+(?:assets|data)\b', r'\b(?:assets|data)\.\w+\s*=(?!=)']
+    if place == 'runtime/renderer/webgl2':
+        banned += [r'\b(?:fetch|Worker|document|localStorage|scene\.commit)\b']
     if place == 'tools/inspector':
         banned += [r'\b(?:canvas|Worker|WebGL\w*|createTransport|createScene|createEngine|transportSolver|transforms|occluders|Float32Array|shaderSource|binary)\b',
                    r'\b(?:api|scene)\.(?:gl|engine|renderer|backend|lighting|worker)\b',
@@ -105,13 +110,16 @@ def check_js():
 
 
 def check_python():
-    files = {p.relative_to(ROOT) for d in ['compiler','contracts','distribution']
+    files = {p.relative_to(ROOT) for d in ['compiler','contracts','distribution','assets']
              for p in (ROOT/d).rglob('*.py')} | {Path('compile.py')}
     deps = {p: set() for p in files}
     for path in files:
         src = (ROOT/path).read_text()
         scope = owner(path, PYTHON)
+        if scope == 'assets':
+            assert not re.search(r'\b(?:bpy|document|WebGL\w*|inspector|runtime|player|distribution|subprocess)\b', src), path
         if scope.startswith('compiler'):
+            assert not re.search(r'\bbase64\b', src), path
             assert not re.search(r'\.html\b|\b(?:document|inspector|player|distribution|visorRig)\b', src), path
         for node in ast.walk(ast.parse(src)):
             if isinstance(node, ast.ImportFrom):
@@ -128,7 +136,7 @@ def check_python():
                     assert scope == 'compiler/blender', path
                 if prefix in {'runtime','player','tools','examples','tests','core'}:
                     raise AssertionError((path, name))
-                if prefix not in {'compiler','compile','contracts','distribution'}:
+                if prefix not in {'compiler','compile','contracts','distribution','assets'}:
                     continue
                 dep = Path(name.replace('.', '/') + '.py')
                 if dep not in files:
@@ -179,6 +187,12 @@ def challenge():
     must_fail(edge, Path('contracts/manifest.py'), Path('compiler/pipeline.py'), PYTHON)
     must_fail(check_source, Path('runtime/lighting/state.mjs'), 'document.getElementById("x")')
     must_fail(edge, Path('compiler/build.py'), Path('distribution/bundle.py'), PYTHON)
+    for a, b in [('assets/scene.py','compiler/pipeline.py'), ('assets/store.py','distribution/bundle.py'),
+                 ('contracts/assets.py','assets/store.py'), ('distribution/web_package.py','compiler/build.py'),
+                 ('compiler/lighting/field.py','assets/store.py')]:
+        must_fail(edge, Path(a), Path(b), PYTHON)
+    for text in ['delete assets.mesh', 'data.tiles = []', 'fetch("map.png")', 'scene.commit()']:
+        must_fail(check_source, Path('runtime/renderer/webgl2/geometry.mjs'), text)
     with TemporaryDirectory() as temp:
         root = Path(temp)
         (root/'a.mjs').write_text("import {b} from './b.mjs';\nexport const a=1;")

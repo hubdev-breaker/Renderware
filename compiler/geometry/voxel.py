@@ -1,5 +1,4 @@
 """Use the same surface samples for the static volume and runtime edits."""
-import base64
 import numpy as np
 
 def stamp(t,grid,lo,cell,subcells=False):
@@ -35,7 +34,7 @@ def per_draw(out,buffers,volume):
         grid.fill(False)
         stamp(p[faces[span][cast[span]]],grid,np.array(volume['lo']),volume['cell'],subcells=True)
         ids=np.flatnonzero(grid)
-        masks.append(base64.b64encode(grid.ravel()[ids].tobytes()).decode())
+        masks.append(grid.ravel()[ids].tobytes())
         data=bytearray()
         prev=0
         for k in ids.tolist():
@@ -43,5 +42,5 @@ def per_draw(out,buffers,volume):
             while n>=128:
                 data.append(128|(n&127));n>>=7
             data.append(n);prev=k
-        result.append(base64.b64encode(data).decode())
+        result.append(bytes(data))
     return dict(origin=volume['lo'],cell=volume['cell'],dim=volume['dim'],blocks=result,masks=masks)

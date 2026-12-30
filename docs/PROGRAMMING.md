@@ -6,26 +6,32 @@ Instala as dependências de Python em `requirements.txt` e disponibiliza Blender
 
 ```sh
 python3 restore.py
-python3 compile.py examples/fixture/scene.json build/unit.json --data-only --size 256 --spp 4
-python3 -m distribution.bundle build/unit.json build/unit.html
-python3 -m distribution.bundle build/unit.json build/viewer.html --no-inspector
+python3 compile.py examples/fixture/scene.json build/unit.rw --size 256 --spp 4
+python3 -m distribution.bundle build/unit.rw build/unit.html
+python3 -m distribution.bundle build/unit.rw build/viewer.html --no-inspector
 ```
 
-O primeiro HTML contém o visor. O segundo contém a navegação e a escolha de GI. É possível gerar o segundo sem a pasta `tools/`. Para gerar só os dados, bastam `compile.py`, `compiler/`, `contracts/`, as dependências de compilação e o conteúdo da cena.
+O primeiro HTML contém o visor. O segundo contém a navegação e a escolha de GI. É possível gerar o segundo sem a pasta `tools/`. Para gerar só os dados, bastam `compile.py`, `compiler/`, `contracts/`, `assets/`, as dependências de compilação e o conteúdo da cena.
 
 Para repetir o processo com as referências opcionais do autor, passa o manifesto ao publicador.
 
 ```sh
-python3 compile.py examples/aurea/scene.json build/Aurea.json --cached --data-only
-python3 -m distribution.web_package build/Aurea.json dist --manifest examples/aurea/scene.json
-python3 -m distribution.web_package build/Aurea.json build/portable --manifest examples/aurea/scene.json --portable
+python3 compile.py examples/aurea/scene.json build/scenes/Aurea.rw --cached
+python3 -m distribution.web_package build/scenes/Aurea.rw dist --manifest examples/aurea/scene.json
+python3 -m distribution.web_package build/scenes/Aurea.rw build/portable --manifest examples/aurea/scene.json --portable
 ```
 
 A CLI aceita também `python3 compile.py examples/aurea/scene.json build/Aurea.html --cached`. Esse caminho executa as duas etapas e associa automaticamente as referências. O modo por partes mantém os HTML e a pasta de recursos juntos. A edição portátil reúne tudo num ficheiro.
 
 ## A primeira integração JavaScript
 
-Depois de gerar `build/unit.json`, serve a raiz por HTTP local. O exemplo é um módulo JavaScript de uma página na raiz com um elemento `<canvas width="960" height="640"></canvas>`. Usa o adaptador de descodificação do navegador. O resto do leitor e o inspetor ficam fora da aplicação.
+A publicação normal liga os recursos automaticamente. Para integrar diretamente uma cena pequena, grava uma descrição de execução com o seguinte comando na raiz do projeto.
+
+```sh
+python3 -c "import json, pathlib; from assets.scene import load_scene; pathlib.Path('build/unit.json').write_text(json.dumps(load_scene('build/unit.rw')))"
+```
+
+Também podes produzir a mesma descrição com `python3 compile.py examples/fixture/scene.json build/unit.json --data-only --cached`. Serve a raiz por HTTP local. O exemplo é um módulo JavaScript de uma página na raiz com um elemento `<canvas width="960" height="640"></canvas>`. Usa o adaptador de descodificação do navegador. O resto do leitor e o inspetor ficam fora da aplicação.
 
 ```js
 import {createEngine} from './runtime/engine.mjs';
@@ -72,6 +78,7 @@ Uma sequência de `preview` seguida de `commit` cria uma única entrada no hist�
 | --- | --- | --- |
 | Aplicação web e controlos | JavaScript ES modules | Aplicação do consumidor ou `player/` |
 | Projeto TypeScript | TypeScript compilado para JavaScript pelo consumidor | Fora do empacotador interno |
+| Recursos compilados | Manifesto JSON `.rw` e objetos binários | [Biblioteca de recursos](ASSETS.md) |
 | Descrição da cena e edições | JSON | Projeto de conteúdo |
 | Geradores de modelos e materiais | Python do Blender, Geometry Nodes ou outra ferramenta que produza a entrada admitida | Projeto de conteúdo |
 | Normalização e compilação | Python | `compiler/` |

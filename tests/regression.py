@@ -1,4 +1,4 @@
-"""Reproduce the 3.21 → 3.22 parity check using two sets of standalone HTMLs."""
+"""Reproduce the 3.22 → 3.23 parity check using two sets of standalone HTMLs."""
 from pathlib import Path
 import argparse, json, os, subprocess, sys
 import numpy as np
@@ -48,6 +48,12 @@ def compare(before, after, work, verify):
         orig=before/(name+'.html')
         current=after/(name+'.html')
         old,new=extract(orig),extract(current)
+        # 3.22 stored the two material tables under lighting and aux, and kept
+        # compiler-only seam inputs. Patches, textures and every GLSL variant stay exact.
+        if 'assetVersion' not in old:
+            old['materials']=dict(main=old['lighting'].pop('materials'),local=old.pop('aux'))
+            old.pop('borders')
+            old.update(assetVersion=1,surfaceLayout=[256,4])
         assert old.keys()==new.keys()
         for key in new:
             assert old[key]==new[key], (name,key)
@@ -62,7 +68,7 @@ def compare(before, after, work, verify):
                 frames(source,work/label/'frames',name,case['view'])
         del new,old
     if not verify:
-        run('node','tests/edits.cjs',work/'legacy',before/'core')
+        run('node','tests/edits.cjs',work/'legacy',before/'runtime/lighting')
         run('node','tests/edits.cjs',work/'final')
         (work/'dyn').mkdir(exist_ok=True)
     for name,case in cases.items():

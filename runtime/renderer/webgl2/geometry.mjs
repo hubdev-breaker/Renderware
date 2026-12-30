@@ -1,6 +1,6 @@
 import {binary} from '../../resources/binary.mjs';
 
-async function geometry(gl,target,data,{readPart,consumed}){
+async function geometry(gl,target,data,{readPart}){
   if(typeof data==='string'){gl.bufferData(target,binary(data),gl.STATIC_DRAW);return}
   gl.bufferData(target,data.bytes,gl.STATIC_DRAW);
   let offset=0;
@@ -8,7 +8,6 @@ async function geometry(gl,target,data,{readPart,consumed}){
     const bytes=binary(await readPart(part));
     gl.bufferSubData(target,offset,bytes);
     offset+=bytes.length;
-    consumed?.(part)
   }
   if(offset!==data.bytes)throw Error('Geometria incompleta.')
 }
@@ -20,7 +19,6 @@ export async function uploadGeometry(gl,assets,resources){
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements);
   await geometry(gl,gl.ELEMENT_ARRAY_BUFFER,assets.index,resources);
   if(gl.getError()!==gl.NO_ERROR)throw Error('Falhou a transferência da geometria para a GPU.');
-  delete assets.index;delete assets.mesh;
   const indexType=assets.indexSize===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT;
   for(const draw of assets.draws){
     const base=draw[7];

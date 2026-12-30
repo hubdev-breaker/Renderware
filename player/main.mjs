@@ -53,6 +53,7 @@ export function start(assets,createInspector){
     const engine=await createEngine(gl,assets,resources,{initial,hybrid,progress,notice});
     const {controls,quality}=engine;
     const {scene,status,setHybrid,recapture}=controls;
+    resources.releaseStartup(assets);
     const nav=setupNavigation({el,canvas,views:assets.views,navigation:assets.navigation,
       invalidate,studying:()=>study,dragging:()=>inspector?.dragging()});
     const {pad}=nav;
@@ -110,7 +111,7 @@ export function start(assets,createInspector){
       el('bake').setAttribute('aria-pressed',String(only));
     };
     addEventListener('resize',resize);
-    document.title=assets.title+' · Renderware 3.22';
+    document.title=assets.title+' · Renderware 3.23';
     setupComparison({el,views:assets.views,refs:assets.refs,studio:assets.studio,source:resources.source,notice,nav,blocked,layer,study:v=>{study=v},invalidate});
     el('tools').onclick=()=>{
       const quiet=document.body.classList.toggle('quiet');

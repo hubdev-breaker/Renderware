@@ -1,6 +1,5 @@
 import {limit} from '../../../contracts/rig.mjs';
 import {unit,norm,mul} from '../../../contracts/math.mjs';
-import {binary} from '../../resources/binary.mjs';
 import {createFieldTextures} from './transport.mjs';
 
 export function createLightTextures(gl,assets,side){
@@ -11,9 +10,6 @@ export function createLightTextures(gl,assets,side){
   function texture(i,target){
     setUnit(i);const h=gl.createTexture();gl.bindTexture(target,h);return h
   }
-  texture(8,array);gl.texStorage3D(array,9,gl.RGBA8,256,256,4);
-  gl.texSubImage3D(array,0,0,0,0,256,256,4,gl.RGBA,gl.UNSIGNED_BYTE,binary(assets.surfaceData));
-  gl.generateMipmap(array);delete assets.surfaceData;
   texture(9,tex);
   const data=new Float32Array(96*20);
   gl.texStorage2D(tex,1,gl.RGBA32F,5,96);
@@ -69,7 +65,7 @@ export function createLightTextures(gl,assets,side){
     if(stage===4)gl.uniform2i(u.restOffset,tile%12*side,Math.floor(tile/12)*side);
     gl.uniform1i(u.deltaCount,edits);
     gl.uniform1i(u.captureMode,stage);gl.uniform1f(u.curve,initial.curve||1);
-    gl.uniform1i(u.rig,9);gl.uniform1i(u.captures,10);gl.uniform1i(u.finishMap,8);
+    gl.uniform1i(u.rig,9);gl.uniform1i(u.captures,10);
     gl.uniform1i(u.liveCount,probes);gl.uniform1i(u.editCount,applied?0:edits);
     gl.uniform1i(u.customField,Number(custom));gl.uniform1i(u.useCaptures,Number(useCaptures))
   }

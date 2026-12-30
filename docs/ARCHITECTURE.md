@@ -1,4 +1,4 @@
-# Arquitetura da 3.22
+# Arquitetura da 3.23
 
 Há duas entradas independentes. `compile.py` produz os dados de uma cena. `runtime/engine.mjs` recebe dados compilados, um contexto WebGL 2 e funções para ler recursos. Quem usa o motor pode fornecer a própria câmara, o ciclo de atualização e a interface.
 
@@ -7,8 +7,9 @@ Há duas entradas independentes. `compile.py` produz os dados de uma cena. `runt
 ```mermaid
 flowchart TD
   A["Manifesto e ficheiro Blender"] --> B["Compilador"]
-  B --> C["Dados da cena"]
+  B --> C["Manifestos e recursos partilhados"]
   C --> D["Publicação web"]
+  C --> X["Reutilização no Blender"]
   E["Referências e laboratório"] --> D
   D --> F["Leitor"]
   F --> G["Motor"]
@@ -27,14 +28,15 @@ As setas mostram o fluxo de dados. As importações permitidas constam em [DEPEN
 | Componente | Autoridade | O que entrega |
 | --- | --- | --- |
 | `contracts/` | Manifesto, perfil, formato de edição e convenções matemáticas | Validação, limites e operações puras |
-| `compiler/pipeline.py` | Diretório temporário, cache verificada e ordem de execução | Um ficheiro de dados por compilação |
+| `assets/` | Identidade, leitura, integridade, ligação e cópia dos recursos | [Biblioteca v1](ASSETS.md) e dados de execução |
+| `compiler/pipeline.py` | Diretório temporário, cache verificada e ordem de execução | Publicação do manifesto por último |
 | `compiler/blender/` | Acesso à cena Blender, malhas avaliadas, leitura dos nós e passes Cycles | Dados normalizados, imagens e amostras |
 | `compiler/geometry/` | Índices, lotes, limites, catálogo e grelha de oclusão | Geometria compacta e metadados |
 | `compiler/materials/` | Camadas, receitas de acabamento e parâmetros de detalhe | Mapas preparados para o motor |
 | `compiler/lighting/` | Reconstrução, costuras, visibilidade, atlas, recálculo seletivo e kernels C++ | Transporte pré-calculado |
 | `compiler/shader.py` e `compiler/shaders/` | Variantes GLSL e constantes da cena | Código para cada perfil |
-| `compiler/build.py` | Montagem do resultado do compilador | JSON independente da apresentação |
-| `distribution/` | Resolução dos módulos, referências, laboratório e formatos de publicação | HTML, ficheiros por partes ou edição portátil |
+| `compiler/build.py` | Montagem do resultado do compilador | Dados binários para a biblioteca |
+| `distribution/` | Resolução dos módulos, referências, laboratório e formatos de publicação | HTML com partes endereçadas pelo conteúdo ou edição portátil |
 | `runtime/scene/` | Única autoridade sobre objetos, luzes, sondas e histórico | Leituras imutáveis, comandos e índice interno de transformações |
 | `runtime/lighting/` | Diferenças face ao bake, fila do worker e validade das capturas | Correções de iluminação e ordem de captura |
 | `runtime/renderer/webgl2/` | Programas, buffers, texturas, leitura de píxeis, contorno e passes | Imagem e amostras de diagnóstico |
@@ -45,6 +47,12 @@ As setas mostram o fluxo de dados. As importações permitidas constam em [DEPEN
 | `tools/inspector/` | Seleção, campos, gestos, desenho SVG e apresentação dos materiais | Intenções do utilizador e opções de diagnóstico |
 | `examples/` | Dados específicos de cada cena, referências e recursos de autoria | Entradas para o compilador |
 | `tests/` | Casos reproduzíveis e verificações cruzadas | Evidência de integração e regressões |
+
+## Separação entre compilação e publicação
+
+O compilador escreve recursos binários. As tabelas de materiais, UV de atlas e bandas de reflexão são ligadas no carregamento da biblioteca. A aplicação não volta a interpretar um HTML para recuperar dados. O formato de autor, a biblioteca compilada e a edição para o navegador são três etapas com responsabilidades distintas.
+
+No navegador, o motor lê os dados de entrada sem apagar campos. Duas sessões podem partilhar a mesma descrição. Cada sessão mantém a sua própria memória gráfica, fila de atualizações e histórico. Só o leitor autónomo pode libertar as secções de arranque do seu HTML depois do primeiro carregamento.
 
 ## Exemplo de edição
 

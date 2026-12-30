@@ -35,7 +35,7 @@ export function showMaterials({el,scene,index,selected,slot,choose}){
   if(q.subsurface)row('Dispersão',q.subsurface.toFixed(2),true);
   if(q.coat)row('Verniz',q.coat.toFixed(2),true);
   if(q.transmission)row('Transmissão',q.transmission.toFixed(2),true);
-  if(m.recipe){row('Mapas 256²','Normal · rug. · AO');row('Superfície',({woven:'Trama',grain:'Veio',pebble:'Grão',mineral:'Mineral'})[m.recipe])}
+  if(m.recipe){row('Mapas '+m.finishSide+'²','Normal · rug. · AO');row('Superfície',({woven:'Trama',grain:'Veio',pebble:'Grão',mineral:'Mineral'})[m.recipe])}
   else if(m.metalMap)row('Mapas','Normal · rug. · metal');
   if(m.threads)row('Fios / m',Math.round(m.threads));
   if(m.emit)row('Emissão',m.emit.toFixed(2));
