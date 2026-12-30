@@ -3,6 +3,11 @@ from pathlib import Path
 from PIL import Image
 import ctypes as C,json,numpy as np
 root=Path('out')
+partial=json.loads(Path('scene.json').read_text()).get('work',{}).get('kind')=='probes'
+if partial:
+    from layers import prepare
+    prepare()
+    cached=json.loads((root/'lighting.json').read_text())
 scene=json.loads((root/'scene.json').read_text())
 M=scene['materials'];probes=scene['probes'];w,h=scene['width'],scene['height']
 lib=C.CDLL(str(root/'radiance.so'))
@@ -25,8 +30,8 @@ def sample(img,uv):
 from functools import lru_cache
 @lru_cache(maxsize=2)
 def img(s):return np.asarray(Image.open(root/s).convert('RGB'))
-scene['curve']=32
-E=(2**(10*sample(img('light.png'),attr[:,:,6:8]))-1.)/32.
+scene['curve']=cached.get('curve',1) if partial else 32
+E=(2**((10 if scene['curve']==32 else 5)*sample(img('light.png'),attr[:,:,6:8]))-1.)/scene['curve']
 radiance=np.zeros_like(E)
 radiance[ids<0]=scene['ambient']
 for i,m in enumerate(M):
@@ -72,8 +77,12 @@ lib.prefilter(w,h,len(probes),C.c_void_p(dirs.ctypes.data),C.c_void_p(R.ctypes.d
 assert np.isfinite(filtered).all()
 atlas=np.pad(filtered,[(0,0),(0,0),(0,0),(1,1),(0,0)],mode='wrap').transpose(0,2,1,3,4).reshape(-1,levels*(w+2),3)
 scene['logRange']=max(1.,float(np.ceil(np.log2(1+atlas.max()*16))))
+if partial:
+    if levels!=cached['levels']:raise ValueError('Changed roughness layout requires full bake')
+    if scene['logRange']>cached['logRange']:raise ValueError('Capture exceeds cached dynamic range. Bake without --selective.')
+    scene['logRange']=cached['logRange']
 scene['levels']=levels
 encoded=np.log2(1+atlas*16)/scene['logRange']
-Image.fromarray(np.rint(encoded*255).astype('u1')).save(root/'field.png')
-(root/'lighting.json').write_text(json.dumps(scene,indent=2))
+Image.fromarray(np.rint(encoded*255).astype('u1')).save(root/('fresh.png' if partial else 'field.png'))
+if not partial:(root/'lighting.json').write_text(json.dumps(scene,indent=2))
 print('Probes',len(probes),'peak',atlas.max(),'average',atlas.mean(),'dimensions',atlas.shape)

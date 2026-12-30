@@ -7,7 +7,7 @@ out=Path('out').resolve()
 spec=json.loads(Path('scene.json').read_text())
 settings=spec.get('transport',{})
 scene=B.context.scene
-if 'visorRig' in spec:
+if 'visorRig' in spec and not int(os.environ['RW_CACHE']):
     import rig
     rig.apply(scene,spec['visorRig'])
 cached=int(os.environ['RW_CACHE'])
@@ -145,6 +145,11 @@ lut.pixels.foreach_set(np.stack([r,g,b,np.ones_like(r)],-1).astype('f').ravel())
 s=B.context.scene;s.render.image_settings.file_format='PNG';s.render.image_settings.color_mode='RGB';s.render.dither_intensity=0
 lut.save_render(str(out/'view.png'),scene=s)
 print(base,counts)
+fresh=spec.get('work',{}).get('fresh',[])
+if fresh:
+    from probes import trace
+    previous=json.loads((out/'lighting.json').read_text())
+    trace(scene,out,previous['materials'],{**settings,'positions':[spec['visorRig']['probes'][j] for j in fresh]})
 if not cached:
     from probes import trace
     if 'visorRig' in spec:

@@ -8,7 +8,7 @@ body.scanning :is(#quality,nav,#passes,#tools,#hint,#meter,aside){display:none}
 #vision button:disabled{opacity:.34;cursor:default}
 #vision :is(#add,#focus){color:#05271f;background:var(--mint);font-weight:650}
 #wire{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
-#wire [data-id],#wire [data-axis]{pointer-events:all;cursor:pointer}
+#wire [data-axis]{pointer-events:all;cursor:pointer}
 #wire [data-axis]{cursor:move}
 #vision .vBar,#vision .vTools,#vision article{border:1px solid #93ebcd52;background:var(--film);box-shadow:0 12px 38px #00161042;border-radius:14px;backdrop-filter:blur(14px)}
 .vBar,.vTools{display:flex;align-items:center;gap:4px;position:absolute;top:max(17px,env(safe-area-inset-top));padding:5px}
@@ -41,7 +41,6 @@ body.scanning :is(#quality,nav,#passes,#tools,#hint,#meter,aside){display:none}
 #details b{text-align:right;color:#fff;font-weight:500}
 #details .pigment::before{content:'';display:inline-block;vertical-align:-2px;margin-right:6px;width:13px;height:13px;border:1px solid #fff6;border-radius:4px;background:var(--pigment)}
 #details i{height:4px;border-radius:5px;display:block;background:linear-gradient(90deg,var(--mint) var(--value),#60827d44 0);grid-column:span 2}
-#cross{position:absolute;left:50%;top:50%;width:42px;height:42px;transform:translate(-50%,-50%);color:#aeffdf;filter:drop-shadow(0 1px 3px #072b20)}
 #vision .lens{position:absolute;inset:88px 350px 34px 22px;border-left:1px solid #98ffdf55;border-radius:36px;background:linear-gradient(90deg,#61ffc510,transparent 7%)}
 #vision .lens:after{content:'';position:absolute;left:-1px;top:35%;width:8px;height:30%;background:repeating-linear-gradient(#bfffe3ad 0 1px,transparent 1px 12px)}
 #vision #fold{display:none}
@@ -70,8 +69,7 @@ body.scanning :is(#quality,nav,#passes,#tools,#hint,#meter,aside){display:none}
 }
 @media(max-height:550px) and (min-width:601px){#vision article{max-height:calc(100dvh - 124px);width:265px}}
 #vision #vList{flex:1;min-width:0;text-overflow:ellipsis}
-#vision :is(#pin,#snap){white-space:nowrap;padding:5px 8px;font-size:12px}
-#vision #pin[aria-pressed=true]{color:#ffdc94;border-color:#ebc46a66;background:#ffcd6114}
+#vision #snap{white-space:nowrap;padding:5px 8px;font-size:12px}
 #manipulate{margin-top:10px;padding-top:10px;border-top:1px solid #97dfd22b}
 #vision .modes{gap:3px}
 #vision .modes button{flex:1;min-height:48px;padding:4px 2px;font-size:11px}
@@ -79,17 +77,11 @@ body.scanning :is(#quality,nav,#passes,#tools,#hint,#meter,aside){display:none}
 #vision .modes button[aria-pressed=true]:not(#snap){color:#092b25;background:#94ffda;font-weight:650}
 #vision #coords>label{min-width:0}
 #vision #actionHint{font-size:12px;color:#a6c9bc;margin:0 0 10px}
-#vision #aimLight{width:100%;margin-bottom:10px;border-color:#ebc46a55;color:#ffdd92}
 #vision #vRange{max-width:100%;width:100%;touch-action:pan-y}
 #vision #lightColor{height:35px;background:#04231e;border:1px solid #fff3;border-radius:7px;padding:3px}
 #rigPanel .vRow{flex-wrap:wrap}
 #vision #rigPanel button{flex:auto;padding:6px}
-#vision :is(#legend,.reading){position:absolute;background:#061817ef;border:1px solid #80fdd750;box-shadow:0 3px 22px #0003;border-radius:10px;color:#dafff2;font:12px ui-monospace,monospace;line-height:1.3}
-#vision .reading{top:calc(50% + 29px);left:50%;transform:translateX(-50%);padding:4px 9px;max-width:45vw;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-#vision .reading:has(#tagText[hidden]){display:none}
-#vision .reading{border:none;border-radius:6px;max-width:55vw;text-align:center}
-#vision #tagText,#vision #tagStats{display:block;overflow:hidden;text-overflow:ellipsis}
-#vision #tagStats{font-size:10px;color:var(--mint);margin-top:1px}
+#vision #legend{position:absolute;background:#061817ef;border:1px solid #80fdd750;box-shadow:0 3px 22px #0003;border-radius:10px;color:#dafff2;font:12px ui-monospace,monospace;line-height:1.3}
 #vision #legend{top:85px;left:37px;width:248px;padding:10px 13px}
 #legend .vRow,#legend .percent{display:flex;justify-content:space-between;align-items:center}
 #legend .percent{font-size:10px;color:#d3e4ec}
@@ -101,17 +93,14 @@ body.scanning :is(#quality,nav,#passes,#tools,#hint,#meter,aside){display:none}
 #vision #legend[hidden]{display:none}
 #vision #wire{touch-action:none}
 #vision.manipulating :is(button,input,select,article,.vTools,.vBar){pointer-events:none}
-#vision.manipulating .reading{display:none}
 #vision #wire [data-axis]:hover{filter:drop-shadow(0 0 5px #fff9)}
 #vision #wire [data-axis] text{fill:#071c1c}
-#vision #wire [data-id] text{font-weight:600}
 @media(max-width:1120px){#vision #legend{top:120px;left:13px}}
 @media(max-width:760px){
  #vision #legend{top:116px;left:12px;width:215px;padding:5px 10px}
  #vision #legend small{display:none}
  #vision #legend .ramp{margin:3px 0}
  #vision #legend #share{font-size:12px}
- #vision .reading{top:auto;bottom:calc(50% + 28px)}
  #vision #vLabel{display:none}
  #vision #vTitle{margin:7px 0}
  #vision #manipulate{margin-top:7px;padding-top:6px}
@@ -130,14 +119,20 @@ body.scanning :is(#quality,nav,#passes,#tools,#hint,#meter,aside){display:none}
  #vision #legend small{display:none}
  #vision .vTools{left:auto}
 }
+#dot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:4px;height:4px;border-radius:50%;background:#e3fff7;box-shadow:0 0 0 1px #061b1bbd}
+#vision #edges{width:100%;min-height:32px;font-size:12px}
+#vision #dominant{min-height:auto;color:#9feaca}
+#vision #channels{overflow-x:auto;flex-wrap:nowrap;white-space:nowrap;scrollbar-width:thin}
+#vision #channels button{flex:none}
+#vision #ch7{color:#ffda92}
+#vision #signal{white-space:pre-line}
 </style>
 <section id="vision" hidden aria-label="Inspetor de iluminação">
 <div class="lens"></div><svg id="wire"></svg>
-<svg id="cross" viewBox="0 0 42 42" fill="none" stroke="currentColor"><path d="M4 15V8Q4 4 8 4H15M27 4H34Q38 4 38 8V15M38 27V34Q38 38 34 38H27M15 38H8Q4 38 4 34V27"/><circle cx="21" cy="21" r="2"/></svg>
-<div class="reading"><output id="tagText" hidden></output><output id="tagStats" hidden></output></div>
+<i id="dot" aria-hidden="true"></i>
 <div id="legend" hidden>
-<small>REFLEXO BASE · MIRA</small>
-<div class="vRow"><strong id="share" role="status">A medir…</strong><button id="dominant" title="Selecionar a sonda com maior peso na mira">Maior</button></div>
+<small>REFLEXO BASE · CENTRO</small>
+<div class="vRow"><strong id="share" role="status">A medir…</strong><span id="dominant"></span></div>
 <div id="contribution" title="Peso entre sondas multiplicado pela fração que resta após a oclusão e o reflexo planar"></div>
 <div class="ramp"></div><div class="percent"><span>0%</span><span>25</span><span>50</span><span>75</span><span>100%</span></div>
 </div>
@@ -150,7 +145,7 @@ body.scanning :is(#quality,nav,#passes,#tools,#hint,#meter,aside){display:none}
 <article id="vCard">
 <div id="vTabs" class="vRow"><button id="assetsTab">Objetos</button><button id="lightsTab">Luzes</button><button id="probesTab">Sondas</button><button id="fold" aria-label="Recolher painel">⌄</button></div>
 <small id="vLabel"></small><h2 id="vTitle"></h2>
-<div class="vRow"><select id="vList" aria-label="Selecionar elemento"></select><button id="pin" aria-pressed="false">Mira · fixar</button><button id="focus" title="Apontar a câmara">◎</button></div>
+<div class="vRow"><select id="vList" aria-label="Selecionar elemento"></select><button id="clearChoice" title="Limpar seleção" aria-label="Limpar seleção">×</button><button id="focus" title="Apontar a câmara">◎</button></div>
 <div id="manipulate" hidden>
 <div class="vRow modes">
 <button id="translate" title="Mover · 1"><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3m14-6 3 3-3 3"/></svg>Mover</button>
@@ -160,9 +155,9 @@ body.scanning :is(#quality,nav,#passes,#tools,#hint,#meter,aside){display:none}
 </div>
 <div id="coords" class="vRow"></div>
 <p id="actionHint"></p>
-<button id="aimLight" hidden>◎ Apontar luz à mira</button>
+<button id="edges" aria-pressed="true">Contorno e malha</button>
 </div>
-<div id="materialPanel"><p id="vHint">Aponta a mira para ler o material. Toca num objeto para fixar a seleção.</p><div id="slots"></div><div id="details"></div></div>
+<div id="materialPanel"><p id="vHint">Escolhe uma malha na lista para ver os materiais e editar a transformação.</p><div id="slots"></div><div id="details"></div></div>
 <div id="rigPanel"><div id="editFields">
 
 <div class="vRow"><label id="vParam" for="vRange"></label><small id="vValue"></small></div>

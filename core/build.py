@@ -46,6 +46,8 @@ for key,name in dict(lut='view',distance='distance',field='field',sun='sun',sunS
     compactSun='visibility',compactSmall='visibility-small',mapSmall='light-small',map='light',
     direct='direct',indirect='indirect',radiance='radiance').items():assets[key]=image(name+'.png')
 from inspection import player,describe,surfaces,seam_patches
+from voxel import per_draw
+assets["occluders"]=per_draw(out,buffers,volume)
 assets.update(describe(assets,lighting,json.loads((out/'local.json').read_text()) if local else [],
     json.loads((out/'labels.json').read_text()),spec.get('render',{}).get('finishes',{})))
 surfaces(assets)

@@ -25,6 +25,9 @@ for key,sigma in [('direct',.92),('indirect',1.86)]:
     total+=clean
     encode(key,clean)
 encode('light',total)
+if json.loads(Path('scene.json').read_text()).get('work',{}).get('kind')=='lights':
+    print('Reusing static distance and solar visibility')
+    raise SystemExit(0)
 sun=json.loads((out/'scene.json').read_text())['sun']
 mask=np.zeros((size,size),'u1')
 if any(sun['energy']):

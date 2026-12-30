@@ -76,6 +76,56 @@ vec3 displayColor(vec3 linearRGB){
   vec2 a=xy+vec2(floor(t.y)/48.,0.);
   return mix(texture(viewLut,a).rgb,texture(viewLut,a+vec2(1./48.,0.)).rgb,fract(t.y));
 }
+#ifdef RW_HYBRID
+uniform bool hasPatch,hasBounce;
+uniform highp sampler3D patchField,bounceField;
+uniform vec3 patchLo,patchSize;
+uniform vec4 volumeInfo;
+vec2 rangePair(vec3 voxelPosition){
+  vec3 q=voxelPosition-patchLo;
+  if(any(lessThan(q,vec3(.5)))||any(greaterThan(q,patchSize-.5)))return vec2(12.);
+  return textureLod(patchField,q/patchSize,0.).rg*31.875;
+}
+float updatedRange(vec3 q,float d){
+  if(!hasPatch)return d;
+  vec2 pair=rangePair(q);
+  return pair.x==pair.y?d:pair.y;
+}
+vec3 relight(vec3 original,vec3 n,int layer){
+  if(!hasPatch&&!hasBounce)return original;
+  vec3 grid=(P-volumeInfo.xyz)/volumeInfo.w;
+  vec3 result=original;
+  if(hasPatch&&!transformed){
+    // Difference of local clearance in the original and edited volumes.
+    // The short cones preserve the baked solution where visibility did not change.
+    vec3 d=grid-patchLo;
+    if(all(greaterThan(d,vec3(0.)))&&all(lessThan(d,patchSize))){
+      vec3 a=normalize(cross(n,abs(n.z)>.92?vec3(0,1,0):vec3(0,0,1))),b=cross(n,a);
+      vec2 visibility=vec2(0.);
+      for(int i=0;i<4;i++){
+        vec3 axis=i<2?a:b;
+        axis*=i%2==0?1.:-1.;
+        vec2 nearV=rangePair(grid+n*1.75+axis*1.3);
+        vec2 farV=rangePair(grid+n*4.2+axis*3.);
+        visibility+=.25*(.6*clamp(nearV/1.25,0.,1.)+.4*clamp(farV/3.4,0.,1.));
+      }
+      float gain=(layer==1?.86:1.25)*(visibility.y-visibility.x);
+      result=original*exp2(gain)+vec3(.018*max(0.,gain));
+    }
+  }
+  if(hasBounce&&layer!=1){
+    vec3 uvw=(grid+1.5*n)/(vec3(textureSize(bounceField,0))*6.);
+    if(all(greaterThanEqual(uvw,vec3(0.)))&&all(lessThanEqual(uvw,vec3(1.)))){
+      vec3 b=(textureLod(bounceField,uvw,0.).rgb*255.-128.)/90.;
+      result+=b*abs(b);
+    }
+  }
+  return max(result,vec3(0.));
+}
+#else
+float updatedRange(vec3 q,float d){return d;}
+vec3 relight(vec3 original,vec3 n,int layer){return original;}
+#endif
 uniform highp sampler2D environmentMap,sunVisibility;
 uniform highp sampler3D distances;
 uniform bool noField;
@@ -160,7 +210,7 @@ float openCone(vec3 ray,vec3 normal,float r){
   float t=1.,ao=1.;
   for(int j=0;j<STEPS;j++){
     vec3 uvw=clamp(start+ray*t,vec3(.5),gridDim-.5);
-    float d=textureLod(distances,uvw/gridDim,0.).r*(255./8.);
+    float d=updatedRange(uvw,textureLod(distances,uvw/gridDim,0.).r*(255./8.));
     float coverage=smoothstep(.05,.75+r*r*t,d);
     ao=min(ao,mix(coverage,1.,smoothstep(5.,21.,t)));
     t+=max(.65,d*.85);
@@ -211,12 +261,16 @@ vec2 integratedGGX(float r,float nv){
 // SURFACE_DETAIL
 // MATERIAL_FUNCTIONS
 void main(){
-  if(queryPixel())return;
   vec3 n=normalize(N+vec3(.000001)),v=normalize(eye-P);
   if(dot(n,v)<0.)n=-n;
   // Pixel footprint of geometric curvature. Widen only undersampled highlights.
   vec3 gxN=dFdx(n),gyN=dFdy(n);
   float specVariance=min(.024,.14*(dot(gxN,gxN)+dot(gyN,gyN)));
+  if(scan==7){
+    vec3 energy=relight(illumination(lm),n,0);
+    if(editCount>0)energy=max(vec3(0.),energy+changes(n));
+    pixel=vec4(displayColor(.56*energy),1.);return;
+  }
   vec4 m=mapData[k],s=surface[k];
   vec3 dx=dFdx(P),dy=dFdy(P);
   vec3 sx=dFdx(restP),sy=dFdy(restP);
@@ -276,6 +330,7 @@ void main(){
   }
   if(s.w>0. && scan<=0){pixel=vec4(displayColor(base*emissionTint[k]*s.w),1.);return;}
   vec3 irradiance=((scan>=1&&scan<=3)||scan==8)?vec3(0.):illumination(lm);
+  if(scan<=0||scan>=4&&scan!=8)irradiance=relight(irradiance,n,scan==4?1:scan==5?2:0);
   if(editCount>0 && (scan<=0||scan==4||scan==6))irradiance=max(vec3(0.),irradiance+changes(n));
 // MATERIAL_PASS
   if(inspect(base,n,s.x,irradiance))return;

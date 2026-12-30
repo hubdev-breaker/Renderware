@@ -1,4 +1,4 @@
-"""Renderware 3.17. One fresh workspace per invocation. Publish only a successful build."""
+"""Renderware 3.18. One fresh workspace per invocation. Publish only a successful build."""
 from pathlib import Path
 import argparse, subprocess, tempfile, json, shutil, sys, os, hashlib
 
@@ -57,9 +57,10 @@ def fingerprint(src, config, folder=None):
         digest.update(((folder or src.parent)/config['resources']['local.json']).read_bytes())
     return digest.hexdigest()
 
-def compile_scene(manifest,dest,reuse=False,spp=24,size=2048,rig=None):
+def compile_scene(manifest,dest,reuse=False,spp=24,size=2048,rig=None,selective=False):
     spec=json.loads(manifest.read_text())
     validate(spec)
+    if selective and rig is None:raise ValueError('--selective requires --rig')
     if rig is not None:
         if reuse:raise ValueError('A final lighting bake cannot reuse stale diffuse passes')
         sys.path.insert(0,str(root/'core'))
@@ -80,7 +81,7 @@ def compile_scene(manifest,dest,reuse=False,spp=24,size=2048,rig=None):
         names=['lighting.json','volume.json','light.png','distance.png','field.png','sun.png','direct.png','indirect.png']
         has_page='localProbe' in spec.get('transport',{})
         if has_page:names+=['local.png','page.json']
-        if reuse:
+        if reuse or selective:
             cert=json.loads((cache/'manifest.json').read_text())
             size=cert.get('size')
             if size not in (256,512,1024,2048,4096):raise ValueError('Invalid cached resolution')
@@ -95,6 +96,13 @@ def compile_scene(manifest,dest,reuse=False,spp=24,size=2048,rig=None):
                 with Image.open(cache/(png+'.png')) as im:
                     expected=cert.get('passSize',size) if png in ('direct','indirect') else size
                     if expected not in (256,512,1024,2048,4096) or im.size!=(expected,expected):raise ValueError('Wrong cached dimensions')
+        work={}
+        if selective:
+            from selective import plan,merge
+            work=plan(out,spec['visorRig'])
+            spec['work']=work
+            reuse=work['kind'] in ('probes','unchanged')
+            print('Selective',json.dumps(work),flush=True)
         for key,value in spec.get('resources',{}).items():
             if key not in ('local.json','lab.html'):raise ValueError(key)
             shutil.copyfile(manifest.parent/value,out/key)
@@ -105,10 +113,16 @@ def compile_scene(manifest,dest,reuse=False,spp=24,size=2048,rig=None):
         def run(*args,pass_name="main"):
             subprocess.run(args,cwd=path,check=True,env=dict(os.environ,RW_PASS=pass_name,PWD=str(path),RW_CACHE=str(int(reuse)),RW_SIZE=str(size),RW_SPP=str(spp),OPENBLAS_NUM_THREADS='1'))
         run('blender','-b',source.resolve(),'--python-exit-code','1','-P',path/'import_scene.py')
+        if work.get('kind')=='probes':
+            if work['fresh']:
+                run('g++','-std=c++17','-O3','-shared','-fPIC','-fopenmp','radiance.cpp','-o',out/'radiance.so')
+                run(sys.executable,'field.py')
+            merge(out,spec)
         if not reuse:
-            for unit in ['radiance','sunlight']:
+            static=work.get('kind')=='lights'
+            for unit in (['radiance'] if static else ['radiance','sunlight']):
                 run('g++','-std=c++17','-O3','-shared','-fPIC','-fopenmp',unit+'.cpp','-o',out/(unit+'.so'))
-            for stage in ['encode','volume','field']:run(sys.executable,stage+'.py')
+            for stage in (['encode','field'] if static else ['encode','volume','field']):run(sys.executable,stage+'.py')
             if has_page:
                 blender=['blender','-b',source.resolve(),'--python-exit-code','1']
                 for component in ['diffuse','panorama']:
@@ -128,9 +142,10 @@ if __name__=='__main__':
     p.add_argument('manifest',type=Path)
     p.add_argument('output',type=Path)
     p.add_argument('--rig',type=Path,help='Bake exported objects, lights and probe positions without replacing the original cache')
+    p.add_argument('--selective',action='store_true',help='Rebuild only affected transport stages from a verified original cache, at cache resolution')
     p.add_argument('--cached',action='store_true')
     p.add_argument('--spp',type=int,default=24)
     p.add_argument('--size',type=int,choices=[256,512,1024,2048,4096],default=2048)
     a=p.parse_args()
     if a.output.suffix!='.html' or a.spp<1:p.error('Expected HTML output and positive sample count')
-    compile_scene(a.manifest.resolve(),a.output.resolve(),a.cached,a.spp,a.size,a.rig)
+    compile_scene(a.manifest.resolve(),a.output.resolve(),a.cached,a.spp,a.size,a.rig,a.selective)

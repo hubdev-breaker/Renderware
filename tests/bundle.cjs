@@ -3,8 +3,9 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 async function run(name){
  const html=fs.readFileSync('dist/'+name+'.html','utf8'),els={},noop=()=>{};
- let frames=[],pick=0,draws=0,transformed=0,method=0;
+ let hybrid=0,frames=[],pick=0,draws=0,transformed=0,method=0;
  const gl=new Proxy({getError:()=>0,NO_ERROR:0,checkFramebufferStatus:()=>1,FRAMEBUFFER_COMPLETE:1,
+   shaderSource:(_,source)=>{if(source.includes('#define RW_HYBRID'))hybrid++},
    createTexture:()=>({}),createProgram:()=>({}),getParameter:()=>8192,getShaderParameter:()=>true,
    getProgramParameter:()=>true,getUniformLocation:(_,key)=>key,createVertexArray:()=>({}),
    uniform1i:(k,v)=>{if(k==='scan')method=v;if(k==='transformed'&&v)transformed++},
@@ -20,6 +21,18 @@ async function run(name){
  const context={document:{body:make(),createElement:make,getElementById:el},console,Option:class{},innerWidth:390,innerHeight:800,
     Image:class{set src(url){queueMicrotask(()=>this.onload())}},atob,devicePixelRatio:1.5,requestAnimationFrame:f=>frames.push(f),onkeydown:null,onkeyup:null,onblur:null,
     addEventListener:noop,location:{hash:'#menu'},performance:{now:()=>0},setTimeout:noop,getComputedStyle:()=>({display:'none'})};
+ // Execute the exact serialized worker source in its own global context.
+ Object.assign(context,{
+   Blob:class{constructor(parts){this.source=parts.join('')}},
+   URL:{createObjectURL:b=>b.source,revokeObjectURL:noop},
+   Worker:class{
+     constructor(source){
+       this.scope={atob,postMessage:data=>this.onmessage({data})};
+       vm.runInNewContext(source,{self:this.scope,atob})
+     }
+     postMessage(data){this.scope.onmessage({data})}
+   }
+ });
  vm.createContext(context);
  for(const [,href,source] of html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)){
    const r=vm.runInContext(href?fs.readFileSync('dist/'+href,'utf8'):source,context);
@@ -27,12 +40,16 @@ async function run(name){
  }
  assert(!el('scanOpen').disabled,el('status').textContent);
  let now=0;const next=()=>frames.shift()(now+=110);
- await el('scanOpen').onclick();next();next();assert.equal(pick,1);assert(!el('manipulate').hidden);
- const idle=draws;next();next();assert.equal(draws,idle);assert.equal(pick,1);
- el('axis0').value='2';el('axis0').onchange();next();assert(transformed>0);
- await el('probesTab').onclick();for(let i=0;i<145;i++)next();
- assert(el('share').textContent.includes('50,0'),el('share').textContent);
- await el('lightsTab').onclick();el('aimLight').onclick();next();
+ await el('scanOpen').onclick();next();next();assert.equal(pick,0);assert(el('manipulate').hidden);
+ const choose=i=>{el('vList').value=i;el('vList').onchange()};
+ choose(0);next();assert(!el('manipulate').hidden);
+ await el('ch7').onclick();next();assert.equal(method,7);
+ await el('ch0').onclick();next();
+ const idle=draws;next();next();assert.equal(draws,idle);assert.equal(pick,0);assert.equal(hybrid,0);
+ el('axis0').value='2';el('axis0').onchange();next();assert(transformed>0);assert(hybrid>0);
+ await el('probesTab').onclick();choose(1);for(let i=0;i<145;i++)next();
+ assert(pick<3);assert(el('share').textContent.includes('50,0'),el('share').textContent);
+ await el('lightsTab').onclick();choose(0);next();assert.equal(el('vList').value,0);
  await el('vExit').onclick();assert(el('vision').hidden);
  console.log(name,'full bundle PASS',pick,'reads',draws,'draws');
 }

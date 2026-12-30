@@ -30,3 +30,34 @@ with tempfile.TemporaryDirectory() as work:
     assert original=={p.name:p.read_bytes() for p in (wd/'transport').iterdir()}
     assert (wd/'unit.blend').read_bytes()==(root/'examples/fixture/unit.blend').read_bytes()
     print('PASS: XYZ, nonuniform scale, rotation, new map, unchanged cache and source')
+
+    def selective():
+        (wd/'rig.json').write_text(json.dumps(rig))
+        return build('partial.html','--rig',str(wd/'rig.json'),'--selective')
+    c=selective()
+    assert c['mesh']==b['mesh'] and c['map']!=a['map']
+    rig['objects']=[]
+    import math,base64,io
+    from PIL import Image
+    def field(x):
+        return np.asarray(Image.open(io.BytesIO(base64.b64decode(x['field'].split(',')[1]))))
+    q=probes[0]
+    q['radius']=max(1.,.68*math.dist(q['lo'],q['hi']))
+    c=selective()
+    assert all(a[k]==c[k] for k in ['map','sun','field','distance'])
+    q['radius']*=1.2
+    c=selective()
+    assert np.array_equal(field(c),field(a)) and c['lighting']['probes'][0]['radius']==q['radius']
+    probes.append(dict(q,p=[q['p'][0]+.14,*q['p'][1:]],source=-1))
+    c=selective()
+    first,second=np.split(field(c),2)
+    assert np.array_equal(first,field(a)) and not np.array_equal(first,second)
+    probes.clear()
+    assert selective()['lighting']['customCount']==0
+    probes.append(q)
+    lights[0]['gain']=.45
+    c=selective()
+    assert a['map']!=c['map'] and a['direct']!=c['direct']
+    assert all(a[k]==c[k] for k in ['mesh','sun','distance'])
+    assert original=={p.name:p.read_bytes() for p in (wd/'transport').iterdir()}
+    print('PASS: selective geometry, unchanged, influence, capture insertion/removal and area light')

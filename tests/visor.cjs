@@ -16,28 +16,25 @@ async function test(name){
     uniform1i(k,v){attrs[k]=v}}, {get:(t,k)=>t[k]??noop});
   const context={assets,document:{body:make(),createElement:make},Option:class{},innerWidth:390,innerHeight:800,
     el,clamp:(x,a,b)=>Math.max(a,Math.min(b,x)),binary:noop,setTimeout};
-  vm.runInNewContext(fs.readFileSync('core/gizmo.js','utf8')+'\n'+fs.readFileSync('core/visor.js','utf8'),vm.createContext(context));
-  let pending=null;const visor=context.createVisor({profile:()=>'medium',pick:(...args)=>pending=args,canvas:make(),gl,invalidate:noop,ready:()=>true,stop:noop,
+  vm.runInNewContext(fs.readFileSync('core/hybrid.js','utf8')+'\n'+fs.readFileSync('core/gizmo.js','utf8')+'\n'+fs.readFileSync('core/visor.js','utf8'),vm.createContext(context));
+  let pending=null;const visor=context.createVisor({profile:()=>'medium',measure:()=>pending=true,canvas:make(),gl,invalidate:noop,ready:()=>true,stop:noop,
     camera:()=>({p:{x:0,y:0,z:1,a:0,b:0},scale:[1.6,.8],shift:[0,0]}),layer:async()=>true});
   const click=id=>el(id).onclick();
   const inspect=()=>{visor.bind(new Proxy({},{get:(_,k)=>k}),null,null);return attrs};
   const drain=()=>{let f,n=0;while(f=visor.next()){visor.begin();visor.end(f);assert(++n<=144)}return n};
   await click('scanOpen');assert(!el('vision').hidden);
-  for(let i=0;i<=6;i++){await click('ch'+i);assert.equal(inspect().scan,i)}
+  for(let i=0;i<=7;i++){await click('ch'+i);assert.equal(inspect().scan,i)}
   await click('ch0');click('assetsTab');
   const target=assets.catalog.findIndex(r=>Object.keys(r.slots).length>2);
-  visor.hit(target,+Object.keys(assets.catalog[target].slots)[1]);
+  const choose=i=>{el('vList').value=i;el('vList').onchange()};
+  assert(el('manipulate').hidden);
+  visor.tick(10);visor.tick(550);assert(!pending);
+  choose(target);assert.equal(visor.outlined(),target);
+  click('edges');assert.equal(visor.outlined(),-1);click('edges');
   assert.equal(el('slots').children.length,Object.keys(assets.catalog[target].slots).length);
-  assert.equal(el('slots').children[1]['aria-pressed'],'true');
+  el('slots').children[1].onclick();assert.equal(el('slots').children[1]['aria-pressed'],'true');
   const math=context.transformMath(),near=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' ≠ '+b);
-  // Delayed automatic selection must sample once, even if the camera stays idle.
-  click('pin');visor.tick(10);visor.tick(50);assert(!pending);visor.tick(108);
-  assert.deepEqual(pending,[195,400,7,true]);pending=null;
-  const mat=+Object.keys(assets.catalog[target].slots)[0];
-  visor.read({scan:7,auto:true},[target+1,0,mat,255]);
-  assert.equal(el('vTitle').textContent,assets.catalog[target].label);
-  assert.equal(el('tagText').textContent,assets.catalog[target].slots[mat]);
-  visor.tick(500);assert(!pending);
+  visor.tick(600);visor.tick(800);assert(!pending);
   function field(i,v){const a=el('axis'+i);a.value=String(v);a.onchange()}
   function drag(i,x,y,u,v,cancel=false){
     visor.draw();
@@ -48,8 +45,8 @@ async function test(name){
     if(cancel)wire.onpointercancel();
     wire.onlostpointercapture({pointerId:23});
   }
-  field(0,1);assert.equal(visor.transforms.get(target).p[0],1);assert.equal(el('pin')['aria-pressed'],'true');
-  visor.read({scan:7,auto:true},[0,0,0,0]);assert.equal(el('vTitle').textContent,assets.catalog[target].label);
+  field(0,1);assert.equal(visor.transforms.get(target).p[0],1);assert.equal(visor.outlined(),target);
+  assert.equal(el('vTitle').textContent,assets.catalog[target].label);
   click('turn');field(2,90);click('stretch');field(0,2);
   let result=visor.transforms.get(target);
   near(result.matrix[1],2);near(result.normal[1],.5);near(result.radius,2);
@@ -71,10 +68,10 @@ async function test(name){
   await load({...saved,version:1});assert.equal(visor.transforms.size,0);
   const angle=[13,-49,82],out=math.euler(math.rotation(angle));angle.forEach((a,i)=>near(out[i],a));
   await click('probesTab');assert.equal(inspect().scan,6);assert.equal(inspect().customField,0);
-  visor.tick(700);visor.tick(900);assert.equal(pending[2],8);
-  visor.read({scan:8},[0,128,2,128]);assert(el('share').textContent.includes('25,0'));
-  click('dominant');assert.equal(inspect().focusID,1);
-  visor.read({scan:8},[0,0,255,1]);assert.equal(el('share').textContent,'Panorama local');
+  assert(el('manipulate').hidden);choose(1);visor.tick(700);visor.tick(900);assert(pending);
+  visor.read([0,128,2,128]);assert(el('share').textContent.includes('25,0'));
+  assert.equal(inspect().focusID,1);
+  visor.read([0,0,255,1]);assert.equal(el('share').textContent,'Panorama local');
   click('stretch');field(0,1.25);near(visor.exportRig().probes[1].radius,1.25);
   assert.equal(inspect().customField,1);click('resetRig');
   await click('lightsTab');click('add');
@@ -83,8 +80,7 @@ async function test(name){
   assert(Math.abs(lamp().normal[0])>.99);
   click('stretch');field(0,2.5);field(1,.2);
   near(Math.hypot(...lamp().u),1.25);near(Math.hypot(...lamp().v),.1);
-  click('aimLight');assert.equal(pending[2],9);
-  visor.read({scan:9},[184,11,0,255],[0,0]);near(lamp().normal[1],1);
+  assert(el('vList').value>=0);
   const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
   near(dot(lamp().normal,lamp().u),0);near(dot(lamp().normal,lamp().v),0);
   near(dot(lamp().u,lamp().v),0);
@@ -101,11 +97,11 @@ async function test(name){
     if(key==='lights')assert.equal(inspect().editCount,1);
     click('undoRig');assert.equal(el('axis0').value,old);click('redoRig');
     const n=el('vList').children.length;
-    for(let j=0;j<n;j++)click('deleteRig');
+    for(let j=0;j<n;j++){choose(0);click('deleteRig')}
     assert(el('editFields').hidden);visor.draw();
     if(key==='probes')assert.equal(inspect().liveCount,0);
     else assert.equal(inspect().editCount,assets.lighting.area.length);
-    click('undoRig');assert(!el('editFields').hidden);
+    click('undoRig');choose(0);assert(!el('editFields').hidden);
     click('resetRig');assert.equal(inspect().editCount,0);assert.equal(inspect().liveCount,assets.lighting.probes.length)
   }
   await click('vExit');assert(el('vision').hidden);console.log(name,'PASS')

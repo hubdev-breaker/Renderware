@@ -1,7 +1,7 @@
 // One rig row holds a probe or a signed delta of a rectangular emitter.
 uniform highp sampler2D rig;
 uniform highp sampler2DArray captures,finishMap;
-uniform int scan,drawID,editCount,liveCount,focusID;
+uniform int scan,editCount,liveCount,focusID;
 uniform bool customField,hasPlane;
 vec4 entry(int j,int c){return texelFetch(rig,ivec2(c,j),0);}
 float weightAt(int j){
@@ -56,18 +56,6 @@ vec3 probeStats(){
 #endif
   return vec3(target/max(total,1.e-8),id,total);
 }
-bool queryPixel(){
-  if(scan!=7&&scan!=9)return false;
-  vec3 code;
-  if(scan==7)code=vec3(float(drawID%256),float(drawID/256),float(k));
-  else{
-    // Millimetres along the camera forward vector. Zero is reserved for misses.
-    float z=round(1000./gl_FragCoord.w);
-    code=vec3(mod(z,256.),mod(floor(z/256.),256.),floor(z/65536.));
-  }
-  pixel=vec4(code/255.,1.);
-  return true;
-}
 vec3 changes(vec3 n){
   vec3 sum=vec3(0.);
   for(int j=0;j<editCount;j++){
@@ -98,6 +86,7 @@ vec3 changes(vec3 n){
     float t=1.;
     for(int i=0;i<18&&t<r/voxel-1.5;i++){
       float h=textureLod(distances,(o+t*l)/gridDim,0.).r*31.875;
+      if(any(greaterThan(power.xyz,vec3(0.))))h=updatedRange(o+t*l,h);
       vis=min(vis,smoothstep(.02,.55+sqrt(pos.w)*t/r,h));
       if(vis<.01)break;
       t+=max(.55,h*.85);

@@ -12,21 +12,8 @@ lo=P.min(0)-cell*2
 dim=(((P.max(0)-lo)/cell/4).astype(int)+1)*4+4
 X,Y,Z=dim
 grid=np.zeros((Z,Y,X),bool)
-# Bucket triangles by size and sample the two edges in barycentric space.
-sizes=np.linalg.norm(t-np.roll(t,1,axis=1),axis=-1).max(1)
-n=np.maximum(1,np.ceil(sizes/(cell*.58)))
-bucket=np.ceil(np.log2(n)).astype(int)
-for group in np.unique(bucket):
-    scale=2**int(group)
-    u,w=np.tril_indices(scale+1)
-    uv=np.stack([u-w,w],axis=1).astype('f')/scale
-    f=t[bucket==group]
-    chunk=max(1,250000//len(uv))
-    for start in range(0,len(f),chunk):
-        tri=f[start:start+chunk]
-        p=tri[:,:1]+uv@(tri[:,1:]-tri[:,:1])
-        x,y,z=((p.reshape(-1,3)-lo)/cell).astype('i').T
-        grid[z,y,x]=True
+from voxel import stamp
+stamp(t,grid,lo,cell)
 d=distance_transform_edt(~grid) if grid.any() else np.full_like(grid,32,dtype='f')
 data=np.clip(np.rint(d*8),0,255).astype('u1')
 # Fold depth slices into rows, so all image dimensions fit WebGL 2.

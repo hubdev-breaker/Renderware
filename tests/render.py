@@ -29,11 +29,12 @@ W,H=map(int,os.getenv('SIZE','900x600').split('x'))
 surf=obj(egl.eglCreatePbufferSurface,d,cfg,attr(0x3057,W,0x3056,H))
 ctx=obj(egl.eglCreateContext,d,cfg,None,attr(0x3098,3))
 assert egl.eglMakeCurrent(d,surf,surf,ctx)
-def link(fragment):
+def link(fragment,vertex_code=None):
+    if os.getenv('HYBRID'):fragment=fragment.replace('\n','\n#define RW_HYBRID\n',1)
     prog=gl.glCreateProgram()
     for file,kind in [('geometry.vert',35633),('surface.frag',35632)]:
         s=gl.glCreateShader(kind)
-        gl.glShaderSource(s,1,byref(c_char_p(fragment.encode() if file=='surface.frag' else buffers['vs'].encode())),None)
+        gl.glShaderSource(s,1,byref(c_char_p(fragment.encode() if file=='surface.frag' else (vertex_code or buffers['vs']).encode())),None)
         gl.glCompileShader(s);msg=create_string_buffer(8192)
         gl.glGetShaderInfoLog(s,8192,None,msg)
         if msg.value:print(msg.value)
@@ -128,6 +129,18 @@ for i,q in enumerate(probes):
     radius=q.get('radius',max(1,np.linalg.norm(np.subtract(q['hi'],q['lo']))*.68))
     rig[i,:3]=[[*q['p'],radius],[*q['lo'],i],[*q['hi'],-1]]
 num_edits=0
+hybrid=os.getenv('HYBRID')
+if hybrid:
+    job=json.loads(Path(hybrid).read_text())
+    target=job['idx'];offset3=np.array([job['offset'],0,0])
+    if not os.getenv('ONLY_GEOMETRY'):
+        q=job['q'];u,v,n=q['u'],q['v'],q['normal']
+        rig[24]=[[*q['p'],4*np.linalg.norm(u)*np.linalg.norm(v)],[*n,max(np.linalg.norm(u),np.linalg.norm(v))],[*q['radiance'],14],[*u,0],[*v,0]]
+        num_edits=1
+    for unit,key,shape,fmt,channels in [(12,'patch','size',33323,33319),(13,'rgb','shape',32849,6407)]:
+        gl.glActiveTexture(33984+unit);t=c_uint();gl.glGenTextures(1,byref(t));gl.glBindTexture(32879,t)
+        gl.glTexImage3D(32879,0,fmt,*job[shape],0,channels,5121,base64.b64decode(job[key]))
+        for prop,value in [(10241,9729),(10242,33071),(10243,33071),(32882,33071)]:gl.glTexParameteri(32879,prop,value)
 if 'EMITTER' in os.environ:
     u,v,n=np.array(json.loads(os.environ['EMITTER']))
     rig[24]=[[*json.loads(os.environ['LIGHT_POS']),4*np.linalg.norm(u)*np.linalg.norm(v)],
@@ -139,10 +152,18 @@ for prop in [10241,10240]:gl.glTexParameteri(3553,prop,9728)
 for program in [special,prog]:
     if not program:continue
     gl.glUseProgram(program)
-    for key,value in [('rig',9),('liveCount',len(probes)),('focusID',int(os.getenv('FOCUS','0'))),
+    for key,value in [('rig',9),('patchField',5),('bounceField',5),('liveCount',len(probes)),('focusID',int(os.getenv('FOCUS','0'))),
                       ('customField',int(os.getenv('CUSTOM',int('customCount' in lighting)))),
                       ('hasPlane',int('reflectionPlane' in buffers.get('render',{}) and profile!='light')),('editCount',num_edits),('scan',scan)]:
         gl.glUniform1i(gl.glGetUniformLocation(program,key.encode()),value)
+    if hybrid:
+        def location(k):return gl.glGetUniformLocation(program,k.encode())
+        for key,value in [('patchField',12),('bounceField',13),('hasPatch',1),('hasBounce',num_edits)]:
+            gl.glUniform1i(location(key),value)
+        for key,data in [('patchLo',job['lo']),('patchSize',job['size'])]:
+            gl.glUniform3fv(location(key),1,(c_float*3)(*data))
+        meta=buffers['occluders']
+        gl.glUniform4fv(location('volumeInfo'),1,(c_float*4)(*meta['origin'],meta['cell']))
 if scan:gl.glDisable(3024)
 gl.glActiveTexture(33990)
 if samples:
@@ -184,6 +205,41 @@ if enabled:
     gl.glFramebufferRenderbuffer(0x8D40,0x8D00,0x8D41,dep)
     assert gl.glCheckFramebufferStatus(0x8D40)==0x8CD5
     gl.glBindFramebuffer(0x8D40,multi if samples else 0)
+def outline(index):
+    import re
+    parts=re.findall(r"`(#version 300 es[^`]+)`",html.split('function selectionPass(')[1].split('  function target()')[0])
+    edge=link(parts[0]);screen=link(parts[2],parts[1])
+    offset,count,*_,base=draws[index]
+    gl.glUseProgram(edge)
+    for k in ['eye','R','U','F','scale','shift']:
+        v=(c_float*3)();gl.glGetUniformfv(prog,uniform(k),v)
+        (gl.glUniform2fv if k in ('scale','shift') else gl.glUniform3fv)(gl.glGetUniformLocation(edge,k.encode()),1,v)
+    gl.glBindVertexArray(pages[base])
+    tex=c_uint();fb=c_uint()
+    gl.glActiveTexture(33995);gl.glGenTextures(1,byref(tex));gl.glBindTexture(3553,tex)
+    gl.glTexStorage2D(3553,1,33190,W,H)
+    for prop,value in [(10241,9728),(10240,9728),(10242,33071),(10243,33071)]:gl.glTexParameteri(3553,prop,value)
+    gl.glGenFramebuffers(1,byref(fb));gl.glBindFramebuffer(36160,fb)
+    gl.glFramebufferTexture2D(36160,36096,3553,tex,0)
+    gl.glDrawBuffers(1,byref(c_uint(0)));gl.glReadBuffer(0)
+    assert gl.glCheckFramebufferStatus(36160)==36053
+    gl.glClear(256)
+    typ=5123 if buffers['indexSize']==2 else 5125
+    gl.glDrawElements(4,count,typ,ptr(offset))
+    gl.glBindFramebuffer(36160,multi if samples else 0)
+    gl.glDepthMask(0);gl.glDepthFunc(515);gl.glEnable(3042);gl.glBlendFunc(770,771)
+    gl.glUseProgram(screen);gl.glUniform1i(gl.glGetUniformLocation(screen,b'shape'),11)
+    gl.glUniform1f(gl.glGetUniformLocation(screen,b'sizePx'),c_float(2));gl.glDrawArrays(4,0,3)
+    gl.glUseProgram(edge)
+    f=np.frombuffer(base64.b64decode(buffers['index']),dtype='<u'+str(buffers['indexSize']),count=count,offset=offset).reshape(-1,3)
+    ln=f[:,[0,1,1,2,2,0]].tobytes()
+    buf=c_uint();gl.glGenBuffers(1,byref(buf));gl.glBindBuffer(34963,buf)
+    gl.glBufferData(34963,len(ln),ln,35044);gl.glDrawElements(1,count*2,typ,ptr(0))
+    gl.glBindBuffer(34963,element);gl.glDisable(3042);gl.glDepthMask(1);gl.glDepthFunc(513);gl.glUseProgram(prog)
+    gl.glDeleteFramebuffers(1,byref(fb));gl.glDeleteTextures(1,byref(tex));gl.glDeleteBuffers(1,byref(buf))
+    gl.glDeleteProgram(edge);gl.glDeleteProgram(screen)
+    if enabled:gl.glActiveTexture(33991)
+
 def view(name,x,y,z,a,b,*optics):
     F,cx,cy=optics or (916.48,768,512)
     zoom=min(H/1024,max(W/1536,H*.63/1024))
@@ -251,6 +307,11 @@ def view(name,x,y,z,a,b,*optics):
             gl.glBindVertexArray(pages[base])
             gl.glDrawElements(4,count,5123 if buffers['indexSize']==2 else 5125,ptr(offset))
         if switched:gl.glUseProgram(prog)
+    if 'OUTLINE' in os.environ:
+        outline(int(os.environ['OUTLINE']))
+    if os.getenv('BENCH'):
+        gl.glFinish()
+        return
     pixels=create_string_buffer(W*H*4)
     if samples:
         gl.glBindFramebuffer(0x8CA9,single)
@@ -265,4 +326,14 @@ def view(name,x,y,z,a,b,*optics):
     img.save(sys.argv[2]+str(name)+'.png')
     print(profile,name,img.size,round(np.asarray(img).mean(),2),flush=True)
 for i,v in enumerate(buffers['views']):
-    if len(sys.argv)==3 or str(i) in sys.argv[3:]:view(i,*v['pose'])
+    if len(sys.argv)>3 and str(i) not in sys.argv[3:]:continue
+    if os.getenv('BENCH'):
+        import time
+        times=[]
+        for n in range(int(os.environ['BENCH'])+5):
+            start=time.perf_counter()
+            view(i,*v['pose'])
+            if n>=5:times.append((time.perf_counter()-start)*1000)
+        assert not gl.glGetError()
+        print(sys.argv[1],i,profile,(W,H),'median/p95 ms',np.round(np.percentile(times,[50,95]),2))
+    else:view(i,*v['pose'])

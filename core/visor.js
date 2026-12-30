@@ -19,7 +19,7 @@ function createVisor(api){
   };
   let state=JSON.parse(json(init)),tab='assets',index=-1,slot=-1,pass=0,changing=false;
   if(initial.area.length>limit)throw Error('O visor aceita até 24 luzes de área.');
-  let mode=0,pinned=false,snap=false,revision=0,lastWire='',sample='',due=0;
+  let mode=0,edges=true,snap=false,revision=0,lastWire='',sample='',due=0;
   function rebuild(i){
     const q=state.assets[i];
     if(json(q)===json(init.assets[i]))transforms.delete(i);
@@ -62,10 +62,16 @@ function createVisor(api){
   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE||gl.getError()!==gl.NO_ERROR)throw Error('Erro na inicialização do visor.');
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   let pendingUpload=false;
+  const transport=createTransport(gl,assets.occluders,()=>{report();invalidateScene()});
+  let deltas=[];
+  function solve(){
+    transport.schedule(Array.from(transforms,([i,t])=>[i,{p:t.p,matrix:t.matrix,pivot:init.assets[i].p}]),deltas)
+  }
   function upload(){
     pendingUpload=false;
-    edits=0;data.fill(0);
+    edits=0;data.fill(0);deltas=[];
     const put=(q,sign)=>{
+      deltas.push({q,sign});
       const area=4*norm(q.u)*norm(q.v);
       data.set([...q.p,area,...unit(q.normal),Math.max(norm(q.u),norm(q.v)),...mul(q.radiance,q.gain*sign),14,...q.u,0,...q.v,0],20*(24+edits++))
     };
@@ -78,8 +84,9 @@ function createVisor(api){
     custom=initial.customCount!=null||json(state.probes)!==json(init.probes);
     setUnit(9);gl.texSubImage2D(tex,0,0,0,5,72,gl.RGBA,gl.FLOAT,data);invalidateScene()
   }
-  function bind(u,capture,pick){
-    gl.uniform1i(u.scan,capture?-1:pick?pick.scan:pass);
+  function bind(u,capture,measuring){
+    transport.bind(u);
+    gl.uniform1i(u.scan,capture?-1:measuring?8:pass);
     gl.uniform1i(u.captureMode,Number(!!capture));gl.uniform1f(u.curve,initial.curve||1);
     gl.uniform1i(u.rig,9);gl.uniform1i(u.captures,10);gl.uniform1i(u.finishMap,8);
     gl.uniform1i(u.focusID,tab==='probes'?index:-1);
@@ -87,9 +94,9 @@ function createVisor(api){
     gl.uniform1i(u.customField,Number(custom));gl.uniform1i(u.useCaptures,Number(captured.size>0))
   }
   function report(){
-    if(active||queue.size)signal((pass===4||pass===5?'Recaptura ao voltar à cena':'Recaptura em curso')+'  ·  '+(queue.size+Number(!!active)));
-    else if(transforms.size)signal('Prévia · sombras e luz indireta originais. Exporta para o bake final.');
-    else if(edits)signal('Prévia direta  ·  GI original  ·  Exporta para o bake final');
+    if(transport.pending())signal(transport.status());
+    else if(active||queue.size)signal((pass===4||pass===5?'Recaptura ao voltar à cena':'Recaptura em curso')+'  ·  '+(queue.size+Number(!!active)));
+    else if(transforms.size||edits)signal((transport.status()||'Prévia direta')+' · exporta para o bake final');
     else if(tab==='probes')signal(custom?'Campo editável  ·  '+captured.size+' capturas locais':'Grelha · '+api.profile()+' · editar ativa o campo por raio');
     else signal(assets.title+'   /   '+state.lights.length+' luzes   ·   '+state.probes.length+' sondas')
   }
@@ -107,10 +114,10 @@ function createVisor(api){
       if(q.source<0||norm(sub(q.p,init.probes[q.source].p))>.00001)schedule(i)
     });
     for(const [i,t] of transforms)affected([t.p,init.assets[i].p],Math.max(t.radius,assets.draws[i][5]));
-    if(edits)affected(state.lights.concat(init.lights).map(q=>q.p))
+    if(edits)affected(deltas.map(({q})=>q.p))
   }
   function next(){
-    if(changing||grab||down||sliding)return null;
+    if(changing||grab||down!==null||sliding||transport.pending())return null;
     if(!active){
       const i=queue.values().next().value;
       if(i===undefined)return null;
@@ -135,8 +142,9 @@ function createVisor(api){
     undo.push(old);if(undo.length>40)undo.shift();redo.length=0;history()
   }
   function restore(s){
-    state=JSON.parse(s);state.assets.forEach((_,i)=>rebuild(i));upload();clearCaptures();upload();
-    if(tab!=="assets")index=Math.min(Math.max(0,index),state[tab].length-1);
+    state=JSON.parse(s);state.assets.forEach((_,i)=>rebuild(i));upload();clearCaptures();upload();solve();
+    for(const key in choices)if(!state[key][choices[key]])choices[key]=-1;
+    index=choices[tab];
     refresh()
   }
   function moveHistory(a,b){if(a.length){b.push(json(state));restore(a.pop())}}
@@ -188,23 +196,24 @@ function createVisor(api){
       remember();restore(json({assets:items,lights:r.lights,probes:r.probes}))
     }catch{signal('Ficheiro inválido ou de outra cena.')}
   };
-  const labels=['Cena','Albedo','Normais','Rugosidade','Direta','Indireta','Sondas'];
+  const labels=['Cena','Albedo','Normais','Rugosidade','Direta','Indireta','Sondas','Só luz'];
   async function channel(i){
     if(changing||grab||!api.ready())return;
     changing=true;
     try{
       if(!await api.layer(i===4?'direct':i===5?'indirect':'total'))return;
       pass=i;
-      if(i===6&&tab!=='probes'){tab='probes';mode=0;index=nearest();fold(false)}
+      if(i===6&&tab!=='probes'){tab='probes';mode=0;index=choices.probes;fold(false)}
       sample='';el('legend').hidden=pass!==6;
       for(let j=0;j<labels.length;j++)press('ch'+j,j===i);
       press('zone',pass===6);refresh();invalidate()
     }finally{changing=false}
   }
-  labels.forEach((name,i)=>{
+  for(const i of [0,7,4,5,1,2,3,6]){
+    const name=labels[i];
     const b=document.createElement('button');b.id='ch'+i;b.textContent=name;
     b.onclick=()=>channel(i);el('channels').append(b)
-  });
+  }
   function camera(){
     const {p,scale,shift}=api.camera(),s=Math.sin(p.a),c=Math.cos(p.a),v=Math.sin(p.b),h=Math.cos(p.b);
     const eye=[p.x,p.y,p.z],F=[s*h,c*h,v],R=[c,-s,0],U=[-s*v,-c*v,h];
@@ -215,50 +224,36 @@ function createVisor(api){
     }
     return {eye,F,R,U,project,scale,shift}
   }
-  function nearest(){
-    const {eye,project}=camera();
-    let id=-1,best=Infinity;
-    state[tab].forEach((q,i)=>{
-      const screen=project(q.p);
-      const cost=(screen?Math.hypot(screen[0]-innerWidth*.5,screen[1]-innerHeight*.5):30000)+norm(sub(q.p,eye))*20;
-      if(cost<best){id=i;best=cost}
-    });return id
-  }
+  const choices={assets:-1,lights:-1,probes:-1};
   const list=el('vList');
   function fold(flag){document.body.classList.toggle('vFold',flag);el('vCard').classList.toggle('collapsed',flag);el('fold').textContent=flag?'⌃':'⌄'}
   el('fold').onclick=()=>fold(!el('vCard').classList.contains('collapsed'));
-  function pin(flag){
-    pinned=flag;sample='';
-    press('pin',pinned);el('pin').textContent=pinned?'Fixado · soltar':'Mira · fixar';
-    el('pin').title=pinned?'Voltar a seguir a mira':'Fixar seleção sob a mira';
-    invalidate()
-  }
-  function choose(i,k=-1,auto=false){
-    index=i;slot=k;if(!auto)sample='';
-    if(!auto){fold(false);if(tab==='assets')pin(i>=0)}
-    refresh();if(!auto)invalidate()
+  function choose(i){
+    if(grab||sliding)return;
+    index=state[tab][i]?i:-1;choices[tab]=index;slot=-1;sample='';
+    fold(false);refresh();invalidate()
   }
   function activate(key){
-    if(grab||changing)return;
-    tab=key;mode=0;
-    choose(key==='assets'?-1:nearest());
+    if(grab||changing||sliding)return;
+    tab=key;mode=0;choose(choices[key]);
     if(key==='probes'&&pass!==6)return channel(6);
     if(pass===6&&key!=='probes')return channel(0)
   }
   for(const t of ['assets','lights','probes'])el(t+'Tab').onclick=()=>activate(t);
   list.onchange=()=>{choose(+list.value);list.blur()};
-  el('pin').onclick=()=>pin(!pinned);
-  el('focus').onclick=()=>{if(selected()){if(tab==='assets')pin(true);api.aim(selected().p)}};
+  el('clearChoice').onclick=()=>choose(-1);
+  el('edges').onclick=()=>{edges=!edges;press('edges',edges);invalidate()};
+  el('focus').onclick=()=>{if(selected())api.aim(selected().p)};
+  function outlined(){return open()&&edges&&tab==='assets'?index:-1}
   function material(){
     const a=assets.catalog[index],details=el('details'),slots=el('slots');
     details.replaceChildren();slots.replaceChildren();
     el('vHint').hidden=!!a;
-    el('tagText').hidden=!a;
     if(!a)return;
     if(!Object.hasOwn(a.slots,slot))slot=+Object.keys(a.slots)[0];
     for(const [k,label] of Object.entries(a.slots)){
       const button=document.createElement('button');button.textContent=label;
-      button.setAttribute('aria-pressed',String(+k===slot));button.onclick=()=>{pin(true);slot=+k;material()};slots.append(button)
+      button.setAttribute('aria-pressed',String(+k===slot));button.onclick=()=>{slot=+k;material()};slots.append(button)
     }
     const m=(assets.draws[index][6]==='local'?assets.aux:initial.materials)[slot];
     if(!m)return;
@@ -291,13 +286,13 @@ function createVisor(api){
     if(m.emit)row('Emissão',m.emit.toFixed(2));
     const ext=a.extent;
     if(ext)row('Dimensões locais',ext.map((x,i)=>(2*x*selected().scale[i]).toFixed(2)).join(' × ')+' m');
-    el('tagText').textContent=a.slots[slot];
-    const rough=(m.rough??q.rough),metal=q.metal;
-    el('tagStats').textContent=[rough==null?'':'Rug. '+rough.toFixed(2),metal==null?'':'Metal '+metal.toFixed(2)].filter(Boolean).join(' · ');
-    el('tagStats').hidden=!el('tagStats').textContent
   }
   function refresh(){
     const obj=tab==='assets',probe=tab==='probes',q=selected();
+    if(probe&&pass===6){
+      el('share').textContent=q?'A medir…':'Seleciona uma sonda';
+      el('dominant').textContent=el('contribution').textContent='';sample=''
+    }
     for(const t of ['assets','lights','probes'])press(t+'Tab',t===tab);
     const rows=obj?assets.catalog:state[tab],name=i=>obj?rows[i].label:(probe?'Sonda ':'Luz ')+String(i+1).padStart(2,'0');
     el('vLabel').textContent=(obj?'OBJETOS':probe?'CAPTURAS':'EMISSORES')+'   /   '+rows.length;
@@ -308,11 +303,10 @@ function createVisor(api){
     rows.forEach((r,i)=>list.add(new Option(name(i),i)));list.value=index;
     el('add').textContent=probe?'+ Sonda':'+ Luz';el('add').disabled=rows.length>=limit;
     el('zone').hidden=el('capture').hidden=!probe;el('lightColor').hidden=probe;
-    el('pin').hidden=!obj;el('pin').disabled=!q;el('tagText').hidden=true;el('tagStats').hidden=true;
-    el('manipulate').hidden=!q;el('aimLight').hidden=tab!=='lights'||!q;
+    el('clearChoice').disabled=!q;el('edges').hidden=!obj;
+    el('manipulate').hidden=!q;
     el('turn').hidden=probe;
     el('bounds').hidden=!probe||!q;
-    el('dominant').disabled=dominant<0||dominant===index;
     if(obj)material();
     if(q&&!obj){
       el('vParam').textContent=probe?'Raio de influência':'Potência relativa';
@@ -381,6 +375,7 @@ function createVisor(api){
     if(!old||old===json(state))return;
     remember(old);
     const prev=JSON.parse(old)[tab][index],q=selected();
+    if(tab!=='probes')solve();
     if(tab==='lights')affected([prev.p,q.p]);
     else if(tab==='assets'){
       affected([prev.p,q.p],assets.draws[index][5]*Math.max(...prev.scale,...q.scale));
@@ -396,16 +391,13 @@ function createVisor(api){
       const q=selected();
       if(!q||!a.value||!Number.isFinite(+a.value)||Math.abs(+a.value)>10000||
          mode===2&&(+a.value<(q.lo ? .25 : .01)||+a.value>100))return fields();
-      if(tab==='assets')pin(true);
+
       const prev=json(state),v=values(q).slice();v[i]=+a.value;setValues(v);commit(prev)
     };
-    a.onfocus=()=>{if(tab==='assets')pin(true)};
     l.append(u,a);el('coords').append(l)
   }
-  el('aimLight').onclick=()=>{if(tab==='lights'&&selected())api.pick(innerWidth*.5,innerHeight*.5,9)};
-  let volume=false,dominant=-1;
+  let volume=false;
   el('bounds').onclick=()=>{volume=!volume;press('bounds',volume);invalidate()};
-  el('dominant').onclick=()=>{if(tab==='probes'&&dominant>=0)choose(dominant)};
   el('vRange').oninput=e=>{
     sliding??=json(state);
     selected()[tab==='lights'?'gain':'radius']=+e.target.value;
@@ -432,20 +424,20 @@ function createVisor(api){
       rows.push({p,lo:add(p,[-2,-2,-1.5]),hi:add(p,[2,2,1.5]),radius:3.4,source:-1});
       schedule(rows.length-1)
     }
-    choose(rows.length-1);upload()
+    choose(rows.length-1);upload();if(tab==='lights')solve();report()
   };
   el('deleteRig').onclick=()=>{
     if(!selected()||tab==='assets'||grab)return;
     remember();const [q]=state[tab].splice(index,1);
     if(tab==='probes')clearCaptures();else affected([q.p]);
-    choose(Math.min(index,state[tab].length-1));upload()
+    choose(-1);upload();if(tab==='lights')solve();report()
   };
   const screen=e=>[e.clientX,e.clientY],middle=()=>[innerWidth*.5,innerHeight*.5];
   let handles=[],origin=[0,0],cam;
   function draw(){
     if(!open())return;
     const q=selected(),probe=tab==='probes',obj=tab==='assets',ink=probe?'#82ffdf':obj?'#d6fff1':'#ffda8e';
-    const view=api.camera(),key=json([view,innerWidth,innerHeight,tab,index,mode,volume,revision,pinned,grab?.i,document.body.classList.contains('vFold')]);
+    const view=api.camera(),key=json([view,innerWidth,innerHeight,tab,index,mode,volume,revision,grab?.i,document.body.classList.contains('vFold')]);
     if(lastWire===key)return;
     lastWire=key;cam=camera();
     const {project,R,U}=cam;
@@ -465,10 +457,6 @@ function createVisor(api){
     const box=(pts,color)=>{
       pts.forEach((x,i)=>{for(let j=1;j<=4;j*=2)if(!(i&j))line(x,pts[i+j],color,'stroke-dasharray="4 5"')})
     };
-    if(q&&obj&&pinned&&assets.catalog[index].extent){
-      const ext=assets.catalog[index].extent,b=math.basis(q);
-      box(Array.from({length:8},(_,k)=>project(add(q.p,math.apply(b,ext.map((x,j)=>x*q.scale[j]*((k&(1<<j))?1:-1)))))),'#b9ffea9c')
-    }
     if(q&&probe&&volume){
       for(let j=0;j<3;j++){
         const points=[];
@@ -488,10 +476,6 @@ function createVisor(api){
       line(project(q.p),tip,ink,'stroke-width="2.5" stroke-dasharray="6 4"');
       if(tip)svg+='<circle cx="'+tip[0]+'" cy="'+tip[1]+'" r="5" fill="'+ink+'"/>'
     }
-    if(!obj)state[tab].map((r,i)=>[project(r.p),i]).filter(([p])=>p).sort((a,b)=>b[0][2]-a[0][2]).forEach(([[x,y],i])=>{
-      if(x<0||x>innerWidth||y<0||y>innerHeight)return;
-      svg+='<g transform="translate('+x+' '+y+')" data-id="'+i+'"><circle r="18" fill="transparent"/><circle r="12" fill="#041415e8" stroke="'+ink+'"/><text text-anchor="middle" y="4" font-size="11" fill="'+ink+'">'+(i+1)+'</text></g>'
-    });
     if(q){
       const projected=project(q.p);
       const p=projected||[...middle(),Math.max(.25,norm(sub(q.p,cam.eye)))];
@@ -562,10 +546,9 @@ function createVisor(api){
   }
   wire.onpointerdown=e=>{
     if(grab||sliding||down)return;
-    const id=e.target.closest('[data-id]'),axis=e.target.closest('[data-axis]');
-    if(id)return choose(+id.dataset.id);
+    const axis=e.target.closest('[data-axis]');
     if(!axis||!selected())return;
-    if(tab==='assets')pin(true);
+
     const i=+axis.dataset.axis,start=screen(e),q=selected(),handle=handles[i];
     grab={id:e.pointerId,i,handle,start,cam,values:values(q).slice(),basis:!q.lo&&math.basis(q),
       old:json(state),depth:cam.project(q.p)?.[2]??Math.max(.25,norm(sub(q.p,cam.eye))),angle:mode===1?angle(handle,start):0,total:0};
@@ -605,58 +588,23 @@ function createVisor(api){
   wire.onlostpointercapture=e=>{
     if(grab?.id===e.pointerId){const old=grab.old;grab=null;root.classList.toggle('manipulating',false);commit(old);invalidate()}
   };
-  canvas.addEventListener('pointerdown',e=>{
-    if(open()&&!down&&!grab)down={id:e.pointerId,p:screen(e)}
-  });
-  canvas.addEventListener('pointerup',e=>{
-    if(down?.id!==e.pointerId)return;
-    if(open()&&norm(sub(screen(e),down.p))<5&&tab==='assets')api.pick(...screen(e));
-    down=null
-  });
+  canvas.addEventListener('pointerdown',e=>{if(open())down=e.pointerId});
   canvas.addEventListener('lostpointercapture',()=>down=null);
-  function hit(i,k,auto=false){
-    if(!open()||tab!=='assets'||auto&&pinned)return;
-    if(!assets.catalog[i]){if(index>=0)choose(-1,-1,auto);return}
-    if(auto&&i===index&&k===slot)return;
-    choose(i,k,auto);
-    el('cross').animate([{transform:'translate(-50%,-50%) scale(1.35)'},{transform:'translate(-50%,-50%)'}],160)
-  }
-  // One single-sample read after the view settles. No readback while dragging.
   function tick(now){
     if(pendingUpload)upload();
-    if(!open()||changing||grab||sliding||down)return;
-    const meter=pass===6&&tab==='probes';
-    if(!meter&&(tab!=='assets'||pinned))return;
-    const key=json([api.camera(),innerWidth,innerHeight,revision,meter?index:-1,api.profile()]);
-    if(key!==sample){
-      sample=key;due=now+96;
-      if(meter&&el('share').textContent!=='A medir…'){el('contribution').textContent='';el('share').textContent='A medir…';el('dominant').disabled=true}
-      return
-    }
-    if(due&&now>=due){due=0;api.pick(...middle(),meter?8:7,true)}
+    if(!open()||pass!==6||tab!=='probes'||index<0||changing||grab||sliding||down!==null||active||transport.pending())return;
+    const key=json([api.camera(),innerWidth,innerHeight,revision,index,api.profile()]);
+    if(key!==sample){sample=key;due=now+110;return}
+    if(due&&now>=due){due=0;api.measure()}
   }
-  function read(task,id,ndc){
-    if(!open()||grab)return;
-    const code=id[0]+256*id[1];
-    if(task.scan===7)return hit(code-1,id[2],task.auto);
-    if(task.scan===8&&pass===6){
-      const field=Math.max(0,id[3]-1)/254,mix=code/65535;
-      const pct=(100*mix*field).toFixed(1).replace('.',',');
-      el('contribution').textContent=id[3]&&id[2]&&id[2]!==255?'Mistura '+Math.round(100*mix)+'%  ×  campo '+Math.round(100*field)+'%':'';
-      dominant=id[2]===255?-1:id[2]-1;
-      el('dominant').disabled=dominant<0||dominant===index;
-      el('dominant').textContent=dominant<0?'—':'Maior · '+(dominant+1);
-      el('share').textContent=!id[3]?'Sem superfície':id[2]===255?'Panorama local':dominant<0?'Sem cobertura':'S'+String(index+1).padStart(2,'0')+'  ·  '+pct+' %';
-    }
-    if(task.scan===9&&tab==='lights'&&selected()){
-      const depth=(code+65536*id[2])*.001;
-      if(!depth)return signal('Aponta a mira a uma superfície.');
-      const {F,R,U,scale,shift,eye}=camera();
-      const ray=add(F,add(mul(R,(ndc[0]-shift[0])/scale[0]),mul(U,(ndc[1]-shift[1])/scale[1])));
-      const delta=sub(add(eye,mul(ray,depth)),selected().p);
-      if(norm(delta)<.002)return signal('A mira coincide com o emissor.');
-      const old=json(state);math.pointAt(selected(),delta);changed();commit(old)
-    }
+  function read(id){
+    if(!open()||pass!==6||index<0)return;
+    const field=Math.max(0,id[3]-1)/254,mix=(id[0]+256*id[1])/65535;
+    const pct=(100*mix*field).toFixed(1).replace('.',',');
+    const valid=id[3]&&id[2]&&id[2]!==255;
+    el('contribution').textContent=valid?'Mistura '+Math.round(100*mix)+'%  ×  campo '+Math.round(100*field)+'%':'';
+    el('dominant').textContent=valid?'Maior · '+id[2]:'';
+    el('share').textContent=!id[3]?'Sem superfície':id[2]===255?'Panorama local':!valid?'Sem cobertura':'S'+String(index+1).padStart(2,'0')+'  ·  '+pct+' %'
   }
   const cameraList=el('vCamera');
   assets.views.forEach((v,i)=>cameraList.add(new Option(v.label,i)));
@@ -665,7 +613,7 @@ function createVisor(api){
     if(!api.ready()||changing||grab)return;
     const show=!open();api.stop();fold(false);
     await channel(0);
-    root.hidden=!show;if(show&&tab==='assets')pin(false);document.body.classList.toggle('scanning',show);invalidate()
+    root.hidden=!show;document.body.classList.toggle('scanning',show);invalidate()
   }
   el('scanOpen').disabled=false;el('scanOpen').onclick=el('vExit').onclick=toggle;
   function hotkey(e){
@@ -676,9 +624,8 @@ function createVisor(api){
     if(grab||sliding)return true;
     const key=['Digit1','Digit2','Digit3'].indexOf(e.code);
     if(key>=0){setMode(key);return true}
-    if(e.code==='KeyF'&&tab==='assets'&&selected()&&!e.repeat){pin(!pinned);return true}
     if(e.ctrlKey&&e.code==='KeyZ'){e.preventDefault();moveHistory(undo,redo);return true}
     return !/^(Key[WASDQE]|Arrow(Left|Right|Up|Down)|ShiftLeft)$/.test(e.code)
   }
-  upload();return {next,begin,end,draw,bind,hotkey,hit,read,tick,exportRig,transforms,dragging:()=>!!grab,beauty:()=>pass===0}
+  upload();return {hybrid:transport.active,next,begin,end,draw,bind,hotkey,outlined,read,tick,exportRig,transforms,dragging:()=>!!grab,beauty:()=>pass===0}
 }

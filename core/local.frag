@@ -27,12 +27,16 @@ vec3 exitNormal(vec2 ab){
 }
 // VISOR
 void main(){
-    if(queryPixel())return;
     vec3 v=normalize(eye-P),n=normalize(N);
     if(dot(n,v)<0.)n=-n;
     vec3 direct=decode(layer(lm,0.));
     vec3 indirect=decode(layer(lm,1.));
     vec3 lightIn=component==1?direct:component==2?indirect:direct+indirect;
+    lightIn=relight(lightIn,n,component);
+    if(scan==7){
+        if(editCount>0)lightIn=max(vec3(0.),lightIn+changes(n));
+        pixel=vec4(displayColor(.56*lightIn),1.);return;
+    }
     vec4 data=textureInfo[k],top=finish[k],absorb=volume[k];
     vec3 base=paint[k].xyz;
     float metal=paint[k].a;
