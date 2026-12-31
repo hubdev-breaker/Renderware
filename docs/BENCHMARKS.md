@@ -1,3 +1,59 @@
+# Renderware 3.26 · Gestão de recursos e validação
+
+[Dados da ronda](regression326.json) · [Referências e galeria](gi/index.html) · [Código 3.25](https://github.com/hubdev-breaker/Renderware/tree/release/3.25)
+
+## Memória no arranque
+
+Chromium 158 em Linux, com ANGLE e SwiftShader, perfil Medium, GI pré-híbrida, 640 × 416, MSAA 4×. A 3.25 e a candidata com o novo gestor foram abertas em processos novos, primeiro na ordem A/B, depois B/A. A coluna de cada versão é a média dos dois picos de RSS observados. A última coluna é uma abertura adicional depois de integrar o painel.
+
+| Cena | 3.25 | Candidata 3.26 | Redução | 3.26 com painel |
+| --- | ---: | ---: | ---: | ---: |
+| Casa | 840,90 MiB | 724,35 MiB | 13,86% | 719,32 MiB |
+| Áurea | 952,02 MiB | 772,60 MiB | 18,85% | 778,90 MiB |
+
+O amostrador tenta ler os processos de conteúdo e gráficos a cada 25 ms. O pico é o maior total observado no mesmo instante, até à primeira leitura do framebuffer. Áreas partilhadas podem ser contadas duas vezes. Os valores não correspondem à VRAM nem à memória total da máquina. A recolha forçada de lixo só ocorre no teste depois da janela de medição.
+
+O principal ganho foi no processo de conteúdo. O pico isolado do processo gráfico da Casa até subiu de 461 para 466 MiB em média. Na Áurea, uma abertura da candidata demorou 35,5 s face a 31,3 s na base. Na segunda ordem os tempos foram 38,3 s e 48,0 s. São tempos até à leitura síncrona de píxeis num renderizador por software, com carga variável. Não há uma conclusão sobre FPS em hardware físico, estabilidade em Android ou Windows, ou eliminação dos crashes.
+
+## Fidelidade
+
+- Os recursos de execução das duas cenas coincidem integralmente com a 3.25. Não mudaram a precisão das cores, os mapas, os mipmaps, a geometria nem o número de amostras do solver.
+- Em GLES, 16 vistas da Casa e 10 da Áurea em Light, Medium e Maximum produziram 78 pares sem nenhum píxel alterado. O ensaio correu a 384 × 256. Os valores históricos das 26 vistas Medium face ao Cycles continuam em [regression325.json](regression325.json).
+- No Chromium, os hashes RGBA coincidiram no arranque, ao passar a Light, Maximum e Medium e ao mudar para as câmaras 4 e 0. O teste comparou a candidata de memória com a 3.25. A primeira imagem foi conferida de novo na versão com painel.
+- As dez edições repetiram a saída binária do solver e os píxeis da galeria da 3.25. Foram desligar, recolorir e deslocar uma luz, mover e remover um objeto em cada cena. As referências são as imagens Cycles arquivadas. A comparação da pré-híbrida usa os fotogramas arquivados da 3.25.
+- A repetição do percurso no simulador preservou a assinatura dos uniformes e dos desenhos indexados. Na primeira vista, as associações de VAO passaram de 29 para 7 na Casa e de 37 para 16 na Áurea, com o mesmo número de desenhos. Os tempos do simulador não medem a GPU.
+
+| Dez edições face ao Cycles | Erro médio RGB em 255 ↓ | Erro da alteração em 255 ↓ | SSIM ↑ |
+| --- | ---: | ---: | ---: |
+| Pré-híbrida arquivada | 10,6398 | 7,3405 | 0,7653 |
+| Híbrida 3.25 e 3.26 | 8,8817 | 3,6113 | 0,7748 |
+
+O erro da alteração mede a diferença absoluta entre as alterações RGB do motor e do Cycles a partir da vista sem edição. O SSIM usa luminância na imagem apresentada. O ganho entre modos já existia na 3.25. A 3.26 preserva a resposta física anterior, incluindo os erros de energia e os vestígios de sombra. A pré-híbrida continua como modo inicial.
+
+## Revisão de engenharia
+
+Foram reproduzidos e corrigidos três defeitos. A validação da transformação espacial passou a anteceder o arranque do worker. A falha de envio de um cálculo enfileirado sai do estado pendente. Uma imagem que acaba de descodificar depois do encerramento é libertada sem alterar o contexto da sessão seguinte. O teste de ciclo de vida também injeta falhas de criação e envio, recaptura sondas, verifica os limites das cópias e exige zero identificadores WebGL vivos no simulador após o encerramento.
+
+Os índices da GI usam 16 bits apenas se todos os índices e o marcador de ausência couberem exatamente. Os cálculos preservam a precisão original. A memória de trabalho das três reflexões difusas é reutilizada. Uma alteração de volume com as mesmas dimensões atualiza a textura existente. O worker é terminado ao desligar a híbrida, mantendo um resultado completo reutilizável. A memória de ArrayBuffers depois da recolha de lixo pode oscilar e não desceu em todos os pontos do ensaio. Os valores individuais estão no JSON.
+
+## Como repetir
+
+Prepara duas cópias com as respetivas dependências e executa `make portable` em cada uma. A base usada foi `0ccef941701326cc9725763268c683bbbd3239a5`. Para os ensaios de Chromium instala também Playwright e psutil e aponta a variável CHROME a um executável local. Os testes GLES precisam de Mesa.
+
+```sh
+make audit
+node tests/hybrid.cjs
+BASELINE=../Renderware-3.25/dist node tests/bundle.cjs
+python tests/verify326.py ../Renderware-3.25/build build /tmp/rw326
+python tests/browser_memory.py ../Renderware-3.25/build/portable/Casa.html /tmp/antes.json light maximum medium view4 view0
+python tests/browser_memory.py build/portable/Casa.html /tmp/depois.json light maximum medium view4 view0
+python tests/browser_settings.py build/portable/Casa.html
+node --expose-gc tests/transport_memory.cjs Casa ../Renderware-3.25/runtime/lighting
+node --expose-gc tests/transport_memory.cjs Casa
+```
+
+Repete com Aurea. Para medir o arranque isolado, omite os argumentos das interações e alterna a ordem dos dois ficheiros.
+
 # Renderware 3.25 · Verificação de luz e materiais
 
 [Comparação visual](gi/index.html) · [Medições em JSON](regression325.json) · [Base 3.24](https://github.com/hubdev-breaker/Renderware/tree/release/3.24)

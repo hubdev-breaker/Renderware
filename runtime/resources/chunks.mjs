@@ -10,6 +10,7 @@ export function checksum(text){
 
 export async function sourceFrom(data,readPart){
   if(typeof data==='string')return data;
+  if(!data.prefix&&data.parts.length===1)return readPart(data.parts[0]);
   const parts=[data.prefix];
   for(const part of data.parts)parts.push(await readPart(part));
   return parts.join('')

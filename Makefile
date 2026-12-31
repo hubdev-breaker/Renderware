@@ -28,6 +28,7 @@ audit:
 	python3 tests/contracts.py
 	node tests/navigation.cjs examples/*/scene.json
 	node tests/lighting.cjs
+	node tests/lifecycle.cjs
 	node tests/headless.cjs
 	node tests/instances.cjs
 	node tests/visor.cjs

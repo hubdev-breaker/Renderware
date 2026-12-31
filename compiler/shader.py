@@ -12,6 +12,9 @@ def options(code):
     render=json.loads(Path('scene.json').read_text()).get('render',{})
     defines=[]
     if 'reflectionPlane' in render:defines.append('#define PLANE_Z '+str(float(render['reflectionPlane'])))
+    if 'reflectionWallY' in render:
+        # Reuse the planar shader in a right-handed (X,Z,-Y) frame.
+        defines.extend(['#define WALL_Y', '#define PLANE_Z '+str(-float(render['reflectionWallY']))])
     if render.get('detail'):defines.append('#define GRAIN_GAIN '+str(float(render['detail'])))
     return code.replace('// OPTIONS','\n'.join(defines))
 

@@ -298,6 +298,7 @@ export function createInspector(api){
     await channel(0);
     root.hidden=!show;document.body.classList.toggle('scanning',show);invalidate()
   }
+  el('vTune').onclick=api.openSettings;
   el('scanOpen').disabled=false;el('scanOpen').onclick=el('vExit').onclick=toggle;
   function hotkey(e){
     if(open()&&e.code==='Escape'){if(grab)cancel();else toggle();return true}

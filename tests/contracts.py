@@ -9,6 +9,7 @@ from compiler.pipeline import fingerprint
 from compiler.lighting.seams import equalize,links
 spec={'title':'Δ','source':'input.blend','views':[{'pose':[2,1,0,1,0],'label':'v'}]}
 validate(spec)
+validate(dict(spec,render={'reflectionWallY':-3.25}))
 bad=[{'title':' '},{'source':None},{'views':[]},
      {'views':[{'label':'a','pose':[1,2,3,4,float('nan')]}]},
      {'views':[{'label':'a','pose':[1,2,3,4,5,-1,1,1]}]},
@@ -18,6 +19,7 @@ bad=[{'title':' '},{'source':None},{'views':[]},
      {'portals':[{'group':[],'edge':[1,2]}]},
      {'render':{'reflectionPlane':False}},{'render':{'detail':-1}},
      {'render':{'reflectionPlane':float('inf')}},
+     {'render':{'reflectionWallY':True}},{'render':{'reflectionWallY':float('nan')}},{'render':{'reflectionWallY':0,'reflectionPlane':0}},
      {'render':{'grain':'invalid'}}]
 validate({**spec,'render':{'pigmentContrast':{'0':0.,'1':1}}})
 bad.extend({'render':{'pigmentContrast':v}} for v in [

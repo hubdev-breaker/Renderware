@@ -1,6 +1,7 @@
 import {createEngine} from '../runtime/engine.mjs';
 import {clamp} from '../contracts/math.mjs';
 import {createResources} from './resources.mjs';
+import {setupSettings,bootSettings,pixelRatio} from './settings.mjs';
 import {createMeter} from './meter.mjs';
 import {createStatus} from './status.mjs';
 import {setupNavigation} from './navigation.mjs';
@@ -9,14 +10,15 @@ import {openExample} from './links.mjs';
 
 export function start(assets,createInspector){
   const el=id=>document.getElementById(id),canvas=el('scene');
-  let halted=false,starting=true,phase='WebGL 2';
+  let engine,panel,halted=false,starting=true,phase='WebGL 2';
   function progress(label){
     phase=label;
     if(starting&&!halted)el('status').textContent='A preparar · '+phase
   }
   function fatal(e){
     if(halted)return;
-    halted=true;
+    halted=true;engine?.dispose();
+    if(el('settings').open)el('settings').close();
     el('status').hidden=false;
     el('status').textContent=phase+' · '+e.message;
     el('recovery').hidden=false;
@@ -24,6 +26,7 @@ export function start(assets,createInspector){
   }
   function notice(e){
     if(halted)return;
+    panel?.report(e.message);
     el('status').textContent=e.message;el('status').hidden=false;
     setTimeout(()=>{if(!halted)el('status').hidden=true},5000)
   }
@@ -31,14 +34,17 @@ export function start(assets,createInspector){
   el('lightBoot').onclick=()=>{
     const url=new URL(location.href);url.searchParams.set('quality','light');location.replace(url.href)
   };
+  addEventListener('pagehide',event=>{
+    if(!event.persisted){halted=true;engine?.dispose()}
+  });
   canvas.addEventListener('webglcontextlost',e=>{
     e.preventDefault();fatal(Error('Perdeu-se o contexto WebGL. Reabre a cena para reconstruir os recursos.'))
   });
   if(location.hash==='#menu')el('menu').hidden=false;
   async function main(){
-    const safe=new URLSearchParams(location.search).get('quality')==='light';
-    const gl=canvas.getContext('webgl2',{antialias:!safe,alpha:false});
-    const modes=Object.keys(assets.profiles),storageKey='renderware.profile';
+    const settings=bootSettings(),{safe,restore,antialias}=settings;
+    const gl=canvas.getContext('webgl2',{antialias,alpha:false});
+    const modes=['light','medium','maximum'].filter(key=>Object.hasOwn(assets.profiles,key)),storageKey='renderware.profile';
     const resources=createResources(assets.folder);
     const meter=createMeter(el,canvas),display=createStatus(el);
     let initial='medium',busy=false,only=false,study=false,dirty=true,measure=false,inspector;
@@ -50,8 +56,10 @@ export function start(assets,createInspector){
     } catch {}
     if(safe)initial='light';
     const gi=new URLSearchParams(location.search).get('gi');
-    const hybrid=gi==='hybrid'||(gi!=='pre'&&!!assets.variant);
-    const engine=await createEngine(gl,assets,resources,{initial,hybrid,progress,notice});
+    if(restore&&modes.includes(restore.mode))initial=restore.mode;
+    const hybrid=restore?.hybrid??(gi==='hybrid'||(gi!=='pre'&&!!assets.variant));
+    engine=await createEngine(gl,assets,resources,{initial,hybrid,progress,compact:restore?.compact,adaptive:restore?.adaptive});
+    if(halted){engine.dispose();return}
     const {controls,quality}=engine;
     const {scene,status,setHybrid,recapture}=controls;
     resources.releaseStartup(assets);
@@ -61,9 +69,8 @@ export function start(assets,createInspector){
     const blocked=()=>busy||!!inspector?.paused();
     let lastSize='';
     function resize(){
-      const {pixels,dpr:limit}=assets.profiles[quality().mode];
-      const dpr=Math.min(devicePixelRatio,limit,Math.sqrt(pixels/Math.max(1,innerWidth*innerHeight)),
-        engine.maxSize/Math.max(1,innerWidth,innerHeight));
+      const dpr=pixelRatio(assets.profiles[quality().mode],settings.values,
+        innerWidth,innerHeight,devicePixelRatio,engine.maxSize);
       const w=Math.max(1,Math.round(innerWidth*dpr)),h=Math.max(1,Math.round(innerHeight*dpr));
       if(canvas.width!==w)canvas.width=w;
       if(canvas.height!==h)canvas.height=h;
@@ -81,7 +88,7 @@ export function start(assets,createInspector){
         try{localStorage.setItem(storageKey,name)}catch{}
     }
     function lock(value){
-      busy=value;
+      busy=value;panel?.lock(value);
       for(const key of [...modes,'compact','adaptive','bake','total','direct','indirect','compare'])el(key).disabled=value
     }
     async function select(name,sparse=quality().compact,adapt=quality().adaptive,layer=quality().component){
@@ -112,7 +119,7 @@ export function start(assets,createInspector){
       el('bake').setAttribute('aria-pressed',String(only));
     };
     addEventListener('resize',resize);
-    document.title=assets.title+' · Renderware 3.25';
+    document.title=assets.title+' · Renderware 3.26';
     setupComparison({el,views:assets.views,refs:assets.refs,studio:assets.studio,source:resources.source,notice,nav,blocked,layer,study:v=>{study=v},invalidate});
     el('tools').onclick=()=>{
       const quiet=document.body.classList.toggle('quiet');
@@ -122,7 +129,10 @@ export function start(assets,createInspector){
     el('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
     if(!document.fullscreenEnabled)el('full').hidden=true;
     globalThis.onkeydown=e=>{
-      if(el('dialog').open)return;
+      if(el('dialog').open||el('settings').open)return;
+      if(e.code==='KeyO'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.target.matches('input,select')){
+        panel.open();return
+      }
       const {mode}=quality();
       if(!study&&e.code==='KeyB'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.target.matches('input,select')){
         setGI(!status().enabled);return
@@ -143,14 +153,14 @@ export function start(assets,createInspector){
     };
     function syncGI(){display(status(),quality().component,inspector)}
     function setGI(on){
-      if(study||blocked())return;
+      if(blocked())return;
       setHybrid(on);syncGI()
     }
     el('worldPre').onclick=()=>setGI(false);
     el('worldNew').onclick=()=>setGI(true);
     el('menu').onclick=()=>location.assign('../index.html'+(status().enabled?'?gi=hybrid':''));
     inspector=createInspector?.({
-      scene,status,setGI,recapture,el,viewIndex:()=>el('views').value,cameraBusy:nav.looking,
+      scene,status,setGI,recapture,el,openSettings:()=>panel.open(),viewIndex:()=>el('views').value,cameraBusy:nav.looking,
       invalidate,layer,place:nav.place,camera:nav.camera,aim:nav.aim,
       ready:()=>!busy&&!study,profile:()=>quality().mode,measure:()=>{measure=true},
       stop(){
@@ -158,7 +168,8 @@ export function start(assets,createInspector){
         el('bake').setAttribute('aria-pressed','false')
       }
     });
-    openExample(location.search,scene,nav.place,notice);
+    if(!restore)openExample(location.search,scene,nav.place,notice);
+    panel=setupSettings({el,engine,assets,settings,nav,meter,select,setGI,resize,blocked,notice,fatal});
     let last=performance.now();
     function frame(now){
       if(halted)return;
@@ -168,15 +179,16 @@ export function start(assets,createInspector){
       const dt=clamp((now-last)*.001,0,.06);last=now;
       nav.step(dt);
       requestAnimationFrame(frame);
-      if(busy)return;
+      if(busy||!panel.allow(now))return;
       if(!study)inspector?.tick(now);
-      if(!dirty&&!measure&&!engine.needsFrame()){meter.count(now,false);return}
+      if(panel.measuring())dirty=true;
+      if(!dirty&&!measure&&!engine.needsFrame()){meter.count(now,false);panel.tick(now,false);return}
       const result=engine.frame({pose:nav.pose(),projection:nav.gate(),cssWidth:innerWidth,
         only,study,...inspector?.view()},{dirty,measure,paused:!!inspector?.paused()});
       dirty=false;measure=false;
       if(result?.sample)inspector?.read(result.sample);
       if(result)inspector?.draw();
-      syncGI();meter.count(now,!!result?.drawn)
+      syncGI();meter.count(now,!!result?.drawn);panel.tick(now,!!result?.drawn)
     }
     if(halted)return;
     starting=false;phase='renderização';el('status').hidden=true;

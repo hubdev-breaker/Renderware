@@ -7,8 +7,30 @@ export function createTransport(output,config,notify,launch=launchWorker){
   function clear(){
     output.clear();patch=null;bounce=clipped=false
   }
+  // The uploaded result can outlive the worker. An unfinished revision
+  // must be solved again if the user re-enables hybrid lighting.
+  let closed=false;
+  function park(){
+    const pending=busy;
+    if(worker){
+      const old=worker;worker=null;
+      old.onmessage=old.onmessageerror=old.onerror=null;
+      old.terminate?.()
+    }
+    busy=false;queued=null;
+    if(pending)clear();
+    return pending
+  }
+  function dispose(){
+    if(closed)return;
+    closed=true;
+    if(!park())clear()
+  }
   function fail(){
-    failed=true;worker?.terminate();worker=null;busy=false;queued=null;clear();notify()
+    if(closed)return;
+    failed=true;
+    if(!park())clear();
+    notify()
   }
   function issue(job){busy=true;worker.postMessage(job)}
   function install(r){
@@ -16,11 +38,16 @@ export function createTransport(output,config,notify,launch=launchWorker){
     patch=r.patch?{size:r.size}:null;bounce=!!r.rgb
   }
   function start(prime){
-    worker=launch();
-    worker.onerror=fail;
+    const owner=worker=launch();
+    worker.onmessageerror=worker.onerror=()=>{if(owner===worker)fail()};
     worker.onmessage=({data:r})=>{
+      if(closed||owner!==worker)return;
       busy=false;
-      if(queued){const job=queued;queued=null;issue(job);return}
+      if(queued){
+        const job=queued;queued=null;
+        try{issue(job)}catch{fail()}
+        return
+      }
       if(r.id!==latest){notify();return}
       try{install(r)}catch{return fail()}
       notify()
@@ -28,10 +55,11 @@ export function createTransport(output,config,notify,launch=launchWorker){
     worker.postMessage({config,prime})
   }
   function warm(){
-    if(worker||failed)return;
+    if(closed||worker||failed)return;
     try{start(true)}catch{fail()}
   }
   function schedule(edits,lights,saved){
+    if(closed)return;
     const id=++latest;
     queued=null;
     if(!edits.length&&!lights.length){clear();notify();return}
@@ -49,5 +77,5 @@ export function createTransport(output,config,notify,launch=launchWorker){
   function status(){
     return {...(clipped?{clipped}:{}),failed,pending:busy,patch:patch?.size.slice()??null,bounce}
   }
-  return {schedule,warm,active:()=>!!(patch||bounce),pending:()=>busy,status}
+  return {dispose,park,schedule,warm,active:()=>!!(patch||bounce),pending:()=>busy,status}
 }

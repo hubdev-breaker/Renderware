@@ -1,18 +1,19 @@
-export function createPlanarTarget(gl){
+export function createPlanarTarget(gl,gpu){
   const tex=gl.TEXTURE_2D;
   let mirror=null;
   function releaseMirror(){
     if(!mirror)return;
-    gl.deleteFramebuffer(mirror.fb);gl.deleteTexture(mirror.color);gl.deleteRenderbuffer(mirror.depth);
+    gpu.free(mirror.fb);gpu.free(mirror.color);gpu.free(mirror.depth);
     mirror=null
   }
-  function reflectionTarget(viewRect,mode){
+  function reflectionTarget(viewRect,mode,percent,limit){
     const [, ,width,height]=viewRect;
-    const ratio=Math.min(mode==='maximum' ? .75 : .5,1024/Math.max(width,height));
+    const scale=percent<0?(mode==='maximum' ? .75:.5):percent/100;
+    const ratio=Math.min(scale,limit/Math.max(width,height));
     const w=Math.max(1,Math.floor(width*ratio)),h=Math.max(1,Math.floor(height*ratio));
     if(mirror?.w===w&&mirror.h===h)return mirror;
     releaseMirror();
-    const target=gl.createFramebuffer(),color=gl.createTexture(),depth=gl.createRenderbuffer();
+    const target=gpu.create('Framebuffer'),color=gpu.create('Texture'),depth=gpu.create('Renderbuffer');
     gl.bindFramebuffer(gl.FRAMEBUFFER,target);
     gl.activeTexture(gl.TEXTURE7);gl.bindTexture(tex,color);
     gl.texStorage2D(tex,1+Math.floor(Math.log2(Math.max(w,h))),gl.RGBA8,w,h);
@@ -32,5 +33,5 @@ export function createPlanarTarget(gl){
     }
     return mirror
   }
-  return {reflectionTarget,releaseMirror}
+  return {reflectionTarget,releaseMirror,dimensions:()=>mirror?[mirror.w,mirror.h]:null}
 }

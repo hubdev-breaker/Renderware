@@ -22,13 +22,29 @@ export function createLighting(model,assets,output,invalidate,enabled=false,laun
   const transport=createTransport(output.field,{...assets.occluders,area:initial.area,sun:initial.sun},invalidateScene,launch);
   // Only an explicitly enabled hybrid session prepares the static graph.
   // Preparation runs off the main thread and never publishes a correction.
+  let disposed=false,cancelPrime=null;
   function prime(){
-    if(!enabled)return;
-    const prepare=()=>{if(enabled&&!modified())transport.warm()};
-    if(typeof requestIdleCallback==='function')requestIdleCallback(prepare,{timeout:1200});
-    else if(typeof setTimeout==='function')setTimeout(prepare,250)
+    cancelPrime?.();cancelPrime=null;
+    if(!enabled||disposed||modified())return;
+    const prepare=()=>{
+      cancelPrime=null;
+      if(enabled&&!disposed&&!modified())transport.warm()
+    };
+    if(typeof requestIdleCallback==='function'&&typeof cancelIdleCallback==='function'){
+      const id=requestIdleCallback(prepare,{timeout:1200});
+      cancelPrime=()=>cancelIdleCallback(id)
+    }else if(typeof setTimeout==='function'&&typeof clearTimeout==='function'){
+      const id=setTimeout(prepare,250);
+      cancelPrime=()=>clearTimeout(id)
+    }
   }
-  prime();
+  function dispose(){
+    if(disposed)return;
+    disposed=true;enabled=false;active=null;
+    cancelPrime?.();cancelPrime=null;
+    ready.clear();queue.clear();cached.clear();captured.clear();
+    transport.dispose()
+  }
   function modified(){return !!(transforms.size||edits)}
   function running(){return enabled&&modified()&&transport.pending()}
   function applied(){return enabled&&!editing&&!stale&&modified()&&!transport.pending()&&transport.active()}
@@ -46,8 +62,9 @@ export function createLighting(model,assets,output,invalidate,enabled=false,laun
   }
   function select(value){
     if(typeof value!=='boolean')throw TypeError('Expected a boolean');
-    if(editing||value===enabled)return;
+    if(disposed||editing||value===enabled)return;
     enabled=value;prime();
+    if(!enabled&&transport.park())lastJob='';
     if(modified()){solve();clearCaptures();upload()}
     invalidateScene()
   }
@@ -72,6 +89,7 @@ export function createLighting(model,assets,output,invalidate,enabled=false,laun
       edits,applied:applied(),custom,useCaptures:!editing&&captured.size>0,tile}
   }
   function changed(phase,group){
+    if(disposed)return;
     if(phase==='preview'){
       editing=true;
       if(group!=='assets')dirty=true;
@@ -82,6 +100,7 @@ export function createLighting(model,assets,output,invalidate,enabled=false,laun
   }
   function flush(){if(dirty){collect();upload()}}
   function schedule(i){
+    if(disposed)return;
     if(!Number.isInteger(i)||!model.state.probes[i])return;
     if(active?.i===i)active=null;
     // A manual refresh must not expose a partly overwritten cube.
@@ -146,8 +165,10 @@ export function createLighting(model,assets,output,invalidate,enabled=false,laun
     return false
   }
   collect();
-  if(assets.variant){solve();clearCaptures()}
-  upload();
+  try{
+    if(assets.variant){solve();clearCaptures()}
+    upload();prime()
+  }catch(e){dispose();throw e}
   const hasWork=()=>dirty||(!editing&&!running()&&(!!active||queue.size>0));
-  return {changed,select,status,applied,hasWork,flush,schedule,parameters,next,rememberRest,end,atlasChanged}
+  return {dispose,changed,select,status,applied,hasWork,flush,schedule,parameters,next,rememberRest,end,atlasChanged}
 }

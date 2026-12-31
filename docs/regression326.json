@@ -1,0 +1,456 @@
+{
+  "version": "3.26",
+  "base": "0ccef941701326cc9725763268c683bbbd3239a5",
+  "environment": {
+    "browser": "158.0.8127.0",
+    "backend": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "platform": "Linux",
+    "viewport": [
+      640,
+      416
+    ],
+    "msaa": 4,
+    "profile": "medium",
+    "gi": "pre",
+    "order": [
+      "3.25",
+      "3.26",
+      "3.26",
+      "3.25"
+    ],
+    "units": "MiB RSS; peakPair samples renderer + graphics at the same instant; not dedicated VRAM. First read includes synchronous readPixels.",
+    "scope": "Two pairs per scene on the memory candidate. Final settings build checked separately. Browser step hashes exclude DOM. No FPS gain inferred."
+  },
+  "browser": {
+    "Casa": {
+      "3.25": {
+        "meanPeak": 840.9,
+        "runs": [
+          {
+            "peakPair": 833.79,
+            "peakRenderer": 532.13,
+            "peakGraphics": 463.12,
+            "postGC": 641.63,
+            "firstReadSeconds": 14.902
+          },
+          {
+            "peakPair": 848.02,
+            "peakRenderer": 525.72,
+            "peakGraphics": 459.16,
+            "postGC": 637.79,
+            "firstReadSeconds": 17.354
+          }
+        ]
+      },
+      "3.26": {
+        "meanPeak": 724.35,
+        "runs": [
+          {
+            "peakPair": 719.89,
+            "peakRenderer": 378.7,
+            "peakGraphics": 462.55,
+            "postGC": 589.1,
+            "firstReadSeconds": 14.496
+          },
+          {
+            "peakPair": 728.81,
+            "peakRenderer": 369.02,
+            "peakGraphics": 468.76,
+            "postGC": 601.59,
+            "firstReadSeconds": 12.929
+          }
+        ]
+      },
+      "percentReduction": 13.86,
+      "withSettingsPanel": {
+        "peakPair": 719.32,
+        "peakRenderer": 376.0,
+        "peakGraphics": 461.61,
+        "postGC": 594.05,
+        "firstReadSeconds": 27.842
+      },
+      "initialHash": "2742c0bac93d9a7083daf72309d0085e50c3b80797cfe596a855e7732452b7ce",
+      "sixFrameSequence": {
+        "keys": [
+          "initial",
+          "light",
+          "maximum",
+          "medium",
+          "view4",
+          "view0"
+        ],
+        "equalRGBA": true,
+        "hashes": [
+          "2742c0bac93d9a7083daf72309d0085e50c3b80797cfe596a855e7732452b7ce",
+          "e41bf108b48862cd4e2376abf7a90ff0bef5bb1e2bbf85d3c9976b0ecdb07000",
+          "363d403804582c5198d478b697cdbdce44956011e3635945bb9d8ae93eb3df96",
+          "2742c0bac93d9a7083daf72309d0085e50c3b80797cfe596a855e7732452b7ce",
+          "2a700b539ee30a8123586c9b07cf72a3c999eff5ddd29955474719c334e4d277",
+          "2742c0bac93d9a7083daf72309d0085e50c3b80797cfe596a855e7732452b7ce"
+        ]
+      },
+      "solver": {
+        "off": {
+          "hash": "9b7e4708800508290ee38bc2bdb57d25aca6ff1882dbb0c3a446c64c2db31b4a",
+          "arrayBuffersAfterGC": [
+            31.18,
+            36.48
+          ]
+        },
+        "move": {
+          "hash": "e442829687de0346ae78e74b66ca86d4168a19deb70c9584e939e970cfa3a227",
+          "arrayBuffersAfterGC": [
+            57.29,
+            50.41
+          ]
+        },
+        "remove": {
+          "hash": "b5de0be256e92741e626e752079af83159864af901f97f6465bcbfcdf6e34418",
+          "arrayBuffersAfterGC": [
+            57.14,
+            55.82
+          ]
+        },
+        "repeat": {
+          "hash": "e442829687de0346ae78e74b66ca86d4168a19deb70c9584e939e970cfa3a227",
+          "arrayBuffersAfterGC": [
+            57.29,
+            50.41
+          ]
+        },
+        "light+move": {
+          "hash": "a5c65a09c747c14af77d7cb8f1eeaa381ea257ea8dad135a0df9107809c9b56f",
+          "arrayBuffersAfterGC": [
+            57.78,
+            50.9
+          ]
+        },
+        "reset": {
+          "hash": "6cd8cec706fa11110d83fb46f97df1f9be43b4c570f3390e7c7f6a5173f595e6",
+          "arrayBuffersAfterGC": [
+            29.63,
+            26.17
+          ]
+        }
+      }
+    },
+    "Aurea": {
+      "3.25": {
+        "meanPeak": 952.02,
+        "runs": [
+          {
+            "peakPair": 982.65,
+            "peakRenderer": 549.11,
+            "peakGraphics": 517.34,
+            "postGC": 572.96,
+            "firstReadSeconds": 31.331
+          },
+          {
+            "peakPair": 921.38,
+            "peakRenderer": 555.72,
+            "peakGraphics": 510.65,
+            "postGC": 569.02,
+            "firstReadSeconds": 47.953
+          }
+        ]
+      },
+      "3.26": {
+        "meanPeak": 772.6,
+        "runs": [
+          {
+            "peakPair": 773.59,
+            "peakRenderer": 450.57,
+            "peakGraphics": 510.7,
+            "postGC": 523.31,
+            "firstReadSeconds": 35.476
+          },
+          {
+            "peakPair": 771.6,
+            "peakRenderer": 367.69,
+            "peakGraphics": 509.63,
+            "postGC": 526.11,
+            "firstReadSeconds": 38.303
+          }
+        ]
+      },
+      "percentReduction": 18.85,
+      "withSettingsPanel": {
+        "peakPair": 778.9,
+        "peakRenderer": 370.21,
+        "peakGraphics": 517.21,
+        "postGC": 520.93,
+        "firstReadSeconds": 74.061
+      },
+      "initialHash": "c888ef0691409e4e34f87fc98e561b0680d0e8bbcb8371f5404a0cb34d3808c0",
+      "sixFrameSequence": {
+        "keys": [
+          "initial",
+          "light",
+          "maximum",
+          "medium",
+          "view4",
+          "view0"
+        ],
+        "equalRGBA": true,
+        "hashes": [
+          "c888ef0691409e4e34f87fc98e561b0680d0e8bbcb8371f5404a0cb34d3808c0",
+          "3d6f076c761157721681222aa4231358fa137df52cdc5c7ef5d0021b51dbbc61",
+          "5f1158d6112102210b2d99e9a1a365e24ec1b5a8d2cc13461fb6e8a284be413c",
+          "c888ef0691409e4e34f87fc98e561b0680d0e8bbcb8371f5404a0cb34d3808c0",
+          "cbb695b5d487c360f14818d19b484db489396254a038141fcbba7c533bcc65e3",
+          "c888ef0691409e4e34f87fc98e561b0680d0e8bbcb8371f5404a0cb34d3808c0"
+        ]
+      },
+      "solver": {
+        "off": {
+          "hash": "5a2f921e16edf555fc6f335807b0cdc89981f9a375f5407b7a408f0f5ec1bee7",
+          "arrayBuffersAfterGC": [
+            25.85,
+            22.85
+          ]
+        },
+        "move": {
+          "hash": "0ddb515d05e7a6abfbc240252f32ec9a0494b81236f6262c2dd56978dd60cabc",
+          "arrayBuffersAfterGC": [
+            47.32,
+            41.4
+          ]
+        },
+        "remove": {
+          "hash": "9cb9c2d37905626493518ebb445f31df3dea4f7dfb2668afb1bc6a45cd1f5c08",
+          "arrayBuffersAfterGC": [
+            47.12,
+            41.25
+          ]
+        },
+        "repeat": {
+          "hash": "0ddb515d05e7a6abfbc240252f32ec9a0494b81236f6262c2dd56978dd60cabc",
+          "arrayBuffersAfterGC": [
+            47.32,
+            41.4
+          ]
+        },
+        "light+move": {
+          "hash": "431db75219c36219fb56a48291b52e0ec8cd88ec1e8a1801a0d54a30d3c7c3ed",
+          "arrayBuffersAfterGC": [
+            47.71,
+            41.79
+          ]
+        },
+        "reset": {
+          "hash": "6cd8cec706fa11110d83fb46f97df1f9be43b4c570f3390e7c7f6a5173f595e6",
+          "arrayBuffersAfterGC": [
+            24.14,
+            21.13
+          ]
+        }
+      }
+    }
+  },
+  "dispatch": {
+    "Casa": {
+      "signature": "6a0cfd1a655f0988c7129f489d322af60ad268e5d50f10709127a074a27df763",
+      "recorded": 3483,
+      "draws": 93512,
+      "medianBlocksMs": [
+        0.16775934166666578,
+        0.14367520833333552,
+        0.08044075000000248,
+        0.15658361666666376
+      ]
+    },
+    "Aurea": {
+      "signature": "438c4b378940dd2f7bcc4814559194ff40cefceaebd190e9c1fcded1a437a1dc",
+      "recorded": 4499,
+      "draws": 120921,
+      "medianBlocksMs": [
+        0.1394286999999925,
+        0.20140865833333615,
+        0.14231138333334456,
+        0.19394119166666618
+      ]
+    }
+  },
+  "images": {
+    "static": {
+      "Casa-medium": {
+        "views": 16,
+        "changedPixels": 0
+      },
+      "Casa-light": {
+        "views": 16,
+        "changedPixels": 0
+      },
+      "Casa-maximum": {
+        "views": 16,
+        "changedPixels": 0
+      },
+      "Aurea-medium": {
+        "views": 10,
+        "changedPixels": 0
+      },
+      "Aurea-light": {
+        "views": 10,
+        "changedPixels": 0
+      },
+      "Aurea-maximum": {
+        "views": 10,
+        "changedPixels": 0
+      }
+    },
+    "edits": {
+      "Casa-off": {
+        "changedPixels": 0,
+        "jobSHA256": "6981e5a6ec63453bcc9fb434e30d8526fd15abe0a4d877c71e762af2eb0d0156",
+        "hybrid": {
+          "mae": 8.679406,
+          "delta": 5.159383,
+          "ssim": 0.755611
+        },
+        "preArchived": {
+          "mae": 8.338833,
+          "delta": 6.895701,
+          "ssim": 0.756642
+        }
+      },
+      "Casa-color": {
+        "changedPixels": 0,
+        "jobSHA256": "626331784afcd1cd26807c9e4475fe17cc4c3db2c2f68e6d52750bce96fd5f04",
+        "hybrid": {
+          "mae": 7.511776,
+          "delta": 2.476156,
+          "ssim": 0.791791
+        },
+        "preArchived": {
+          "mae": 7.140184,
+          "delta": 4.423452,
+          "ssim": 0.794212
+        }
+      },
+      "Casa-light": {
+        "changedPixels": 0,
+        "jobSHA256": "d224a11ebfee2b429331ef020fd27719b74ac7fbed2beab370dcece0fb5344d7",
+        "hybrid": {
+          "mae": 7.302483,
+          "delta": 1.757823,
+          "ssim": 0.803157
+        },
+        "preArchived": {
+          "mae": 8.053151,
+          "delta": 4.987671,
+          "ssim": 0.785594
+        }
+      },
+      "Casa-move": {
+        "changedPixels": 0,
+        "jobSHA256": "90aa301f570d298f1f8f0a329db845324e78d8986860cefb9a3c91e179430521",
+        "hybrid": {
+          "mae": 8.802829,
+          "delta": 4.782277,
+          "ssim": 0.784603
+        },
+        "preArchived": {
+          "mae": 12.24447,
+          "delta": 9.13859,
+          "ssim": 0.761535
+        }
+      },
+      "Casa-remove": {
+        "changedPixels": 0,
+        "jobSHA256": "0f1d51362b795b22a79c906865280c729b6922e3f22e12d50e955b95f51bad84",
+        "hybrid": {
+          "mae": 7.531687,
+          "delta": 3.617045,
+          "ssim": 0.806578
+        },
+        "preArchived": {
+          "mae": 14.011868,
+          "delta": 10.659319,
+          "ssim": 0.771544
+        }
+      },
+      "Aurea-off": {
+        "changedPixels": 0,
+        "jobSHA256": "9122e1476d926e5164fbc5adffaa703034bc3e503ad18c793629baaa266557c1",
+        "hybrid": {
+          "mae": 9.695767,
+          "delta": 5.305966,
+          "ssim": 0.749256
+        },
+        "preArchived": {
+          "mae": 10.4263,
+          "delta": 8.745856,
+          "ssim": 0.749932
+        }
+      },
+      "Aurea-color": {
+        "changedPixels": 0,
+        "jobSHA256": "aba0bf2a0afb310b0af726a8704d0e9a52f04de0505a41e87675939f757ef472",
+        "hybrid": {
+          "mae": 9.404883,
+          "delta": 2.516981,
+          "ssim": 0.757339
+        },
+        "preArchived": {
+          "mae": 10.153375,
+          "delta": 6.285112,
+          "ssim": 0.757595
+        }
+      },
+      "Aurea-light": {
+        "changedPixels": 0,
+        "jobSHA256": "4cef0f4aa13f8eae109d19bdadc1851609ee33c2e31ace6b86e84f85fd61dd31",
+        "hybrid": {
+          "mae": 9.922482,
+          "delta": 3.837992,
+          "ssim": 0.768802
+        },
+        "preArchived": {
+          "mae": 12.131626,
+          "delta": 7.86829,
+          "ssim": 0.755177
+        }
+      },
+      "Aurea-move": {
+        "changedPixels": 0,
+        "jobSHA256": "adc5eec1a64c8aa14d2133e15119eec5fbb91ffdaf1593bc6a85efea6e37a2fb",
+        "hybrid": {
+          "mae": 9.889177,
+          "delta": 2.901652,
+          "ssim": 0.757119
+        },
+        "preArchived": {
+          "mae": 11.213437,
+          "delta": 6.212124,
+          "ssim": 0.752514
+        }
+      },
+      "Aurea-remove": {
+        "changedPixels": 0,
+        "jobSHA256": "f44e9167b6190149bab5fa1dac1f73e9a7d7eca04500f878f4232a83f3d13525",
+        "hybrid": {
+          "mae": 10.076131,
+          "delta": 3.75749,
+          "ssim": 0.773389
+        },
+        "preArchived": {
+          "mae": 12.684896,
+          "delta": 8.188995,
+          "ssim": 0.768467
+        }
+      }
+    },
+    "mean": {
+      "hybrid": {
+        "mae": 8.881662,
+        "delta": 3.611276,
+        "ssim": 0.774765
+      },
+      "preArchived": {
+        "mae": 10.639814,
+        "delta": 7.340511,
+        "ssim": 0.765321
+      }
+    }
+  }
+}

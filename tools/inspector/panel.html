@@ -62,6 +62,8 @@ body.scanning :is(#quality,nav,#passes,#tools,#hint,#meter,aside){display:none}
  body.scanning #pad{display:none}
  body.scanning.vFold #pad{display:block;bottom:86px}
  #vision .vTools{max-width:calc(100vw - 16px)}
+ #vision .vTools button{flex:1;min-width:25px}
+ #vision .vTools #vCamera{min-width:42px;flex:2}
  #vision .vTools button{padding:5px 7px}
  #vision h2{font-size:17px}
  #vision article.collapsed>*:not(#vTabs){display:none}
@@ -146,6 +148,7 @@ body.scanning :is(#quality,nav,#passes,#tools,#hint,#meter,aside){display:none}
 <button id="undoRig" title="Desfazer">↶</button><button id="redoRig" title="Refazer">↷</button>
 <input type="file" id="loadRig" accept=".json,application/json" hidden>
 <button id="openRig" title="Importar edições JSON">⇧</button><button id="saveRig" title="Exportar edições JSON">⇩</button><button id="resetRig" title="Repor a cena original">⟲</button>
+<button id="vTune" title="Ajustes de renderização · O" aria-label="Ajustes de renderização">⚙</button>
 <button id="vExit" aria-label="Fechar visor">×</button></div>
 <article id="vCard">
 <div id="vTabs" class="vRow"><button id="assetsTab">Objetos</button><button id="lightsTab">Luzes</button><button id="probesTab">Sondas</button><button id="fold" aria-label="Recolher painel">⌄</button></div>

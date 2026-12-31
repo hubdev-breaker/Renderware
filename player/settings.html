@@ -1,0 +1,112 @@
+<style>
+#settings{position:fixed;inset:0 0 0 auto;margin:0;display:flex;flex-direction:column;width:min(422px,100vw);height:100dvh;max-height:100dvh;background:#0d1919;color:#f0f6f3;box-shadow:-16px 0 55px #02151240;border-left:1px solid #b0ebd72e;--mint:#a3f3d3;--fade:#a8beba;--line:#ddfff01c;color-scheme:dark;font:14px/1.4 system-ui}
+#settings:not([open]){display:none}
+#settings::backdrop{background:#020b1030}
+#settings header,#settings footer,.sLine,.sControl,.sGroup,.sStats,.sRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#settings header{padding:max(18px,env(safe-area-inset-top)) 20px 12px}
+#settings header small,#settings h3{color:var(--mint);font:600 10px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:1.8px}
+#settings h2{margin:2px 0 0;font:550 23px/1.2 system-ui;letter-spacing:-.55px}
+#settings button,#settings select{border-radius:9px;min-width:0;max-width:none;font:550 13px system-ui;color:#edf6f0;border:1px solid #cae6d930;padding:9px 12px;background:#1d3030;backdrop-filter:none;cursor:pointer}
+#settings button:hover{border-color:var(--mint)}
+#settings button:disabled,#settings select:disabled{opacity:.48;cursor:default}
+#settings .sGroup button[aria-pressed=true],#settings button:is([aria-pressed=true],.primary){background:var(--mint);color:#09221b;border-color:transparent}
+#settings #sClose{font-size:23px;padding:1px 10px;color:var(--fade);background:none}
+#settings .sBody{min-height:0;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;padding:0 20px 20px;flex:1}
+#settings .sBody,#settings .sBody *{touch-action:pan-y}
+#settings fieldset{padding:0;margin:0;border:0;min-width:0}
+#settings .sStats{padding:11px 14px;gap:6px;margin:0 20px 8px;border-radius:12px;background:#173632;color:var(--mint);font:600 16px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+#settings .sStats small{color:#b0cebf;margin-bottom:5px;display:block;font:11px system-ui}
+#settings .sStats output{white-space:nowrap;font-size:clamp(12px,4vw,16px)}
+#settings h3{margin:18px 0 7px}
+#settings .sControl{min-height:44px;padding:4px 0}
+#settings .sControl>select{padding:8px 24px 8px 10px;width:47%;background:#182928}
+#settings .sControl>span{flex:1;min-width:0}
+#settings .sControl output,#settings .sNote,#settings .sRow{font-size:12px;color:var(--fade);font-weight:400}
+#settings .sControl output{display:block}
+#settings .sNote{margin:3px 0 9px;line-height:1.48}
+#settings .sGroup{background:#061010;padding:4px;border-radius:11px;gap:3px}
+#settings .sGroup button{border:none;flex:1;background:transparent;padding-inline:4px}
+#settings .sLine{font-size:12px;padding:6px 0;color:var(--fade)}
+#settings .sLine button{font-size:12px;padding:7px 10px}
+#settings .sLine output{font-variant-numeric:tabular-nums}
+#settings #sScale{width:100%;accent-color:var(--mint);touch-action:pan-y;margin:0;height:29px;cursor:pointer}
+#settings #sPercent{font:600 15px ui-monospace,monospace;color:var(--mint)}
+#settings details{border-top:1px solid var(--line);margin-top:11px}
+#settings summary{color:#e6f5ef;font-weight:580;padding:14px 0 9px;cursor:pointer}
+#settings summary::marker{color:var(--mint)}
+#settings .sRow{padding:6px 0;border-bottom:1px solid #dafff00d}
+#settings .sRow output{font:12px ui-monospace,monospace;color:#e2eee8;text-align:right}
+#settings #sRestart{background:#ffdfa9;color:#302311;margin:2px 0 8px;width:100%}
+#settings #sError{margin:6px 20px 0;color:#ffbf98;font-size:12px}
+#settings footer{border-top:1px solid var(--line);padding:12px 20px max(12px,env(safe-area-inset-bottom))}
+#settings footer button{padding:11px 17px}
+#settings :focus-visible{outline:2px solid #bdffe9;outline-offset:1px}
+#quality #tune{display:inline-flex;gap:5px;align-items:center;color:#c1ffea;background:#104038;margin-left:2px;border:1px solid #b0ffe933}
+#quality #tune svg{height:15px;width:15px}
+@media (max-width:640px){#quality #tune{padding-inline:7px}#quality{gap:0}#quality #adaptive span{display:none}}
+@media (max-width:450px){#quality #compact{display:none}}
+@media (max-width:385px){#quality #adaptive,#quality #compact{display:none}#quality{font-size:12px}#quality button,#quality #fps{padding:8px 7px}#tune span{display:inline}}
+@media (max-width:320px){#quality button,#quality #fps{padding-inline:5px}}
+@media (min-width:1401px) and (max-width:1650px){#quality button{padding-inline:7px}}
+@media (min-width:1561px) and (max-width:1980px){#meter{top:auto;bottom:10px}#giBar:has(~ #meter:not([hidden])){bottom:43px}}
+@media (max-height:485px){#settings header{padding:6px 14px}#settings header small{display:none}#settings h2{font-size:18px}#settings footer{padding:5px 14px}#settings footer button{padding:7px 12px}#settings .sStats{padding:6px 10px;margin:0 12px}}
+</style>
+<dialog id="settings" aria-labelledby="sTitle">
+<header><div><small>Renderware · WebGL 2</small><h2 id="sTitle">Renderização</h2></div><button id="sClose" aria-label="Fechar ajustes">×</button></header>
+<div class="sStats">
+<div><small>Resolução real</small><output id="sBuffer">—</output></div>
+<div><small>MSAA real</small><output id="sAAReal">—</output></div>
+<div><small>FPS</small><output id="sRate">—</output></div>
+</div>
+<div id="sError" role="alert" hidden></div>
+<div class="sBody" id="sBody">
+<div class="sLine"><output id="sTime">Em repouso</output><button id="sMeasure">Medir 5 s</button></div>
+<fieldset id="sInputs">
+<h3>Qualidade</h3>
+<div class="sGroup" role="group" aria-label="Perfil">
+<button id="sLight">Light</button><button id="sMedium">Medium</button><button id="sMaximum">Maximum</button>
+</div>
+<p id="sProfile" class="sNote"></p>
+<label class="sControl" for="sScale">Escala de renderização <output id="sPercent"></output></label>
+<input id="sScale" type="range" min="50" max="200" step="5" value="100">
+<div class="sLine"><output id="sDensity"></output><button id="sOne">100%</button></div>
+<label class="sControl"><span>Limite de FPS</span><select id="sCap"><option value="0">Do ecrã</option><option>120</option><option>90</option><option>60</option><option>45</option><option>30</option><option>24</option></select></label>
+<label class="sControl"><span>Antialiasing MSAA<output id="sRequest"></output></span><select id="sAA"><option value="1">Pedir MSAA</option><option value="0">Desativar</option></select></label>
+<p class="sNote" id="sAAHint">O navegador escolhe as amostras. Mudar o MSAA requer reabrir a cena.</p>
+<button id="sRestart" hidden>Reabrir com o novo MSAA</button>
+<h3>Iluminação global</h3>
+<div class="sGroup" role="group" aria-label="Iluminação global"><button id="sPre">Pré-híbrida</button><button id="sHybrid">Híbrida</button></div>
+<p id="sGI" class="sNote"></p>
+<label class="sControl"><span>Radiância<output id="sRadianceInfo"></output></span><select id="sRadiance"><option value="0">Uniforme</option><option value="1">Adaptativa</option></select></label>
+<label class="sControl"><span>Visibilidade solar<output id="sSunInfo"></output></span><select id="sCompact"><option value="0">Completa</option><option value="1">Compacta</option></select></label>
+<details id="sReflections" open><summary>Reflexos e sondas</summary>
+<div id="sPlane">
+<label class="sControl"><span>Reflexo planar<output id="sMirrorInfo"></output></span><select id="sMirror"><option value="-1">Do perfil</option><option value="0">Desligado</option><option value="25">25%</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option></select></label>
+<label class="sControl"><span>Lado máximo</span><select id="sMirrorLimit"><option value="512">512 px</option><option value="1024">1 024 px</option><option value="2048">2 048 px</option><option value="4096">4 096 px</option></select></label>
+</div>
+<label class="sControl"><span>Resolução por face<output id="sCaptureInfo"></output></span><select id="sCapture"><option value="0">Do perfil</option><option>64</option><option>96</option><option>128</option><option>192</option><option>256</option></select></label>
+<label class="sControl"><span>Faces por fotograma</span><select id="sFaces"><option value="0">Do perfil</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+<label class="sControl"><span>Tempo de atualização</span><select id="sWork"><option value="1">1 ms</option><option value="2">2 ms</option><option value="4">4 ms</option><option value="8">8 ms</option><option value="16">16 ms</option></select></label>
+<p class="sNote">O tempo limita o envio de novas faces após a primeira. A GPU pode demorar mais. Cada sonda mantém as seis faces.</p>
+</details>
+<details id="sLimits"><summary>Resolução e limites</summary>
+<label class="sControl"><span>Limite de DPR</span><select id="sDpr"><option value="0">Do perfil</option><option>1</option><option>1.5</option><option>2</option><option>3</option><option>4</option></select></label>
+<label class="sControl"><span>Limite de píxeis</span><select id="sPixels"><option value="0">Do perfil</option><option value="921600">0,92 MP</option><option value="2073600">2,07 MP</option><option value="2900000">2,90 MP</option><option value="3686400">3,69 MP</option><option value="8294400">8,29 MP</option><option value="16777216">16,78 MP</option></select></label>
+<p class="sNote" id="sLimitInfo"></p>
+</details>
+<details id="sDiagnostics" open><summary>Recursos em uso</summary>
+<div class="sRow">Chamadas · triângulos<output id="sDraws"></output></div>
+<div class="sRow">Geometria<output id="sMesh"></output></div>
+<div class="sRow">Materiais RGBA8<output id="sTiles"></output></div>
+<div class="sRow">Materiais com mipmaps<output id="sMaterial"></output></div>
+<div class="sRow">Acabamento RGBA8<output id="sFinish"></output></div>
+<div class="sRow">Atlas de luz<output id="sAtlas"></output></div>
+<div class="sRow">Volume de oclusão R8<output id="sVolume"></output></div>
+<div class="sRow">Luzes · sondas<output id="sRig"></output></div>
+<div class="sRow">Capturas e referências<output id="sProbeMemory"></output></div>
+<div class="sRow">Textura máxima<output id="sTextureLimit"></output></div>
+<p class="sNote">MiB calculados pelo formato e pelas dimensões. O navegador não indica a VRAM total utilizada. Os mapas de materiais e o volume são compilados com a cena.</p>
+</details>
+</fieldset></div>
+<footer><button id="sReset">Repor padrões</button><button class="primary" id="sDone">Concluído</button></footer>
+</dialog>

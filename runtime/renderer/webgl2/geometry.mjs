@@ -12,8 +12,8 @@ async function geometry(gl,target,data,{readPart}){
   if(offset!==data.bytes)throw Error('Geometria incompleta.')
 }
 
-export async function uploadGeometry(gl,assets,resources){
-  const vertices=gl.createBuffer(),elements=gl.createBuffer(),pages=new Map();
+export async function uploadGeometry(gl,assets,resources,gpu){
+  const vertices=gpu.create('Buffer'),elements=gpu.create('Buffer'),pages=new Map();
   gl.bindBuffer(gl.ARRAY_BUFFER,vertices);
   await geometry(gl,gl.ARRAY_BUFFER,assets.mesh,resources);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements);
@@ -23,7 +23,7 @@ export async function uploadGeometry(gl,assets,resources){
   for(const draw of assets.draws){
     const base=draw[7];
     if(pages.has(base))continue;
-    const vao=gl.createVertexArray();pages.set(base,vao);gl.bindVertexArray(vao);
+    const vao=gpu.create('VertexArray');pages.set(base,vao);gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements);
     [[3,0],[3,12],[2,24],[2,32],[4,40]].forEach(([size,offset],i)=>{
       gl.enableVertexAttribArray(i);

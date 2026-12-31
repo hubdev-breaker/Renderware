@@ -64,6 +64,7 @@ def player(inspector=True):
     for tag, name in [('HUD', 'panel'), ('LAUNCHER', 'launcher')]:
         content = (ROOT / 'tools/inspector' / (name + '.html')).read_text().strip() if inspector else ''
         html = html.replace('__' + tag + '__', content)
+    html = html.replace('__SETTINGS__', (ROOT / 'player/settings.html').read_text().strip())
     return html.replace('__BUNDLE__', bundle(entry))
 
 

@@ -1,8 +1,26 @@
-# Renderware 3.25 · Sombras, reflexos e materiais
+# Renderware 3.26 · Memória e ajustes de renderização
 
-[Descarregar as duas cenas](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/download/3.25.zip) · [Projeto completo](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/release/3.25.zip) · [Versão 3.24](https://github.com/hubdev-breaker/Renderware/tree/release/3.24)
+[Descarregar as duas cenas](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/download/3.26.zip) · [Projeto completo](https://github.com/hubdev-breaker/Renderware/archive/refs/heads/release/3.26.zip) · [Medições e limites](docs/BENCHMARKS.md) · [Comparar com Cycles](docs/gi/index.html)
 
-Extrai o ZIP e abre `index.html`. Escolhe a Casa ou a Áurea. Mantém os HTML e a pasta partilhada `dist/parts/` juntos. O leitor usa WebGL 2. Cada edição portátil também pode ser aberta individualmente.
+Extrai o ZIP e abre `index.html`. Escolhe Casa ou Áurea. Mantém a pasta `dist/parts/` junto dos leitores. A cena começa com GI pré-híbrida e o último perfil escolhido, ou Medium na primeira utilização.
+
+## Onde ajustar o desempenho
+
+Abre **Ajustes** na barra de qualidade, usa a engrenagem no visor ou prime **O**. O painel mostra a resolução interna, as amostras reais do framebuffer e os FPS. **Medir 5 s** espera que a GPU termine o trabalho anterior, desenha a vista durante cinco segundos e conta os fotogramas concluídos. Há no máximo dois fotogramas em voo durante o teste. Os últimos podem terminar depois dos cinco segundos e esse tempo entra na média. Em repouso o leitor evita repetir o fotograma. Usa a mesma câmara, dimensão da janela, iluminação e perfil ao comparar.
+
+| Parâmetro | Efeito |
+| --- | --- |
+| Perfil | Seleciona o conjunto compilado de amostras, passos, atlas e limites. As dimensões em uso aparecem no painel. |
+| Escala, DPR e píxeis | A escala multiplica a densidade do ecrã. Os limites de DPR, píxeis e hardware podem conter a resolução final. Confere o valor real no topo. |
+| Limite de FPS | Limita a frequência de novos desenhos. A opção do ecrã segue o navegador. |
+| MSAA | Liga ou desliga o pedido ao criar o contexto WebGL 2. O navegador escolhe o número de amostras. Só muda ao confirmar **Reabrir**. A vista e as edições confirmadas transitam para a nova sessão. O histórico de desfazer reinicia. |
+| GI, radiância e mapa solar | Permitem comparar a luz fixa e a híbrida, a radiância adaptativa e a representação compacta da visibilidade. |
+| Reflexo planar | Quando o plano existe, podes escolher a escala e limitar o lado maior do alvo. |
+| Sondas | Ajusta a resolução por face, o número de faces e o orçamento de CPU por fotograma. O orçamento só é verificado entre faces. A redução do ritmo pode prolongar a atualização. |
+
+A redução manual da resolução ou das amostras pode degradar a imagem. Não há ajuste automático em função dos FPS. **Repor padrões** volta a Medium, GI pré-híbrida e limites do perfil. Confirma a reabertura se for necessário voltar a pedir MSAA. O comando não apaga edições da cena. As escolhas manuais são da página atual, exceto o perfil guardado e o pedido de antialiasing na entrada de navegação.
+
+O painel indica memória calculada para os recursos identificados. A memória real do controlador gráfico pode incluir alinhamento, cópias, cache e alvos temporários. O modelo físico da GI mantém os limites da 3.25. A versão híbrida continua opcional.
 
 ## O que muda na 3.25
 

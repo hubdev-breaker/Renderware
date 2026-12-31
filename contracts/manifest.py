@@ -36,9 +36,11 @@ def validate(spec):
     if not isinstance(resources,dict) or set(resources)-{'local.json','lab.html'} or not all(map(label,resources.values())):
         raise ValueError('Invalid resources')
     render=spec.get('render',{})
-    if not isinstance(render,dict) or set(render)-{'reflectionPlane','detail','triplanar','finishes','pigmentContrast'}:raise ValueError('Unknown render option')
+    if not isinstance(render,dict) or set(render)-{'reflectionPlane','reflectionWallY','detail','triplanar','finishes','pigmentContrast'}:raise ValueError('Unknown render option')
     if not numeric([render.get('reflectionPlane',0),render.get('detail',0)],2) or not 0<=render.get('detail',0)<=2:
         raise ValueError('Invalid surface parameters')
+    if 'reflectionWallY' in render and ('reflectionPlane' in render or not numeric([render['reflectionWallY']],1)):
+        raise ValueError('Choose a single finite reflection plane')
     projection=render.get('triplanar',{})
     if not isinstance(projection,dict) or any(not isinstance(k,str) or not k.isascii() or not k.isdecimal() or len(k)>3 or str(int(k))!=k or int(k)>255 or not numeric([v],1) or not 0<v<=100 for k,v in projection.items()):
         raise ValueError('Invalid triplanar scale')

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-PT"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Renderware 3.25</title>
+<title>Renderware 3.26</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none}
 body{margin:0;background:#1c1814;color:#fff6e5;font:14px system-ui;overflow:hidden}
@@ -111,7 +111,7 @@ body:is(.scanning,.quiet,.studying) #giBar{display:none}
 </style>
 <canvas id="scene"></canvas>
 __HUD__
-<button id="tools" aria-label="Mostrar ou ocultar controlos" title="Controlos · H" aria-pressed="true"><svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.6"><path d="M3 7h6m4 0h8M3 17h11m4 0h3"/><circle cx="11" cy="7" r="2.3"/><circle cx="16" cy="17" r="2.3"/></svg></button>
+<button id="tools" aria-label="Mostrar ou ocultar controlos" title="Controlos · H" aria-pressed="true"><svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.6"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3.3"/></svg></button>
 <div id="quality" role="group" aria-label="Qualidade">
 <button id="light" aria-keyshortcuts="1" disabled>Light</button>
 <button id="medium" aria-keyshortcuts="2" disabled>Medium</button>
@@ -119,6 +119,7 @@ __HUD__
 <button id="adaptive" aria-pressed="false" aria-keyshortcuts="G" title="Adaptive Radiance" disabled>Adaptive<span> Radiance</span></button>
 <button id="compact" aria-pressed="false" title="Reduz a memória do mapa solar. Pode baixar os FPS." disabled>Compacto</button>
 <button id="fps" aria-pressed="false" aria-keyshortcuts="P" title="Resolução e fotogramas por segundo em movimento">FPS</button>
+<button id="tune" disabled title="Ajustes de renderização · O" aria-label="Ajustes de renderização" aria-haspopup="dialog" aria-keyshortcuts="O"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 6h4m5 0h11M2 12h11m5 0h4M2 18h4m5 0h11"/><circle cx="8.5" cy="6" r="2.5"/><circle cx="15.5" cy="12" r="2.5"/><circle cx="8.5" cy="18" r="2.5"/></svg><span>Ajustes</span></button>
 </div>
 <div id="giBar" role="group" aria-label="Iluminação global · B">
 <button id="worldPre" aria-pressed="true" title="Manter a luz indireta do bake · B" disabled>Pré-híbrida</button>
@@ -128,6 +129,7 @@ __HUD__
 <output id="meter"  hidden></output>
 <nav>__LAUNCHER__<button id="menu" hidden aria-label="Voltar às cenas" title="Voltar às cenas">‹ Cenas</button><select aria-label="Câmara" id="views"></select><button id="compare" hidden>Comparar</button><button id="bake" aria-pressed="false" title="Isolar a luz difusa do Blender">Só bake</button><button id="studio" hidden>Materiais</button><button id="tour" hidden>▶ Percurso</button><button id="reset" aria-label="Recomeçar">↺</button><button id="full" aria-label="Ecrã inteiro">⛶</button></nav>
 <div id="passes" hidden><button id="total">Total</button><button id="direct">Direta</button><button id="indirect">GI</button></div>
+__SETTINGS__
 <dialog id="dialog"><button id="closeLab">← Voltar</button><iframe title="Materiais e Cycles" id="lab"></iframe></dialog>
 <section id="study" hidden aria-label="Comparação com Cycles">
 <div id="plate"><img id="reference" alt="Render do Blender"><div id="split"></div>

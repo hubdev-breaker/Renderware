@@ -3,14 +3,17 @@
 export function transportSolver(config){
   const {dim,origin,cell,blocks}=config,[X,Y,Z]=dim;
   const points=blocks.map(text=>{
-    const bytes=atob(text),ids=new Uint32Array(bytes.length);
+    const bytes=atob(text);
+    let cells=0;
+    for(let i=0;i<bytes.length;i++)cells+=1-(bytes.charCodeAt(i)>>7);
+    const ids=new Uint32Array(cells);
     let count=0,sum=0,shift=0;
     for(let i=0;i<bytes.length;i++){
       const b=bytes.charCodeAt(i);sum+=(b&127)<<shift;
       if(b&128)shift+=7;
       else{ids[count++]=sum;shift=0}
     }
-    return ids.subarray(0,count)
+    return ids
   });
   const base=new Uint8Array(X*Y*Z);
   // One bit per half-cell. Combining casts is a union, even across draws.
@@ -21,12 +24,14 @@ export function transportSolver(config){
     for(let j=0;j<ids.length;j++)grid[ids[j]]|=bits.charCodeAt(j)
   }
   for(let id=0;id<points.length;id++)merge(base,id);
-  function field(grid,lo,hi,dims=dim){
+  function field(grid,lo,hi,dims=dim,workspace){
     const [X,Y]=dims;
     // Exact separable squared Euclidean distance transform. The halo keeps
     // unchanged occluders outside the upload region in the minimisation.
     const a=lo.map(x=>Math.max(0,x-12)),[x,y,z]=hi.map((x,i)=>Math.min(x+12,dims[i])-a[i]);
-    const data=new Float32Array(x*y*z);
+    // The before/after transforms have identical extents. Reuse the
+    // distance workspace, which is overwritten completely on each pass.
+    const data=workspace?(workspace.data??=new Float32Array(x*y*z)):new Float32Array(x*y*z);
     for(let k=0,o=0;k<z;k++)for(let j=0;j<y;j++){
       let addr=((a[2]+k)*Y+a[1]+j)*X+a[0];
       for(let i=0;i<x;i++)data[o++]=grid[addr++]?0:1e6
@@ -95,7 +100,8 @@ export function transportSolver(config){
     }
     if(!high[0])return {grid,clipped};
     const lo=low.map(v=>Math.max(0,v-12)),hi=high.map((v,i)=>Math.min(dim[i],v+12));
-    const prev=field(base,lo,hi),next=field(grid,lo,hi);
+    const workspace={};
+    const prev=field(base,lo,hi,dim,workspace),next=field(grid,lo,hi,dim,workspace);
     const patch=new Uint8Array(2*next.length);
     for(let i=0;i<next.length;i++){patch[2*i]=prev[i];patch[2*i+1]=next[i]}
     return {grid,clipped,patch,lo,low,high,size:hi.map((v,i)=>v-lo[i])}
@@ -218,7 +224,9 @@ export function transportSolver(config){
     const center=lo.map((v,j)=>(v+hi[j])*.5);
     const radius=Math.hypot(...hi.map((v,j)=>(v-lo[j])*.5+stride));
     const [cx,cy,cz]=center,r2=radius*radius;
-    const L=patches.length,links=new Int32Array(L*samples).fill(-1);
+    // Links and neighbours are exact signed indices including -1 for a miss.
+    const L=patches.length,Index=L<=32768?Int16Array:Int32Array;
+    const links=new Index(L*samples).fill(-1);
     for(let i=0;i<L;i++){
       const h=patches[i],len=Math.hypot(h.u,h.v,h.w);
       const a=h.u/=len,b=h.v/=len,c=h.w/=len;
@@ -253,7 +261,7 @@ export function transportSolver(config){
     }
     // Reconstruct a continuous solution on each surface. A nearby patch on the
     // other side of a wall or on another draw must never enter the stencil.
-    const neighbors=new Int32Array(total*8).fill(-1),weights=new Float32Array(total*8);
+    const neighbors=new Index(total*8).fill(-1),weights=new Float32Array(total*8);
     for(let i=0;i<total;i++){
       const id=ids[i];if(id<0)continue;
       const j=6*i,x=pos[j],y=pos[j+1],z=pos[j+2],a=pos[j+3],b=pos[j+4],c=pos[j+5];
@@ -280,8 +288,8 @@ export function transportSolver(config){
     }
     return {ids,patches,links,grid,pos,neighbors,weights,center,radius}
   }
-  function interpolate(G,values){
-    const {neighbors,weights}=G,out=new Float32Array(3*total);
+  function interpolate(G,values,out=new Float32Array(3*total)){
+    const {neighbors,weights}=G;
     for(let i=0;i<total;i++){
       let r=0,g=0,b=0;
       for(let j=i*8;j<i*8+8;j++){
@@ -351,8 +359,10 @@ export function transportSolver(config){
   }
   // T maps irradiance to the next diffuse bounce. Cosine sampling contributes
   // 1/N per first hit. Missing rays escape and never redistribute their energy.
-  function gather(G,input){
-    const {patches,links,ids}=G,exit=new Float32Array(3*patches.length);
+  function gather(G,input,work={}){
+    const {patches,links,ids}=G;
+    const exit=work.exit??=new Float32Array(3*patches.length);
+    exit.fill(0);
     for(let i=0;i<total;i++){
       const p=ids[i];if(p<0)continue;
       for(let k=0;k<3;k++)exit[3*p+k]+=rho[3*i+k]*input[3*i+k]
@@ -361,19 +371,23 @@ export function transportSolver(config){
       const scale=1/(samples*patches[j].count);
       for(let k=0;k<3;k++)exit[3*j+k]*=scale
     }
-    const E=new Float32Array(exit.length);
+    const E=work.energy??=new Float32Array(exit.length);
+    E.fill(0);
     for(let j=0;j<links.length;j++){
       const p=links[j];if(p<0)continue;
       const t=(j/samples)|0;
       for(let k=0;k<3;k++)E[3*t+k]+=exit[3*p+k]
     }
-    return interpolate(G,E)
+    return interpolate(G,E,work.out??=new Float32Array(3*total))
   }
   let original,staticDirect,staticGI,staticSolar,geometry,previous='',region;
   function solve(edits,lights){
     if(!original)original=graph(base,[]);
     const key=JSON.stringify(edits);
     if(key!==previous){
+      // A new revision is always computed from the immutable bake. Release
+      // the previous dynamic graph before building the next one.
+      geometry=region=previous=null;
       region=move(edits);
       geometry=edits.length?graph(region.grid,edits,region):original;previous=key
     }
@@ -383,7 +397,7 @@ export function transportSolver(config){
     if(!edits.length&&!lights.length)return result;
     const old=original.ids;
     const attenuation=new Float32Array(total);
-    const D=new Float32Array(total*3),I=new Float32Array(total*3),visibility=new Float32Array(total);
+    const D=new Float32Array(total*3),I=new Float32Array(total*3),visibility=new Int8Array(total);
     let current,baseLights;
     if(edits.length){
       baseLights=area.map(q=>({q,sign:1}));
@@ -409,7 +423,9 @@ export function transportSolver(config){
         const unit={...q,gain:1,radiance:[1,1,1]};
         const weights=direct(geometry,[{q:unit,sign:1}],edits.length&&area.length>4?2:4);
         if(cache.size===4)cache.delete(cache.keys().next().value);
-        cache.set(key,weights.filter((_,i)=>i%3===0))
+        const response=new Float32Array(total);
+        for(let i=0;i<total;i++)response[i]=weights[3*i];
+        cache.set(key,response)
       }
       const f=cache.get(key);
       for(let i=0;i<total;i++)for(let k=0;k<3;k++)delta[3*i+k]+=f[i]*power[k]
@@ -458,8 +474,11 @@ export function transportSolver(config){
         work[j]=D[j]-baked[j]*attenuation[i]
       }
     }
+    // Only one bounce needs to be alive at a time. The transferable result
+    // and the immutable reference response never alias this workspace.
+    const scratch={};
     if(edits.length){
-      const now=gather(geometry,baked);
+      const now=gather(geometry,baked,scratch);
       for(let i=0;i<total;i++)if(ids[i]>=0&&old[i]>=0)for(let k=0;k<3;k++){
         const v=now[3*i+k]-staticGI[3*i+k];I[3*i+k]=v;work[3*i+k]+=v
       }
@@ -480,7 +499,7 @@ export function transportSolver(config){
     }
     if(constrained)limitLoss();
     for(let bounce=0;bounce<3;bounce++){
-      const step=gather(geometry,work);
+      const step=gather(geometry,work,scratch);
       for(let i=0;i<total;i++)if(ids[i]>=0)for(let k=0;k<3;k++){
         const x=step[3*i+k];I[3*i+k]+=x;work[3*i+k]=x
       }

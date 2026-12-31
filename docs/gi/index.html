@@ -2,7 +2,7 @@
 <html lang="pt">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Renderware 3.25 · Estudo de iluminação</title>
+<title>Renderware 3.26 · Estudo de iluminação</title>
 <style>
 *{box-sizing:border-box}html{background:#111513;color:#eff1ea;color-scheme:dark;font:15px/1.5 system-ui,-apple-system,sans-serif}
 body{margin:0;background:radial-gradient(ellipse at 20% -10%,#29312a55,transparent 60%)}main{max-width:1250px;padding:22px clamp(14px,4vw,62px) 44px;margin:auto}
@@ -62,7 +62,7 @@ details p{max-width:900px}details a{color:#a2f4c7;text-decoration:underline;text
 </section>
 <details open><summary>Testar as correções pré-calculadas</summary>
 <p>Abre a <a href="../../dist/Casa-move.html?view=2#menu">Casa com a poltrona deslocada</a> ou a <a href="../../dist/Aurea-move.html?view=0#menu">Áurea com o cadeirão deslocado</a>. A correção já está guardada. Aguarda que as sondas terminem, depois usa <b>B</b> para comparar a luz indireta com a original.</p>
-<p>Compara a 3.25 com o Cycles ou seleciona a 3.24 para ver a diferença. O botão de teste abre a versão 3.25 no modo escolhido à esquerda. Para mover um objeto, compara também a sombra na posição que ficou livre.</p>
+<p>Compara a 3.25 com o Cycles ou seleciona a 3.24 para ver a diferença. O botão de teste abre a versão 3.26 no modo escolhido à esquerda. Para mover um objeto, compara também a sombra na posição que ficou livre.</p>
 </details>
 <details><summary>Resultados das duas cenas · 3.25</summary>
 <p>Em dez edições o erro médio da imagem passou de 8,869 para 8,882 em 255 face ao Cycles. A maior regressão ocorreu ao desligar a luz na Casa. Nas 26 vistas estáticas o índice de semelhança estrutural subiu de 0,6836 para 0,6848.</p>
@@ -131,7 +131,7 @@ function render(){
  el('scene').textContent=(scene==='Casa'?'CASA':'ÁUREA')+'   /   '+d.camera.toUpperCase();
  el('name').textContent=tests[job];el('action').textContent=v.caption;
  const hybrid=!['pre','fixed'].includes(el('a').value);
- el('play').textContent='Testar '+(hybrid?'híbrida':'pré-híbrida')+' 3.25 ↗';
+ el('play').textContent='Testar '+(hybrid?'híbrida':'pré-híbrida')+' 3.26 ↗';
  el('play').href='../../dist/'+scene+'.html?view='+d.view+(hybrid?'&gi=hybrid':'')+(v.change?'&edit='+encodeURIComponent(JSON.stringify(v.change)):'')+'#menu';
  el('scores').replaceChildren();
  for(const k of ['quality','fixed','current','new','pre','legacy']){

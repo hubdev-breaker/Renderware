@@ -17,13 +17,21 @@ out vec4 pixel;
 
 // OPTIONS
 #ifdef PLANE_Z
+vec3 planeFrame(vec3 q){
+#ifdef WALL_Y
+    return vec3(q.x,q.z,-q.y);
+#else
+    return q;
+#endif
+}
 uniform int reflectionPass;
 uniform vec4 viewport;
 uniform sampler2D planarMap;
 // The mirrored camera uses the same projection as the main pass. Store linear
 // HDR in a square-root encoding so WebGL 2 needs no floating-point extensions.
 float planeMix(vec3 n,float r){
-    if(abs(P.z-PLANE_Z)>.004 || n.z<.96 || r>=.46)return 0.;
+    n=planeFrame(n);
+    if(abs(planeFrame(P).z-PLANE_Z)>.004 || n.z<.96 || r>=.46)return 0.;
     return (1.-smoothstep(.16,.46,r))*smoothstep(.96,.999,n.z);
 }
 vec3 planarRadiance(vec3 env,vec3 n,float r){
@@ -33,7 +41,7 @@ vec3 planarRadiance(vec3 env,vec3 n,float r){
     vec2 st=(gl_FragCoord.xy-viewport.xy)/viewport.zw;
     vec2 extent=vec2(textureSize(planarMap,0));
     float lod=log2(max(1.,r*r*min(extent.x,extent.y)*.83));
-    vec3 encoded=textureLod(planarMap,st+n.xy*.016,lod).rgb;
+    vec3 encoded=textureLod(planarMap,st+planeFrame(n).xy*.016,lod).rgb;
     return mix(env,encoded*encoded*16.,weight);
 }
 #else
@@ -98,7 +106,7 @@ vec3 displayColor(vec3 linearRGB){
   if(captureMode==1)return sqrt(clamp(linearRGB/16.,0.,1.));
 #ifdef PLANE_Z
   if(reflectionPass==1){
-    if(P.z<=PLANE_Z+.004)discard;
+    if(planeFrame(P).z<=PLANE_Z+.004)discard;
     if(!diffuseOnly)linearRGB+=visibleEmitters(72,sourceCount);
     return sqrt(clamp(linearRGB/16.,0.,1.));
   }

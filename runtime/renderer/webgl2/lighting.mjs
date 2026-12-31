@@ -1,14 +1,15 @@
 import {limit} from '../../../contracts/rig.mjs';
 import {unit,norm,mul} from '../../../contracts/math.mjs';
 import {createFieldTextures} from './transport.mjs';
+import {createAllocations} from './allocations.mjs';
 
-export function createLightTextures(gl,assets,side){
+export function createLightTextures(gl,assets,side,gpu=createAllocations(gl)){
   const initial=assets.lighting;
-  const field=createFieldTextures(gl,assets.occluders);
+  const field=createFieldTextures(gl,assets.occluders,gpu);
   const setUnit=i=>gl.activeTexture(gl.TEXTURE0+i);
   const array=gl.TEXTURE_2D_ARRAY,tex=gl.TEXTURE_2D;
   function texture(i,target){
-    setUnit(i);const h=gl.createTexture();gl.bindTexture(target,h);return h
+    setUnit(i);const h=gpu.create('Texture');gl.bindTexture(target,h);return h
   }
   texture(9,tex);
   const data=new Float32Array(96*20);
@@ -21,24 +22,27 @@ export function createLightTextures(gl,assets,side){
     gl.texStorage3D(array,1,gl.RGBA8,1,1,1)
   }
   placeholder();
-  let allocated=false;
+  // Revision-local rows use the current probe count. Rest faces use the
+  // original source indices even after probes have been deleted or reordered.
+  const original=Math.max(1,initial.probes.length);
+  let capacity=0,required=original;
   function allocateCaptures(){
-    if(allocated)return;
+    if(capacity===required)return;
     const next=texture(10,array);
-    gl.texStorage3D(array,1+Math.floor(Math.log2(side)),gl.RGBA8,side,side,limit*6);
+    gl.texStorage3D(array,1+Math.floor(Math.log2(side)),gl.RGBA8,side,side,required*6);
     if(!next||gl.getError()!==gl.NO_ERROR){
-      gl.deleteTexture(next);gl.bindTexture(array,captures);
+      gpu.free(next);gl.bindTexture(array,captures);
       throw Error('Sem memória para as sondas. Experimenta Light.')
     }
-    gl.deleteTexture(captures);captures=next;allocated=true;
+    gpu.free(captures);captures=next;capacity=required;
     gl.texParameteri(array,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
     for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(array,k,gl.CLAMP_TO_EDGE);
   }
-  const fb=gl.createFramebuffer(),targets=[[gl.COLOR_ATTACHMENT0,gl.RGBA8],[gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24]];
+  const fb=gpu.create('Framebuffer'),targets=[[gl.COLOR_ATTACHMENT0,gl.RGBA8],[gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24]];
   function resizeCapture(){
     gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
     for(const t of targets){
-      const r=t[2]??=gl.createRenderbuffer();
+      const r=t[2]??=gpu.create('Renderbuffer');
       gl.bindRenderbuffer(gl.RENDERBUFFER,r);
       gl.renderbufferStorage(gl.RENDERBUFFER,t[1],side,side);
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER,t[0],gl.RENDERBUFFER,r)
@@ -50,6 +54,13 @@ export function createLightTextures(gl,assets,side){
   resizeCapture();
 
   function upload(state,deltas,captured){
+    const count=Math.max(1,state.probes.length);
+    if(count>limit)throw Error('Excesso de sondas.');
+    if(count!==required&&!captured.size){
+      // A committed topology change invalidates all previous faces.
+      required=count;
+      if(capacity){gpu.free(captures);capacity=0;placeholder()}
+    }
     data.fill(0);
     deltas.forEach(({q,sign},index)=>{
       const area=4*norm(q.u)*norm(q.v);
@@ -74,16 +85,16 @@ export function createLightTextures(gl,assets,side){
   function resize(next){
     if(side!==next){
       side=next;
-      if(scratch)gl.deleteTexture(scratch);
+      if(scratch)gpu.free(scratch);
       scratch=null;
-      if(allocated){gl.deleteTexture(captures);allocated=false;placeholder()}
+      if(capacity){gpu.free(captures);capacity=0;placeholder()}
       resizeCapture()
     }
   }
   function storeRest(tile){
     if(!scratch){
       scratch=texture(14,tex);
-      gl.texStorage2D(tex,1,gl.RGBA8,12*side,12*side);
+      gl.texStorage2D(tex,1,gl.RGBA8,Math.min(12,original*6)*side,Math.ceil(original/2)*side);
       if(!scratch||gl.getError()!==gl.NO_ERROR)throw Error('Memória insuficiente para o reflexo de referência.');
       gl.texParameteri(tex,gl.TEXTURE_MIN_FILTER,gl.NEAREST)
     }
@@ -95,7 +106,11 @@ export function createLightTextures(gl,assets,side){
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   }
   function finish(){
-    setUnit(10);gl.generateMipmap(array)
+    setUnit(10);gl.generateMipmap(array);
+    if(gl.getError()!==gl.NO_ERROR)throw Error('Falhou a atualização das sondas.')
   }
-  return {upload,field,bind,begin,resize,storeRest,copyFace,finish}
+  function storage(){
+    return {side,faces:capacity*6,rest:scratch?Math.min(12,original*6)*Math.ceil(original/2):0}
+  }
+  return {storage,upload,field,bind,begin,resize,storeRest,copyFace,finish}
 }

@@ -16,7 +16,7 @@ vec3 visibleEmitters(int first,int nRows){
     float t=dot(d,n)/f;
     if(t<=0.||t>=1.)continue;
 #ifdef PLANE_Z
-    if(reflectionPass==1&&eye.z+t*ray.z<=PLANE_Z)continue;
+    if(reflectionPass==1&&planeFrame(eye+t*ray).z<=PLANE_Z)continue;
 #endif
     vec3 offset=t*ray-d,u=entry(j,3).xyz,v=entry(j,4).xyz;
     if(abs(dot(offset,u))<=dot(u,u)&&abs(dot(offset,v))<=dot(v,v))result+=entry(j,2).rgb;

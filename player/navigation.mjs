@@ -90,6 +90,13 @@ export function setupNavigation({el,canvas,views,navigation,invalidate,studying,
       p.a=Math.atan2(dx,dy);p.b=Math.atan2(point[2]-p.z,Math.hypot(dx,dy));
       lens=[];walk=1;free=true;projection()
   }
-  return {step,place,aim,stop,projection,keydown,pad,looking:()=>!!drag,clear:()=>{keys.clear();pad.onlostpointercapture()},
+  // Transient state for a user-requested antialias context restart.
+  function saveView(){return {index:+el('views').value,p:{...p},lens:[...lens],walk,free}}
+  function restoreView(saved){
+    if(!saved||!views[saved.index]||!saved.p||!Array.isArray(saved.lens)||
+       ![saved.walk,...saved.lens,...['x','y','z','a','b'].map(k=>saved.p[k])].every(Number.isFinite))return;
+    place(saved.index);p=saved.p;lens=saved.lens;walk=saved.walk;free=!!saved.free;projection()
+  }
+  return {saveView,restoreView,step,place,aim,stop,projection,keydown,pad,looking:()=>!!drag,clear:()=>{keys.clear();pad.onlostpointercapture()},
     pose:()=>p,gate:()=>gate,camera:()=>({p:{...p},scale:gate.gateScale.slice(),shift:gate.gateShift.slice()})}
 }

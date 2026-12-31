@@ -1,13 +1,14 @@
 // A depth silhouette and triangle edges for the one selected draw. The main
 // depth buffer rejects occluded fragments. Nothing is added to probe captures.
-export function selectionPass(gl,assets,pages,elements,indexType){
+export function selectionPass(gl,assets,pages,elements,indexType,gpu){
   let mesh,screen,mask,depth,lines,last=-1,w=0,h=0;
   function link(vs,fs){
-    const prog=gl.createProgram();
+    const prog=gpu.create('Program');
     for(const [type,code] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
-      const s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);
+      const s=gpu.create('Shader',type);
+      try{gl.shaderSource(s,code);gl.compileShader(s);gl.attachShader(prog,s)}
+      finally{gpu.free(s)}
       if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
-      gl.attachShader(prog,s);gl.deleteShader(s)
     }
     gl.linkProgram(prog);
     if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
@@ -38,7 +39,7 @@ void main(){
   gl_FragDepth=max(0.,z-0.000002);
   pixel=vec4(.29,1.,.79,.055+border*.93);
 }`);
-    mask=gl.createFramebuffer();lines=gl.createBuffer()
+    mask=gpu.create('Framebuffer');lines=gpu.create('Buffer')
   }
   function target(size){
     gl.activeTexture(gl.TEXTURE0+11);
@@ -46,8 +47,8 @@ void main(){
     gl.bindTexture(gl.TEXTURE_2D,null);
     if(w===size.width&&h===size.height)return;
     w=size.width;h=size.height;
-    if(depth)gl.deleteTexture(depth);
-    depth=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,depth);
+    if(depth)gpu.free(depth);
+    depth=gpu.create('Texture');gl.bindTexture(gl.TEXTURE_2D,depth);
     gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,w,h);
     for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
     for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
