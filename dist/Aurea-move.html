@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-PT"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Renderware 3.25</title>
+<title>Renderware 3.26</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none}
 body{margin:0;background:#1c1814;color:#fff6e5;font:14px system-ui;overflow:hidden}
@@ -174,6 +174,8 @@ body.scanning :is(#quality,nav,#passes,#tools,#hint,#meter,aside){display:none}
  body.scanning #pad{display:none}
  body.scanning.vFold #pad{display:block;bottom:86px}
  #vision .vTools{max-width:calc(100vw - 16px)}
+ #vision .vTools button{flex:1;min-width:25px}
+ #vision .vTools #vCamera{min-width:42px;flex:2}
  #vision .vTools button{padding:5px 7px}
  #vision h2{font-size:17px}
  #vision article.collapsed>*:not(#vTabs){display:none}
@@ -258,6 +260,7 @@ body.scanning :is(#quality,nav,#passes,#tools,#hint,#meter,aside){display:none}
 <button id="undoRig" title="Desfazer">↶</button><button id="redoRig" title="Refazer">↷</button>
 <input type="file" id="loadRig" accept=".json,application/json" hidden>
 <button id="openRig" title="Importar edições JSON">⇧</button><button id="saveRig" title="Exportar edições JSON">⇩</button><button id="resetRig" title="Repor a cena original">⟲</button>
+<button id="vTune" title="Ajustes de renderização · O" aria-label="Ajustes de renderização">⚙</button>
 <button id="vExit" aria-label="Fechar visor">×</button></div>
 <article id="vCard">
 <div id="vTabs" class="vRow"><button id="assetsTab">Objetos</button><button id="lightsTab">Luzes</button><button id="probesTab">Sondas</button><button id="fold" aria-label="Recolher painel">⌄</button></div>
@@ -289,7 +292,7 @@ body.scanning :is(#quality,nav,#passes,#tools,#hint,#meter,aside){display:none}
 
 </div><div id="signal" role="status"></div>
 </article></section>
-<button id="tools" aria-label="Mostrar ou ocultar controlos" title="Controlos · H" aria-pressed="true"><svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.6"><path d="M3 7h6m4 0h8M3 17h11m4 0h3"/><circle cx="11" cy="7" r="2.3"/><circle cx="16" cy="17" r="2.3"/></svg></button>
+<button id="tools" aria-label="Mostrar ou ocultar controlos" title="Controlos · H" aria-pressed="true"><svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.6"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3.3"/></svg></button>
 <div id="quality" role="group" aria-label="Qualidade">
 <button id="light" aria-keyshortcuts="1" disabled>Light</button>
 <button id="medium" aria-keyshortcuts="2" disabled>Medium</button>
@@ -297,6 +300,7 @@ body.scanning :is(#quality,nav,#passes,#tools,#hint,#meter,aside){display:none}
 <button id="adaptive" aria-pressed="false" aria-keyshortcuts="G" title="Adaptive Radiance" disabled>Adaptive<span> Radiance</span></button>
 <button id="compact" aria-pressed="false" title="Reduz a memória do mapa solar. Pode baixar os FPS." disabled>Compacto</button>
 <button id="fps" aria-pressed="false" aria-keyshortcuts="P" title="Resolução e fotogramas por segundo em movimento">FPS</button>
+<button id="tune" disabled title="Ajustes de renderização · O" aria-label="Ajustes de renderização" aria-haspopup="dialog" aria-keyshortcuts="O"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 6h4m5 0h11M2 12h11m5 0h4M2 18h4m5 0h11"/><circle cx="8.5" cy="6" r="2.5"/><circle cx="15.5" cy="12" r="2.5"/><circle cx="8.5" cy="18" r="2.5"/></svg><span>Ajustes</span></button>
 </div>
 <div id="giBar" role="group" aria-label="Iluminação global · B">
 <button id="worldPre" aria-pressed="true" title="Manter a luz indireta do bake · B" disabled>Pré-híbrida</button>
@@ -306,6 +310,118 @@ body.scanning :is(#quality,nav,#passes,#tools,#hint,#meter,aside){display:none}
 <output id="meter"  hidden></output>
 <nav><button id="scanOpen" title="Analisar · V" disabled>◎ Visor</button><button id="menu" hidden aria-label="Voltar às cenas" title="Voltar às cenas">‹ Cenas</button><select aria-label="Câmara" id="views"></select><button id="compare" hidden>Comparar</button><button id="bake" aria-pressed="false" title="Isolar a luz difusa do Blender">Só bake</button><button id="studio" hidden>Materiais</button><button id="tour" hidden>▶ Percurso</button><button id="reset" aria-label="Recomeçar">↺</button><button id="full" aria-label="Ecrã inteiro">⛶</button></nav>
 <div id="passes" hidden><button id="total">Total</button><button id="direct">Direta</button><button id="indirect">GI</button></div>
+<style>
+#settings{position:fixed;inset:0 0 0 auto;margin:0;display:flex;flex-direction:column;width:min(422px,100vw);height:100dvh;max-height:100dvh;background:#0d1919;color:#f0f6f3;box-shadow:-16px 0 55px #02151240;border-left:1px solid #b0ebd72e;--mint:#a3f3d3;--fade:#a8beba;--line:#ddfff01c;color-scheme:dark;font:14px/1.4 system-ui}
+#settings:not([open]){display:none}
+#settings::backdrop{background:#020b1030}
+#settings header,#settings footer,.sLine,.sControl,.sGroup,.sStats,.sRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#settings header{padding:max(18px,env(safe-area-inset-top)) 20px 12px}
+#settings header small,#settings h3{color:var(--mint);font:600 10px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:1.8px}
+#settings h2{margin:2px 0 0;font:550 23px/1.2 system-ui;letter-spacing:-.55px}
+#settings button,#settings select{border-radius:9px;min-width:0;max-width:none;font:550 13px system-ui;color:#edf6f0;border:1px solid #cae6d930;padding:9px 12px;background:#1d3030;backdrop-filter:none;cursor:pointer}
+#settings button:hover{border-color:var(--mint)}
+#settings button:disabled,#settings select:disabled{opacity:.48;cursor:default}
+#settings .sGroup button[aria-pressed=true],#settings button:is([aria-pressed=true],.primary){background:var(--mint);color:#09221b;border-color:transparent}
+#settings #sClose{font-size:23px;padding:1px 10px;color:var(--fade);background:none}
+#settings .sBody{min-height:0;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;padding:0 20px 20px;flex:1}
+#settings .sBody,#settings .sBody *{touch-action:pan-y}
+#settings fieldset{padding:0;margin:0;border:0;min-width:0}
+#settings .sStats{padding:11px 14px;gap:6px;margin:0 20px 8px;border-radius:12px;background:#173632;color:var(--mint);font:600 16px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+#settings .sStats small{color:#b0cebf;margin-bottom:5px;display:block;font:11px system-ui}
+#settings .sStats output{white-space:nowrap;font-size:clamp(12px,4vw,16px)}
+#settings h3{margin:18px 0 7px}
+#settings .sControl{min-height:44px;padding:4px 0}
+#settings .sControl>select{padding:8px 24px 8px 10px;width:47%;background:#182928}
+#settings .sControl>span{flex:1;min-width:0}
+#settings .sControl output,#settings .sNote,#settings .sRow{font-size:12px;color:var(--fade);font-weight:400}
+#settings .sControl output{display:block}
+#settings .sNote{margin:3px 0 9px;line-height:1.48}
+#settings .sGroup{background:#061010;padding:4px;border-radius:11px;gap:3px}
+#settings .sGroup button{border:none;flex:1;background:transparent;padding-inline:4px}
+#settings .sLine{font-size:12px;padding:6px 0;color:var(--fade)}
+#settings .sLine button{font-size:12px;padding:7px 10px}
+#settings .sLine output{font-variant-numeric:tabular-nums}
+#settings #sScale{width:100%;accent-color:var(--mint);touch-action:pan-y;margin:0;height:29px;cursor:pointer}
+#settings #sPercent{font:600 15px ui-monospace,monospace;color:var(--mint)}
+#settings details{border-top:1px solid var(--line);margin-top:11px}
+#settings summary{color:#e6f5ef;font-weight:580;padding:14px 0 9px;cursor:pointer}
+#settings summary::marker{color:var(--mint)}
+#settings .sRow{padding:6px 0;border-bottom:1px solid #dafff00d}
+#settings .sRow output{font:12px ui-monospace,monospace;color:#e2eee8;text-align:right}
+#settings #sRestart{background:#ffdfa9;color:#302311;margin:2px 0 8px;width:100%}
+#settings #sError{margin:6px 20px 0;color:#ffbf98;font-size:12px}
+#settings footer{border-top:1px solid var(--line);padding:12px 20px max(12px,env(safe-area-inset-bottom))}
+#settings footer button{padding:11px 17px}
+#settings :focus-visible{outline:2px solid #bdffe9;outline-offset:1px}
+#quality #tune{display:inline-flex;gap:5px;align-items:center;color:#c1ffea;background:#104038;margin-left:2px;border:1px solid #b0ffe933}
+#quality #tune svg{height:15px;width:15px}
+@media (max-width:640px){#quality #tune{padding-inline:7px}#quality{gap:0}#quality #adaptive span{display:none}}
+@media (max-width:450px){#quality #compact{display:none}}
+@media (max-width:385px){#quality #adaptive,#quality #compact{display:none}#quality{font-size:12px}#quality button,#quality #fps{padding:8px 7px}#tune span{display:inline}}
+@media (max-width:320px){#quality button,#quality #fps{padding-inline:5px}}
+@media (min-width:1401px) and (max-width:1650px){#quality button{padding-inline:7px}}
+@media (min-width:1561px) and (max-width:1980px){#meter{top:auto;bottom:10px}#giBar:has(~ #meter:not([hidden])){bottom:43px}}
+@media (max-height:485px){#settings header{padding:6px 14px}#settings header small{display:none}#settings h2{font-size:18px}#settings footer{padding:5px 14px}#settings footer button{padding:7px 12px}#settings .sStats{padding:6px 10px;margin:0 12px}}
+</style>
+<dialog id="settings" aria-labelledby="sTitle">
+<header><div><small>Renderware · WebGL 2</small><h2 id="sTitle">Renderização</h2></div><button id="sClose" aria-label="Fechar ajustes">×</button></header>
+<div class="sStats">
+<div><small>Resolução real</small><output id="sBuffer">—</output></div>
+<div><small>MSAA real</small><output id="sAAReal">—</output></div>
+<div><small>FPS</small><output id="sRate">—</output></div>
+</div>
+<div id="sError" role="alert" hidden></div>
+<div class="sBody" id="sBody">
+<div class="sLine"><output id="sTime">Em repouso</output><button id="sMeasure">Medir 5 s</button></div>
+<fieldset id="sInputs">
+<h3>Qualidade</h3>
+<div class="sGroup" role="group" aria-label="Perfil">
+<button id="sLight">Light</button><button id="sMedium">Medium</button><button id="sMaximum">Maximum</button>
+</div>
+<p id="sProfile" class="sNote"></p>
+<label class="sControl" for="sScale">Escala de renderização <output id="sPercent"></output></label>
+<input id="sScale" type="range" min="50" max="200" step="5" value="100">
+<div class="sLine"><output id="sDensity"></output><button id="sOne">100%</button></div>
+<label class="sControl"><span>Limite de FPS</span><select id="sCap"><option value="0">Do ecrã</option><option>120</option><option>90</option><option>60</option><option>45</option><option>30</option><option>24</option></select></label>
+<label class="sControl"><span>Antialiasing MSAA<output id="sRequest"></output></span><select id="sAA"><option value="1">Pedir MSAA</option><option value="0">Desativar</option></select></label>
+<p class="sNote" id="sAAHint">O navegador escolhe as amostras. Mudar o MSAA requer reabrir a cena.</p>
+<button id="sRestart" hidden>Reabrir com o novo MSAA</button>
+<h3>Iluminação global</h3>
+<div class="sGroup" role="group" aria-label="Iluminação global"><button id="sPre">Pré-híbrida</button><button id="sHybrid">Híbrida</button></div>
+<p id="sGI" class="sNote"></p>
+<label class="sControl"><span>Radiância<output id="sRadianceInfo"></output></span><select id="sRadiance"><option value="0">Uniforme</option><option value="1">Adaptativa</option></select></label>
+<label class="sControl"><span>Visibilidade solar<output id="sSunInfo"></output></span><select id="sCompact"><option value="0">Completa</option><option value="1">Compacta</option></select></label>
+<details id="sReflections" open><summary>Reflexos e sondas</summary>
+<div id="sPlane">
+<label class="sControl"><span>Reflexo planar<output id="sMirrorInfo"></output></span><select id="sMirror"><option value="-1">Do perfil</option><option value="0">Desligado</option><option value="25">25%</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option></select></label>
+<label class="sControl"><span>Lado máximo</span><select id="sMirrorLimit"><option value="512">512 px</option><option value="1024">1 024 px</option><option value="2048">2 048 px</option><option value="4096">4 096 px</option></select></label>
+</div>
+<label class="sControl"><span>Resolução por face<output id="sCaptureInfo"></output></span><select id="sCapture"><option value="0">Do perfil</option><option>64</option><option>96</option><option>128</option><option>192</option><option>256</option></select></label>
+<label class="sControl"><span>Faces por fotograma</span><select id="sFaces"><option value="0">Do perfil</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+<label class="sControl"><span>Tempo de atualização</span><select id="sWork"><option value="1">1 ms</option><option value="2">2 ms</option><option value="4">4 ms</option><option value="8">8 ms</option><option value="16">16 ms</option></select></label>
+<p class="sNote">O tempo limita o envio de novas faces após a primeira. A GPU pode demorar mais. Cada sonda mantém as seis faces.</p>
+</details>
+<details id="sLimits"><summary>Resolução e limites</summary>
+<label class="sControl"><span>Limite de DPR</span><select id="sDpr"><option value="0">Do perfil</option><option>1</option><option>1.5</option><option>2</option><option>3</option><option>4</option></select></label>
+<label class="sControl"><span>Limite de píxeis</span><select id="sPixels"><option value="0">Do perfil</option><option value="921600">0,92 MP</option><option value="2073600">2,07 MP</option><option value="2900000">2,90 MP</option><option value="3686400">3,69 MP</option><option value="8294400">8,29 MP</option><option value="16777216">16,78 MP</option></select></label>
+<p class="sNote" id="sLimitInfo"></p>
+</details>
+<details id="sDiagnostics" open><summary>Recursos em uso</summary>
+<div class="sRow">Chamadas · triângulos<output id="sDraws"></output></div>
+<div class="sRow">Geometria<output id="sMesh"></output></div>
+<div class="sRow">Materiais RGBA8<output id="sTiles"></output></div>
+<div class="sRow">Materiais com mipmaps<output id="sMaterial"></output></div>
+<div class="sRow">Acabamento RGBA8<output id="sFinish"></output></div>
+<div class="sRow">Atlas de luz<output id="sAtlas"></output></div>
+<div class="sRow">Volume de oclusão R8<output id="sVolume"></output></div>
+<div class="sRow">Luzes · sondas<output id="sRig"></output></div>
+<div class="sRow">Capturas e referências<output id="sProbeMemory"></output></div>
+<div class="sRow">Textura máxima<output id="sTextureLimit"></output></div>
+<p class="sNote">MiB calculados pelo formato e pelas dimensões. O navegador não indica a VRAM total utilizada. Os mapas de materiais e o volume são compilados com a cena.</p>
+</details>
+</fieldset></div>
+<footer><button id="sReset">Repor padrões</button><button class="primary" id="sDone">Concluído</button></footer>
+</dialog>
 <dialog id="dialog"><button id="closeLab">← Voltar</button><iframe title="Materiais e Cycles" id="lab"></iframe></dialog>
 <section id="study" hidden aria-label="Comparação com Cycles">
 <div id="plate"><img id="reference" alt="Render do Blender"><div id="split"></div>
@@ -335,6 +451,7 @@ function checksum(text){
 
 async function sourceFrom(data,readPart){
   if(typeof data==='string')return data;
+  if(!data.prefix&&data.parts.length===1)return readPart(data.parts[0]);
   const parts=[data.prefix];
   for(const part of data.parts)parts.push(await readPart(part));
   return parts.join('')
@@ -672,7 +789,20 @@ return {lightChanges,objectChanges}
 })();
 // runtime/resources/binary.mjs
 const m9=(()=>{
-function binary(s){let raw=atob(s),a=new Uint8Array(raw.length);for(let i=0;i<a.length;i++)a[i]=raw.charCodeAt(i);return a}
+// Each non-final slice ends on a complete base64 quantum. Keep the
+// compatibility decoder's temporary binary string below 48 KiB.
+function binary(text){
+  if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(text);
+  const tail=text.endsWith('==')?2:text.endsWith('=')?1:0;
+  const bytes=new Uint8Array(Math.floor(text.length*3/4)-tail);
+  let offset=0;
+  for(let i=0;i<text.length;i+=65536){
+    const raw=atob(text.slice(i,i+65536));
+    for(let j=0;j<raw.length;j++)bytes[offset++]=raw.charCodeAt(j)
+  }
+  if(offset!==bytes.length)throw Error('Dados binários incompletos.');
+  return bytes
+}
 return {binary}
 })();
 // runtime/lighting/correction.mjs
@@ -707,14 +837,17 @@ const m11=(()=>{
 function transportSolver(config){
   const {dim,origin,cell,blocks}=config,[X,Y,Z]=dim;
   const points=blocks.map(text=>{
-    const bytes=atob(text),ids=new Uint32Array(bytes.length);
+    const bytes=atob(text);
+    let cells=0;
+    for(let i=0;i<bytes.length;i++)cells+=1-(bytes.charCodeAt(i)>>7);
+    const ids=new Uint32Array(cells);
     let count=0,sum=0,shift=0;
     for(let i=0;i<bytes.length;i++){
       const b=bytes.charCodeAt(i);sum+=(b&127)<<shift;
       if(b&128)shift+=7;
       else{ids[count++]=sum;shift=0}
     }
-    return ids.subarray(0,count)
+    return ids
   });
   const base=new Uint8Array(X*Y*Z);
   // One bit per half-cell. Combining casts is a union, even across draws.
@@ -725,12 +858,14 @@ function transportSolver(config){
     for(let j=0;j<ids.length;j++)grid[ids[j]]|=bits.charCodeAt(j)
   }
   for(let id=0;id<points.length;id++)merge(base,id);
-  function field(grid,lo,hi,dims=dim){
+  function field(grid,lo,hi,dims=dim,workspace){
     const [X,Y]=dims;
     // Exact separable squared Euclidean distance transform. The halo keeps
     // unchanged occluders outside the upload region in the minimisation.
     const a=lo.map(x=>Math.max(0,x-12)),[x,y,z]=hi.map((x,i)=>Math.min(x+12,dims[i])-a[i]);
-    const data=new Float32Array(x*y*z);
+    // The before/after transforms have identical extents. Reuse the
+    // distance workspace, which is overwritten completely on each pass.
+    const data=workspace?(workspace.data??=new Float32Array(x*y*z)):new Float32Array(x*y*z);
     for(let k=0,o=0;k<z;k++)for(let j=0;j<y;j++){
       let addr=((a[2]+k)*Y+a[1]+j)*X+a[0];
       for(let i=0;i<x;i++)data[o++]=grid[addr++]?0:1e6
@@ -799,7 +934,8 @@ function transportSolver(config){
     }
     if(!high[0])return {grid,clipped};
     const lo=low.map(v=>Math.max(0,v-12)),hi=high.map((v,i)=>Math.min(dim[i],v+12));
-    const prev=field(base,lo,hi),next=field(grid,lo,hi);
+    const workspace={};
+    const prev=field(base,lo,hi,dim,workspace),next=field(grid,lo,hi,dim,workspace);
     const patch=new Uint8Array(2*next.length);
     for(let i=0;i<next.length;i++){patch[2*i]=prev[i];patch[2*i+1]=next[i]}
     return {grid,clipped,patch,lo,low,high,size:hi.map((v,i)=>v-lo[i])}
@@ -922,7 +1058,9 @@ function transportSolver(config){
     const center=lo.map((v,j)=>(v+hi[j])*.5);
     const radius=Math.hypot(...hi.map((v,j)=>(v-lo[j])*.5+stride));
     const [cx,cy,cz]=center,r2=radius*radius;
-    const L=patches.length,links=new Int32Array(L*samples).fill(-1);
+    // Links and neighbours are exact signed indices including -1 for a miss.
+    const L=patches.length,Index=L<=32768?Int16Array:Int32Array;
+    const links=new Index(L*samples).fill(-1);
     for(let i=0;i<L;i++){
       const h=patches[i],len=Math.hypot(h.u,h.v,h.w);
       const a=h.u/=len,b=h.v/=len,c=h.w/=len;
@@ -957,7 +1095,7 @@ function transportSolver(config){
     }
     // Reconstruct a continuous solution on each surface. A nearby patch on the
     // other side of a wall or on another draw must never enter the stencil.
-    const neighbors=new Int32Array(total*8).fill(-1),weights=new Float32Array(total*8);
+    const neighbors=new Index(total*8).fill(-1),weights=new Float32Array(total*8);
     for(let i=0;i<total;i++){
       const id=ids[i];if(id<0)continue;
       const j=6*i,x=pos[j],y=pos[j+1],z=pos[j+2],a=pos[j+3],b=pos[j+4],c=pos[j+5];
@@ -984,8 +1122,8 @@ function transportSolver(config){
     }
     return {ids,patches,links,grid,pos,neighbors,weights,center,radius}
   }
-  function interpolate(G,values){
-    const {neighbors,weights}=G,out=new Float32Array(3*total);
+  function interpolate(G,values,out=new Float32Array(3*total)){
+    const {neighbors,weights}=G;
     for(let i=0;i<total;i++){
       let r=0,g=0,b=0;
       for(let j=i*8;j<i*8+8;j++){
@@ -1055,8 +1193,10 @@ function transportSolver(config){
   }
   // T maps irradiance to the next diffuse bounce. Cosine sampling contributes
   // 1/N per first hit. Missing rays escape and never redistribute their energy.
-  function gather(G,input){
-    const {patches,links,ids}=G,exit=new Float32Array(3*patches.length);
+  function gather(G,input,work={}){
+    const {patches,links,ids}=G;
+    const exit=work.exit??=new Float32Array(3*patches.length);
+    exit.fill(0);
     for(let i=0;i<total;i++){
       const p=ids[i];if(p<0)continue;
       for(let k=0;k<3;k++)exit[3*p+k]+=rho[3*i+k]*input[3*i+k]
@@ -1065,19 +1205,23 @@ function transportSolver(config){
       const scale=1/(samples*patches[j].count);
       for(let k=0;k<3;k++)exit[3*j+k]*=scale
     }
-    const E=new Float32Array(exit.length);
+    const E=work.energy??=new Float32Array(exit.length);
+    E.fill(0);
     for(let j=0;j<links.length;j++){
       const p=links[j];if(p<0)continue;
       const t=(j/samples)|0;
       for(let k=0;k<3;k++)E[3*t+k]+=exit[3*p+k]
     }
-    return interpolate(G,E)
+    return interpolate(G,E,work.out??=new Float32Array(3*total))
   }
   let original,staticDirect,staticGI,staticSolar,geometry,previous='',region;
   function solve(edits,lights){
     if(!original)original=graph(base,[]);
     const key=JSON.stringify(edits);
     if(key!==previous){
+      // A new revision is always computed from the immutable bake. Release
+      // the previous dynamic graph before building the next one.
+      geometry=region=previous=null;
       region=move(edits);
       geometry=edits.length?graph(region.grid,edits,region):original;previous=key
     }
@@ -1087,7 +1231,7 @@ function transportSolver(config){
     if(!edits.length&&!lights.length)return result;
     const old=original.ids;
     const attenuation=new Float32Array(total);
-    const D=new Float32Array(total*3),I=new Float32Array(total*3),visibility=new Float32Array(total);
+    const D=new Float32Array(total*3),I=new Float32Array(total*3),visibility=new Int8Array(total);
     let current,baseLights;
     if(edits.length){
       baseLights=area.map(q=>({q,sign:1}));
@@ -1113,7 +1257,9 @@ function transportSolver(config){
         const unit={...q,gain:1,radiance:[1,1,1]};
         const weights=direct(geometry,[{q:unit,sign:1}],edits.length&&area.length>4?2:4);
         if(cache.size===4)cache.delete(cache.keys().next().value);
-        cache.set(key,weights.filter((_,i)=>i%3===0))
+        const response=new Float32Array(total);
+        for(let i=0;i<total;i++)response[i]=weights[3*i];
+        cache.set(key,response)
       }
       const f=cache.get(key);
       for(let i=0;i<total;i++)for(let k=0;k<3;k++)delta[3*i+k]+=f[i]*power[k]
@@ -1162,8 +1308,11 @@ function transportSolver(config){
         work[j]=D[j]-baked[j]*attenuation[i]
       }
     }
+    // Only one bounce needs to be alive at a time. The transferable result
+    // and the immutable reference response never alias this workspace.
+    const scratch={};
     if(edits.length){
-      const now=gather(geometry,baked);
+      const now=gather(geometry,baked,scratch);
       for(let i=0;i<total;i++)if(ids[i]>=0&&old[i]>=0)for(let k=0;k<3;k++){
         const v=now[3*i+k]-staticGI[3*i+k];I[3*i+k]=v;work[3*i+k]+=v
       }
@@ -1184,7 +1333,7 @@ function transportSolver(config){
     }
     if(constrained)limitLoss();
     for(let bounce=0;bounce<3;bounce++){
-      const step=gather(geometry,work);
+      const step=gather(geometry,work,scratch);
       for(let i=0;i<total;i++)if(ids[i]>=0)for(let k=0;k<3;k++){
         const x=step[3*i+k];I[3*i+k]+=x;work[3*i+k]=x
       }
@@ -1258,8 +1407,30 @@ function createTransport(output,config,notify,launch=launchWorker){
   function clear(){
     output.clear();patch=null;bounce=clipped=false
   }
+  // The uploaded result can outlive the worker. An unfinished revision
+  // must be solved again if the user re-enables hybrid lighting.
+  let closed=false;
+  function park(){
+    const pending=busy;
+    if(worker){
+      const old=worker;worker=null;
+      old.onmessage=old.onmessageerror=old.onerror=null;
+      old.terminate?.()
+    }
+    busy=false;queued=null;
+    if(pending)clear();
+    return pending
+  }
+  function dispose(){
+    if(closed)return;
+    closed=true;
+    if(!park())clear()
+  }
   function fail(){
-    failed=true;worker?.terminate();worker=null;busy=false;queued=null;clear();notify()
+    if(closed)return;
+    failed=true;
+    if(!park())clear();
+    notify()
   }
   function issue(job){busy=true;worker.postMessage(job)}
   function install(r){
@@ -1267,11 +1438,16 @@ function createTransport(output,config,notify,launch=launchWorker){
     patch=r.patch?{size:r.size}:null;bounce=!!r.rgb
   }
   function start(prime){
-    worker=launch();
-    worker.onerror=fail;
+    const owner=worker=launch();
+    worker.onmessageerror=worker.onerror=()=>{if(owner===worker)fail()};
     worker.onmessage=({data:r})=>{
+      if(closed||owner!==worker)return;
       busy=false;
-      if(queued){const job=queued;queued=null;issue(job);return}
+      if(queued){
+        const job=queued;queued=null;
+        try{issue(job)}catch{fail()}
+        return
+      }
       if(r.id!==latest){notify();return}
       try{install(r)}catch{return fail()}
       notify()
@@ -1279,10 +1455,11 @@ function createTransport(output,config,notify,launch=launchWorker){
     worker.postMessage({config,prime})
   }
   function warm(){
-    if(worker||failed)return;
+    if(closed||worker||failed)return;
     try{start(true)}catch{fail()}
   }
   function schedule(edits,lights,saved){
+    if(closed)return;
     const id=++latest;
     queued=null;
     if(!edits.length&&!lights.length){clear();notify();return}
@@ -1300,7 +1477,7 @@ function createTransport(output,config,notify,launch=launchWorker){
   function status(){
     return {...(clipped?{clipped}:{}),failed,pending:busy,patch:patch?.size.slice()??null,bounce}
   }
-  return {schedule,warm,active:()=>!!(patch||bounce),pending:()=>busy,status}
+  return {dispose,park,schedule,warm,active:()=>!!(patch||bounce),pending:()=>busy,status}
 }
 return {createTransport}
 })();
@@ -1329,13 +1506,29 @@ function createLighting(model,assets,output,invalidate,enabled=false,launch){
   const transport=createTransport(output.field,{...assets.occluders,area:initial.area,sun:initial.sun},invalidateScene,launch);
   // Only an explicitly enabled hybrid session prepares the static graph.
   // Preparation runs off the main thread and never publishes a correction.
+  let disposed=false,cancelPrime=null;
   function prime(){
-    if(!enabled)return;
-    const prepare=()=>{if(enabled&&!modified())transport.warm()};
-    if(typeof requestIdleCallback==='function')requestIdleCallback(prepare,{timeout:1200});
-    else if(typeof setTimeout==='function')setTimeout(prepare,250)
+    cancelPrime?.();cancelPrime=null;
+    if(!enabled||disposed||modified())return;
+    const prepare=()=>{
+      cancelPrime=null;
+      if(enabled&&!disposed&&!modified())transport.warm()
+    };
+    if(typeof requestIdleCallback==='function'&&typeof cancelIdleCallback==='function'){
+      const id=requestIdleCallback(prepare,{timeout:1200});
+      cancelPrime=()=>cancelIdleCallback(id)
+    }else if(typeof setTimeout==='function'&&typeof clearTimeout==='function'){
+      const id=setTimeout(prepare,250);
+      cancelPrime=()=>clearTimeout(id)
+    }
   }
-  prime();
+  function dispose(){
+    if(disposed)return;
+    disposed=true;enabled=false;active=null;
+    cancelPrime?.();cancelPrime=null;
+    ready.clear();queue.clear();cached.clear();captured.clear();
+    transport.dispose()
+  }
   function modified(){return !!(transforms.size||edits)}
   function running(){return enabled&&modified()&&transport.pending()}
   function applied(){return enabled&&!editing&&!stale&&modified()&&!transport.pending()&&transport.active()}
@@ -1353,8 +1546,9 @@ function createLighting(model,assets,output,invalidate,enabled=false,launch){
   }
   function select(value){
     if(typeof value!=='boolean')throw TypeError('Expected a boolean');
-    if(editing||value===enabled)return;
+    if(disposed||editing||value===enabled)return;
     enabled=value;prime();
+    if(!enabled&&transport.park())lastJob='';
     if(modified()){solve();clearCaptures();upload()}
     invalidateScene()
   }
@@ -1379,6 +1573,7 @@ function createLighting(model,assets,output,invalidate,enabled=false,launch){
       edits,applied:applied(),custom,useCaptures:!editing&&captured.size>0,tile}
   }
   function changed(phase,group){
+    if(disposed)return;
     if(phase==='preview'){
       editing=true;
       if(group!=='assets')dirty=true;
@@ -1389,6 +1584,7 @@ function createLighting(model,assets,output,invalidate,enabled=false,launch){
   }
   function flush(){if(dirty){collect();upload()}}
   function schedule(i){
+    if(disposed)return;
     if(!Number.isInteger(i)||!model.state.probes[i])return;
     if(active?.i===i)active=null;
     // A manual refresh must not expose a partly overwritten cube.
@@ -1453,10 +1649,12 @@ function createLighting(model,assets,output,invalidate,enabled=false,launch){
     return false
   }
   collect();
-  if(assets.variant){solve();clearCaptures()}
-  upload();
+  try{
+    if(assets.variant){solve();clearCaptures()}
+    upload();prime()
+  }catch(e){dispose();throw e}
   const hasWork=()=>dirty||(!editing&&!running()&&(!!active||queue.size>0));
-  return {changed,select,status,applied,hasWork,flush,schedule,parameters,next,rememberRest,end,atlasChanged}
+  return {dispose,changed,select,status,applied,hasWork,flush,schedule,parameters,next,rememberRest,end,atlasChanged}
 }
 return {createLighting}
 })();
@@ -1467,46 +1665,139 @@ const {createScene}=m6;
 const {createLighting}=m14;
 // No window, panel or graphics context required. The caller supplies storage.
 function createSession(data,output,invalidate,hybrid=!!data.variant,launch){
+  const space=createFrame(data.frame);
   const {model,commands}=createScene(data,(phase,group)=>lighting.changed(phase,group));
   const {field,upload,finish}=output;
   const sink={upload,finish,field:{publish:field.publish,clear:field.clear}};
   const lighting=createLighting(model,data,sink,invalidate,hybrid,launch);
   const controls=Object.freeze({scene:commands,status:lighting.status,
     setHybrid:lighting.select,recapture:lighting.schedule});
-  return {space:createFrame(data.frame),controls,lighting,transforms:model.transforms}
+  return {space,controls,lighting,transforms:model.transforms}
 }
 return {createSession}
 })();
-// runtime/renderer/webgl2/programs.mjs
+// runtime/renderer/webgl2/completion.mjs
 const m16=(()=>{
+// Opt-in throughput measurement. A scheduled draw is not a completed frame.
+// Neither the normal render loop nor the inspector needs a GPU readback.
+function createCompletion(gl,gpu){
+  const pending=[];
+  function mark(){
+    gpu.check();
+    if(pending.length>=2)throw Error('Fila de medição cheia.');
+    const sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+    if(!sync)throw Error('A GPU não conseguiu iniciar a medição.');
+    pending.push(sync);gl.flush()
+  }
+  function reset(){
+    for(const sync of pending)gl.deleteSync(sync);
+    pending.length=0
+  }
+  function poll(){
+    gpu.check();
+    let done=0;
+    while(pending.length){
+      const status=gl.clientWaitSync(pending[0],0,0);
+      if(status===gl.TIMEOUT_EXPIRED)break;
+      if(status===gl.WAIT_FAILED)throw Error('A GPU não confirmou a medição.');
+      gl.deleteSync(pending.shift());done++
+    }
+    return {done,waiting:pending.length}
+  }
+  return Object.freeze({mark,poll,reset})
+}
+return {createCompletion}
+})();
+// runtime/renderer/webgl2/allocations.mjs
+const m17=(()=>{
+// One registry per context owner. Record only successful allocations, never draws.
+function createAllocations(gl){
+  const live=new Map();
+  let closed=false;
+  function check(){
+    if(closed)throw Error('Sessão de renderização encerrada.')
+  }
+  function create(kind,...args){
+    check();
+    const handle=gl['create'+kind](...args);
+    if(handle===null)throw Error('WebGL sem recursos para '+kind+'.');
+    if(handle)live.set(handle,kind);
+    return handle
+  }
+  function free(handle){
+    const kind=live.get(handle);
+    if(kind){
+      live.delete(handle);
+      gl['delete'+kind](handle)
+    }
+  }
+  function dispose(){
+    if(closed)return;
+    closed=true;
+    gl.useProgram(null);
+    gl.bindVertexArray(null);
+    for(const handle of [...live.keys()].reverse())free(handle)
+  }
+  return {create,free,dispose,check,closed:()=>closed}
+}
+return {createAllocations}
+})();
+// runtime/renderer/webgl2/programs.mjs
+const m18=(()=>{
 // Uniform locations are local to a linked program and this context.
-function createPrograms(gl,assets){
+function createPrograms(gl,assets,gpu){
   const programs=new Map();
-  return function programFor(name,sparse,adapt,hybrid){
+  let active=null;
+  // Keep the displayed program alive during a pending or failed map switch.
+  // At most four regular programs plus the two local variants remain resident.
+  function programFor(name,sparse,adapt,hybrid){
     const id=name+(hybrid?'-hybrid':'')+(sparse?'-compact':'')+(adapt?'-adaptive':'');
-    if(programs.has(id))return programs.get(id);
-    const prog=gl.createProgram();
+    const hit=programs.get(id);
+    if(hit){
+      if(hit!==active){programs.delete(id);programs.set(id,hit)}
+      return hit
+    }
+    const prog=gpu.create('Program');
+    const attached=[];
     try {
       const shaders=adapt?(sparse?assets.combinedFS:assets.adaptiveFS):(sparse?assets.compactFS:assets.fs);
       for(const [k,code] of [[gl.VERTEX_SHADER,assets.vs],[gl.FRAGMENT_SHADER,name==='local'?assets.localFS:shaders[name]]]){
-        const shader=gl.createShader(k);
+        const shader=gpu.create('Shader',k);attached.push(shader);
         gl.shaderSource(shader,hybrid&&k===gl.FRAGMENT_SHADER?code.replace('\n','\n#define RW_HYBRID\n'):code);gl.compileShader(shader);
-        gl.attachShader(prog,shader);gl.deleteShader(shader);
-        if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader))
+        gl.attachShader(prog,shader)
       }
       gl.linkProgram(prog);
-      if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
+      if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){
+        throw Error(attached.map(s=>gl.getShaderInfoLog(s)).filter(Boolean).join(' ')||gl.getProgramInfoLog(prog))
+      }
       const locations={};
       for(const key of ['eye','R','U','F','scale','shift','diffuseOnly','light','grain','viewLut','environmentMap','sunVisibility','distances','component','localMap','reflectionPass','viewport','planarMap','scan','sourceCount','deltaCount','restFace','restOffset','liveCount','editCount','rig','captures','finishMap','customField','useCaptures','hasPlane','focusID','captureMode','curve','patchField','bounceField','hasPatch','hasBounce','patchLo','patchSize','volumeInfo','transformed','pivot','center','model','normalMatrix'])
         locations[key]=gl.getUniformLocation(prog,key);
-      const item={prog,locations};programs.set(id,item);return item
-    }catch(e){gl.deleteProgram(prog);throw e}
+      const item={prog,locations,local:name==='local'};
+      programs.set(id,item);
+      if(!item.local&&[...programs.values()].filter(p=>!p.local).length>4){
+        for(const [key,entry] of programs){
+          if(entry!==active&&!entry.local){
+            programs.delete(key);gpu.free(entry.prog);break
+          }
+        }
+      }
+      return item
+    }catch(e){gpu.free(prog);throw e}
+    finally{
+      for(const shader of attached){
+        if(programs.has(id))gl.detachShader(prog,shader);
+        gpu.free(shader)
+      }
+    }
   }
+  programFor.activate=item=>{active=item};
+  return programFor
 }
 return {createPrograms}
 })();
 // runtime/renderer/webgl2/geometry.mjs
-const m17=(()=>{
+const m19=(()=>{
 const {binary}=m9;
 async function geometry(gl,target,data,{readPart}){
   if(typeof data==='string'){gl.bufferData(target,binary(data),gl.STATIC_DRAW);return}
@@ -1520,8 +1811,8 @@ async function geometry(gl,target,data,{readPart}){
   if(offset!==data.bytes)throw Error('Geometria incompleta.')
 }
 
-async function uploadGeometry(gl,assets,resources){
-  const vertices=gl.createBuffer(),elements=gl.createBuffer(),pages=new Map();
+async function uploadGeometry(gl,assets,resources,gpu){
+  const vertices=gpu.create('Buffer'),elements=gpu.create('Buffer'),pages=new Map();
   gl.bindBuffer(gl.ARRAY_BUFFER,vertices);
   await geometry(gl,gl.ARRAY_BUFFER,assets.mesh,resources);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements);
@@ -1531,7 +1822,7 @@ async function uploadGeometry(gl,assets,resources){
   for(const draw of assets.draws){
     const base=draw[7];
     if(pages.has(base))continue;
-    const vao=gl.createVertexArray();pages.set(base,vao);gl.bindVertexArray(vao);
+    const vao=gpu.create('VertexArray');pages.set(base,vao);gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements);
     [[3,0],[3,12],[2,24],[2,32],[4,40]].forEach(([size,offset],i)=>{
       gl.enableVertexAttribArray(i);
@@ -1543,19 +1834,22 @@ async function uploadGeometry(gl,assets,resources){
 return {uploadGeometry}
 })();
 // runtime/renderer/webgl2/textures.mjs
-const m18=(()=>{
+const m20=(()=>{
 const {sourceFrom}=m0;
 const {binary}=m9;
-async function uploadTextures(gl,assets,{decode,release,readPart},progress){
+async function uploadTextures(gl,assets,{decode,release,readPart},progress,gpu){
   const arr=gl.TEXTURE_2D_ARRAY,tex=gl.TEXTURE_2D;
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
-  const activeMaps=new Map();
+  const activeMaps=new Map(),sizes=new Map();
   function upload(unit,pic,mono=false){
+    gpu.check();
     gl.activeTexture(gl.TEXTURE0+unit);
-    const handle=gl.createTexture();
+    const handle=gpu.create('Texture');
     gl.bindTexture(tex,handle);
-    gl.texImage2D(tex,0,mono?gl.R8:gl.RGB8,mono?gl.RED:gl.RGB,gl.UNSIGNED_BYTE,pic);
+    try{
+      gl.texImage2D(tex,0,mono?gl.R8:gl.RGB8,mono?gl.RED:gl.RGB,gl.UNSIGNED_BYTE,pic)
+    }catch(e){gpu.free(handle);throw e}
     gl.texParameteri(tex,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
     gl.texParameteri(tex,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
     gl.texParameteri(tex,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
@@ -1569,9 +1863,14 @@ async function uploadTextures(gl,assets,{decode,release,readPart},progress){
       for(const [unit,data] of changes){
         progress(({0:'luz difusa',3:'reflexos',4:'visibilidade solar'})[unit]);
         const pic=await decode(data);
-        const handle=upload(unit,pic,unit===4);
-        pending.push([unit,handle]);
-        release?.(pic);
+        let handle;
+        try{
+          handle=upload(unit,pic,unit===4);
+          pending.push([unit,handle,[pic.naturalWidth||pic.width,pic.naturalHeight||pic.height]])
+        }finally{
+          release?.(pic);
+          if(!handle&&!gpu.closed())gl.bindTexture(tex,activeMaps.get(unit)||null)
+        }
         if(unit===0){
           const key=['map','mapSmall','indirect'].find(k=>assets[k]===data);
           for(const [x,y,w,h,pixels] of assets.patches[key]||[])gl.texSubImage2D(tex,0,x,y,w,h,gl.RGB,gl.UNSIGNED_BYTE,binary(pixels))
@@ -1581,30 +1880,54 @@ async function uploadTextures(gl,assets,{decode,release,readPart},progress){
       }
     }catch(e){
       for(const [unit,handle] of pending){
-        if(handle)gl.deleteTexture(handle);
+        if(gpu.closed())break;
+        gpu.free(handle);
         gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(tex,activeMaps.get(unit)||null)
       }
       throw e
     }
-    for(const [unit,handle] of pending){
-      if(activeMaps.has(unit))gl.deleteTexture(activeMaps.get(unit));
+    for(const [unit,handle,shape] of pending){
+      sizes.set(unit,shape);
+      if(activeMaps.has(unit))gpu.free(activeMaps.get(unit));
       gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(tex,handle);
       activeMaps.set(unit,handle)
     }
   }
-  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(arr,gl.createTexture());
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(arr,gpu.create('Texture'));
   gl.texStorage3D(arr,1+Math.floor(Math.log2(assets.side)),gl.RGBA8,assets.side,assets.side,assets.tiles.length);
+  if(gl.getError()!==gl.NO_ERROR)throw Error('Memória insuficiente para a matriz de materiais.');
+  // Bound in-flight decoded surfaces without a blocking gl.finish().
+  let submitted=0;
   for(let i=0;i<assets.tiles.length;i++){
     progress('materiais '+(i+1)+'/'+assets.tiles.length);
     const pic=await decode(assets.tiles[i]);
-    gl.texSubImage3D(arr,0,0,0,i,assets.side,assets.side,1,gl.RGBA,gl.UNSIGNED_BYTE,pic);
-    release?.(pic)
+    try{
+      gl.texSubImage3D(arr,0,0,0,i,assets.side,assets.side,1,gl.RGBA,gl.UNSIGNED_BYTE,pic)
+    }finally{release?.(pic)}
+    submitted+=4*assets.side*assets.side;
+    if(submitted>=16*1024*1024&&i+1<assets.tiles.length){
+      if(gl.getError()!==gl.NO_ERROR)throw Error('Erro na transferência de materiais.');
+      const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+      if(fence){
+        try{
+          gl.flush();
+          let status;
+          const start=performance.now();
+          while((status=gl.clientWaitSync(fence,0,0))===gl.TIMEOUT_EXPIRED){
+            if(performance.now()-start>30000)throw Error('A GPU não concluiu a transferência de materiais.');
+            await new Promise(resolve=>setTimeout(resolve,0))
+          }
+          if(status===gl.WAIT_FAILED)throw Error('Falhou a transferência de materiais.')
+        }finally{gl.deleteSync(fence)}
+      }
+      submitted=0
+    }
   }
   gl.generateMipmap(arr);gl.texParameteri(arr,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   const [side,count]=assets.surfaceLayout;
   const finish=binary(await sourceFrom(assets.surfaceData,readPart));
   if(finish.length!==side*side*count*4)throw Error('Mapas de acabamento incompletos.');
-  gl.activeTexture(gl.TEXTURE0+8);gl.bindTexture(arr,gl.createTexture());
+  gl.activeTexture(gl.TEXTURE0+8);gl.bindTexture(arr,gpu.create('Texture'));
   gl.texStorage3D(arr,1+Math.floor(Math.log2(side)),gl.RGBA8,side,side,count);
   gl.texSubImage3D(arr,0,0,0,0,side,side,count,gl.RGBA,gl.UNSIGNED_BYTE,finish);
   gl.generateMipmap(arr);
@@ -1620,38 +1943,47 @@ async function uploadTextures(gl,assets,{decode,release,readPart},progress){
   const [X,Y,Z]=assets.grid,volume=gl.TEXTURE_3D;
   progress('oclusão 3D');
   const slices=await fixed(5,assets.distance,true);
-  const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+  const fb=gpu.create('Framebuffer');gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,tex,slices,0);
   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Erro ao preparar a oclusão 3D.');
-  gl.bindTexture(volume,gl.createTexture());
+  gl.bindTexture(volume,gpu.create('Texture'));
   gl.texStorage3D(volume,1,gl.R8,X,Y,Z);
   for(let i=0;i<Z;i++)gl.copyTexSubImage3D(volume,0,0,0,i,(i%assets.pack)*X,Math.floor(i/assets.pack)*Y,X,Y);
   gl.texParameteri(volume,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
   for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])gl.texParameteri(volume,axis,gl.CLAMP_TO_EDGE);
-  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fb);gl.deleteTexture(slices);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gpu.free(fb);gpu.free(slices);
   if(gl.getError()!==gl.NO_ERROR)throw Error('Erro de memória ou formato de textura WebGL.');
-  return loadMaps
+  return {loadMaps,dimensions:unit=>sizes.get(unit)?.slice()}
 }
 return {uploadTextures}
 })();
 // runtime/renderer/webgl2/transport.mjs
-const m19=(()=>{
-function createFieldTextures(gl,config){
+const m21=(()=>{
+function createFieldTextures(gl,config,gpu){
   let patch=null,bounce=null;
   const tex=gl.TEXTURE_3D;
   function replace(old,unit,size,data,format,channels,type=gl.UNSIGNED_BYTE){
-    if(!data){if(old)gl.deleteTexture(old.handle);return null}
+    if(!data){if(old)gpu.free(old.handle);return null}
     gl.activeTexture(gl.TEXTURE0+unit);
-    const handle=old?.handle||gl.createTexture();
+    const handle=old?.handle||gpu.create('Texture');
     gl.bindTexture(tex,handle);
-    gl.texImage3D(tex,0,format,...size,0,channels,type,data);
-    gl.texParameteri(tex,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-    for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])gl.texParameteri(tex,k,gl.CLAMP_TO_EDGE);
-    if(gl.getError()!==gl.NO_ERROR)throw Error('Memória insuficiente para a prévia');
-    return {size,handle}
+    try{
+      if(old&&size.every((n,i)=>n===old.size[i])){
+        gl.texSubImage3D(tex,0,0,0,0,...size,channels,type,data)
+      }else{
+        gl.texImage3D(tex,0,format,...size,0,channels,type,data);
+        gl.texParameteri(tex,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+        for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])gl.texParameteri(tex,k,gl.CLAMP_TO_EDGE)
+      }
+      if(gl.getError()!==gl.NO_ERROR)throw Error('Memória insuficiente para a prévia');
+      return {size,handle}
+    }catch(e){
+      if(!old)gpu.free(handle);
+      throw e
+    }
   }
   function clear(){
-    for(const part of [patch,bounce])if(part)gl.deleteTexture(part.handle);
+    for(const part of [patch,bounce])if(part)gpu.free(part.handle);
     patch=bounce=null
   }
   function publish(r){
@@ -1670,17 +2002,18 @@ function createFieldTextures(gl,config){
 return {createFieldTextures}
 })();
 // runtime/renderer/webgl2/lighting.mjs
-const m20=(()=>{
+const m22=(()=>{
 const {limit}=m3;
 const {unit,norm,mul}=m2;
-const {createFieldTextures}=m19;
-function createLightTextures(gl,assets,side){
+const {createFieldTextures}=m21;
+const {createAllocations}=m17;
+function createLightTextures(gl,assets,side,gpu=createAllocations(gl)){
   const initial=assets.lighting;
-  const field=createFieldTextures(gl,assets.occluders);
+  const field=createFieldTextures(gl,assets.occluders,gpu);
   const setUnit=i=>gl.activeTexture(gl.TEXTURE0+i);
   const array=gl.TEXTURE_2D_ARRAY,tex=gl.TEXTURE_2D;
   function texture(i,target){
-    setUnit(i);const h=gl.createTexture();gl.bindTexture(target,h);return h
+    setUnit(i);const h=gpu.create('Texture');gl.bindTexture(target,h);return h
   }
   texture(9,tex);
   const data=new Float32Array(96*20);
@@ -1693,24 +2026,27 @@ function createLightTextures(gl,assets,side){
     gl.texStorage3D(array,1,gl.RGBA8,1,1,1)
   }
   placeholder();
-  let allocated=false;
+  // Revision-local rows use the current probe count. Rest faces use the
+  // original source indices even after probes have been deleted or reordered.
+  const original=Math.max(1,initial.probes.length);
+  let capacity=0,required=original;
   function allocateCaptures(){
-    if(allocated)return;
+    if(capacity===required)return;
     const next=texture(10,array);
-    gl.texStorage3D(array,1+Math.floor(Math.log2(side)),gl.RGBA8,side,side,limit*6);
+    gl.texStorage3D(array,1+Math.floor(Math.log2(side)),gl.RGBA8,side,side,required*6);
     if(!next||gl.getError()!==gl.NO_ERROR){
-      gl.deleteTexture(next);gl.bindTexture(array,captures);
+      gpu.free(next);gl.bindTexture(array,captures);
       throw Error('Sem memória para as sondas. Experimenta Light.')
     }
-    gl.deleteTexture(captures);captures=next;allocated=true;
+    gpu.free(captures);captures=next;capacity=required;
     gl.texParameteri(array,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
     for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(array,k,gl.CLAMP_TO_EDGE);
   }
-  const fb=gl.createFramebuffer(),targets=[[gl.COLOR_ATTACHMENT0,gl.RGBA8],[gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24]];
+  const fb=gpu.create('Framebuffer'),targets=[[gl.COLOR_ATTACHMENT0,gl.RGBA8],[gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24]];
   function resizeCapture(){
     gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
     for(const t of targets){
-      const r=t[2]??=gl.createRenderbuffer();
+      const r=t[2]??=gpu.create('Renderbuffer');
       gl.bindRenderbuffer(gl.RENDERBUFFER,r);
       gl.renderbufferStorage(gl.RENDERBUFFER,t[1],side,side);
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER,t[0],gl.RENDERBUFFER,r)
@@ -1722,6 +2058,13 @@ function createLightTextures(gl,assets,side){
   resizeCapture();
 
   function upload(state,deltas,captured){
+    const count=Math.max(1,state.probes.length);
+    if(count>limit)throw Error('Excesso de sondas.');
+    if(count!==required&&!captured.size){
+      // A committed topology change invalidates all previous faces.
+      required=count;
+      if(capacity){gpu.free(captures);capacity=0;placeholder()}
+    }
     data.fill(0);
     deltas.forEach(({q,sign},index)=>{
       const area=4*norm(q.u)*norm(q.v);
@@ -1746,16 +2089,16 @@ function createLightTextures(gl,assets,side){
   function resize(next){
     if(side!==next){
       side=next;
-      if(scratch)gl.deleteTexture(scratch);
+      if(scratch)gpu.free(scratch);
       scratch=null;
-      if(allocated){gl.deleteTexture(captures);allocated=false;placeholder()}
+      if(capacity){gpu.free(captures);capacity=0;placeholder()}
       resizeCapture()
     }
   }
   function storeRest(tile){
     if(!scratch){
       scratch=texture(14,tex);
-      gl.texStorage2D(tex,1,gl.RGBA8,12*side,12*side);
+      gl.texStorage2D(tex,1,gl.RGBA8,Math.min(12,original*6)*side,Math.ceil(original/2)*side);
       if(!scratch||gl.getError()!==gl.NO_ERROR)throw Error('Memória insuficiente para o reflexo de referência.');
       gl.texParameteri(tex,gl.TEXTURE_MIN_FILTER,gl.NEAREST)
     }
@@ -1767,24 +2110,29 @@ function createLightTextures(gl,assets,side){
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   }
   function finish(){
-    setUnit(10);gl.generateMipmap(array)
+    setUnit(10);gl.generateMipmap(array);
+    if(gl.getError()!==gl.NO_ERROR)throw Error('Falhou a atualização das sondas.')
   }
-  return {upload,field,bind,begin,resize,storeRest,copyFace,finish}
+  function storage(){
+    return {side,faces:capacity*6,rest:scratch?Math.min(12,original*6)*Math.ceil(original/2):0}
+  }
+  return {storage,upload,field,bind,begin,resize,storeRest,copyFace,finish}
 }
 return {createLightTextures}
 })();
 // runtime/renderer/webgl2/outline.mjs
-const m21=(()=>{
+const m23=(()=>{
 // A depth silhouette and triangle edges for the one selected draw. The main
 // depth buffer rejects occluded fragments. Nothing is added to probe captures.
-function selectionPass(gl,assets,pages,elements,indexType){
+function selectionPass(gl,assets,pages,elements,indexType,gpu){
   let mesh,screen,mask,depth,lines,last=-1,w=0,h=0;
   function link(vs,fs){
-    const prog=gl.createProgram();
+    const prog=gpu.create('Program');
     for(const [type,code] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
-      const s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);
+      const s=gpu.create('Shader',type);
+      try{gl.shaderSource(s,code);gl.compileShader(s);gl.attachShader(prog,s)}
+      finally{gpu.free(s)}
       if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
-      gl.attachShader(prog,s);gl.deleteShader(s)
     }
     gl.linkProgram(prog);
     if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
@@ -1815,7 +2163,7 @@ void main(){
   gl_FragDepth=max(0.,z-0.000002);
   pixel=vec4(.29,1.,.79,.055+border*.93);
 }`);
-    mask=gl.createFramebuffer();lines=gl.createBuffer()
+    mask=gpu.create('Framebuffer');lines=gpu.create('Buffer')
   }
   function target(size){
     gl.activeTexture(gl.TEXTURE0+11);
@@ -1823,8 +2171,8 @@ void main(){
     gl.bindTexture(gl.TEXTURE_2D,null);
     if(w===size.width&&h===size.height)return;
     w=size.width;h=size.height;
-    if(depth)gl.deleteTexture(depth);
-    depth=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,depth);
+    if(depth)gpu.free(depth);
+    depth=gpu.create('Texture');gl.bindTexture(gl.TEXTURE_2D,depth);
     gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,w,h);
     for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
     for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
@@ -1872,22 +2220,23 @@ void main(){
 return {selectionPass}
 })();
 // runtime/renderer/webgl2/reflection.mjs
-const m22=(()=>{
-function createPlanarTarget(gl){
+const m24=(()=>{
+function createPlanarTarget(gl,gpu){
   const tex=gl.TEXTURE_2D;
   let mirror=null;
   function releaseMirror(){
     if(!mirror)return;
-    gl.deleteFramebuffer(mirror.fb);gl.deleteTexture(mirror.color);gl.deleteRenderbuffer(mirror.depth);
+    gpu.free(mirror.fb);gpu.free(mirror.color);gpu.free(mirror.depth);
     mirror=null
   }
-  function reflectionTarget(viewRect,mode){
+  function reflectionTarget(viewRect,mode,percent,limit){
     const [, ,width,height]=viewRect;
-    const ratio=Math.min(mode==='maximum' ? .75 : .5,1024/Math.max(width,height));
+    const scale=percent<0?(mode==='maximum' ? .75:.5):percent/100;
+    const ratio=Math.min(scale,limit/Math.max(width,height));
     const w=Math.max(1,Math.floor(width*ratio)),h=Math.max(1,Math.floor(height*ratio));
     if(mirror?.w===w&&mirror.h===h)return mirror;
     releaseMirror();
-    const target=gl.createFramebuffer(),color=gl.createTexture(),depth=gl.createRenderbuffer();
+    const target=gpu.create('Framebuffer'),color=gpu.create('Texture'),depth=gpu.create('Renderbuffer');
     gl.bindFramebuffer(gl.FRAMEBUFFER,target);
     gl.activeTexture(gl.TEXTURE7);gl.bindTexture(tex,color);
     gl.texStorage2D(tex,1+Math.floor(Math.log2(Math.max(w,h))),gl.RGBA8,w,h);
@@ -1907,12 +2256,12 @@ function createPlanarTarget(gl){
     }
     return mirror
   }
-  return {reflectionTarget,releaseMirror}
+  return {reflectionTarget,releaseMirror,dimensions:()=>mirror?[mirror.w,mirror.h]:null}
 }
 return {createPlanarTarget}
 })();
 // runtime/renderer/webgl2/diagnostics.mjs
-const m23=(()=>{
+const m25=(()=>{
 function decodeSample(id){
   return {
     kind:!id[3]?'empty':id[2]===255?'local':id[2]?'probe':'uncovered',
@@ -1926,34 +2275,50 @@ function bindChannel(gl,u,channel,probe,capture,measuring){
 return {decodeSample,bindChannel}
 })();
 // runtime/renderer/webgl2/renderer.mjs
-const m24=(()=>{
+const m26=(()=>{
+const {createCompletion}=m16;
+const {createAllocations}=m17;
 const {touchesFace}=m7;
-const {createPrograms}=m16;
-const {uploadGeometry}=m17;
-const {uploadTextures}=m18;
-const {createLightTextures}=m20;
-const {selectionPass}=m21;
-const {createPlanarTarget}=m22;
-const {bindChannel,decodeSample}=m23;
+const {createPrograms}=m18;
+const {uploadGeometry}=m19;
+const {uploadTextures}=m20;
+const {createLightTextures}=m22;
+const {selectionPass}=m23;
+const {createPlanarTarget}=m24;
+const {bindChannel,decodeSample}=m25;
 // Owns one graphics context. All profile changes, passes and reads use this instance.
-async function createWebGL2(gl,assets,resources,progress,notice){
+async function createWebGL2(gl,assets,resources,progress){
   if(!gl)throw Error('WebGL 2 indisponível. Abre o HTML num navegador com aceleração gráfica.');
   if(gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096)throw Error('A GPU tem de suportar texturas de 4096 px.');
   if(gl.getParameter(gl.MAX_3D_TEXTURE_SIZE)<Math.max(...assets.grid))
     throw Error('A GPU não suporta o volume de oclusão de '+assets.grid.join('×')+'.');
-  const compile=createPrograms(gl,assets);
-  const {reflectionTarget,releaseMirror}=createPlanarTarget(gl);
+  const gpu=createAllocations(gl);
+  try{return await prepare(gl,assets,resources,progress,gpu)}
+  catch(e){gpu.dispose();throw e}
+}
+
+async function prepare(gl,assets,resources,progress,gpu){
+  const compile=createPrograms(gl,assets,gpu);
+  const {reflectionTarget,releaseMirror,dimensions}=createPlanarTarget(gl,gpu);
   const maxSize=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
+  const maxTexture=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  // The canvas is bound here. Reading SAMPLES in a probe pass would report
+  // the offscreen target instead of the window framebuffer.
+  const antialias=!!gl.getContextAttributes()?.antialias;
+  const samples=gl.getParameter(gl.SAMPLES);
   const tex=gl.TEXTURE_2D;
+  let capture=0,mirror=-1,mirrorLimit=1024;
+  let draws=0,triangles=0,reflected=false;
   let hybrid=false,uniforms,output,quality=Object.freeze({mode:null,compact:false,adaptive:false,component:'total'});
   const programFor=(name,sparse,adapt)=>compile(name,sparse,adapt,hybrid);
   progress('geometria');
-  const {pages,elements,indexType}=await uploadGeometry(gl,assets,resources);
-  const loadMaps=await uploadTextures(gl,assets,resources,progress);
-  const outline=selectionPass(gl,assets,pages,elements,indexType);
-  const plane=assets.render.reflectionPlane;
+  const {pages,elements,indexType}=await uploadGeometry(gl,assets,resources,gpu);
+  const {loadMaps,dimensions:mapSize}=await uploadTextures(gl,assets,resources,progress,gpu);
+  const outline=selectionPass(gl,assets,pages,elements,indexType,gpu);
+  const wall=assets.render.reflectionWallY!==undefined;
+  const plane=wall?assets.render.reflectionWallY:assets.render.reflectionPlane;
   function activateProgram(next){
-    gl.useProgram(next.prog);uniforms=next.locations;
+    gl.useProgram(next.prog);compile.activate(next);uniforms=next.locations;
     ['light','grain','viewLut','environmentMap','sunVisibility','distances'].forEach((key,i)=>gl.uniform1i(uniforms[key],i));
   }
   async function select(name,sparse,adapt,layer){
@@ -1969,33 +2334,58 @@ async function createWebGL2(gl,assets,resources,progress,notice){
     if(!mode||adapt!==adaptive)changes.push([3,adapt?assets.radiance:assets.field]);
     if(changeAtlas||sparse!==compact)changes.push([4,sparse?(small?assets.compactSmall:assets.compactSun):(small?assets.sunSmall:assets.sun)]);
     if(changes.length)await loadMaps(changes);
+    gpu.check();
     activateProgram(next);
-    const side=assets.profiles[name].captureSize;
-    if(!output)output=createLightTextures(gl,assets,side);
+    const side=capture||assets.profiles[name].captureSize;
+    if(!output)output=createLightTextures(gl,assets,side,gpu);
     else if(mode!==name){
       try{output.resize(side)}catch(error){error.fatal=true;throw error}
     }
     quality=Object.freeze({mode:name,compact:sparse,adaptive:adapt,component:layer});
     return output
   }
+  function configure(options){
+    const size=options.capture??capture,percent=options.mirror??mirror,limit=options.mirrorLimit??mirrorLimit;
+    if(![0,64,96,128,192,256].includes(size)||12*size>maxTexture||
+       ![-1,0,25,50,75,100].includes(percent)||![512,1024,2048,4096].includes(limit))
+      throw RangeError('Definições de captura incompatíveis com o dispositivo.');
+    const auto=assets.profiles[quality.mode].captureSize;
+    const resized=(capture||auto)!==(size||auto);
+    if(resized)output.resize(size||auto);
+    if(mirror!==percent||mirrorLimit!==limit)releaseMirror();
+    capture=size;mirror=percent;mirrorLimit=limit;
+    return resized
+  }
+  function info(){
+    const profile=assets.profiles[quality.mode];
+    return {samples,antialias,maxTexture,maxSize,buffer:[gl.drawingBufferWidth,gl.drawingBufferHeight],
+      reflection:reflected?dimensions():null,planar:plane!==undefined,
+      capture,mirror,mirrorLimit,storage:output.storage(),draws,triangles,
+      atlas:mapSize(0),environment:mapSize(3),sun:mapSize(4),
+      steps:profile.steps,probes:Math.min(assets.lighting.probes.length,profile.probes)}
+  }
   function setHybrid(value){
     if(hybrid===value)return;
-    hybrid=value;
     const {mode,compact,adaptive}=quality;
-    activateProgram(programFor(mode,compact,adaptive))
+    activateProgram(compile(mode,compact,adaptive,value));
+    hybrid=value
   }
   function render({pose:p,projection,only=false,study=false,channel=0,probe=-1,outline:id=-1,cssWidth},
                   transforms,parameters,face=null,readPoint=false){
     const {mode,compact,adaptive,component}=quality;
     const {gateScale,gateShift,viewRect,tanX,tanY,width,height}=projection;
     const c=Math.cos(p.a),s=Math.sin(p.a),h=Math.cos(p.b),v=Math.sin(p.b);
+    const spanX=Math.hypot(1,tanX),spanY=Math.hypot(1,tanY);
+    const enabled=mirror<0?mode!=='light':mirror>0;
+    const planeVisible=plane!==undefined&&(wall?p.y<plane-.004:p.z>plane+.004)&&enabled;
     function draw(pass,stage=0){
-      const flip=pass===1?-1:1,zEye=pass===1?2*plane-p.z:p.z;
+      const fy=pass===1&&wall?-1:1,fz=pass===1&&!wall?-1:1;
+      const yEye=fy<0?2*plane-p.y:p.y,zEye=fz<0?2*plane-p.z:p.z;
       function camera(u){
         output.bind(u,stage,parameters);bindChannel(gl,u,channel,probe,face,readPoint);
         gl.uniform1i(u.finishMap,8);
         gl.uniform1i(u.transformed,0);
-        gl.uniform1i(u.hasPlane,Number(plane!==undefined&&p.z>plane+.004&&mode!=='light'));
+        gl.uniform1i(u.hasPlane,Number(planeVisible));
         if(face){
           for(const key of ['eye','R','U','F'])gl.uniform3fv(u[key],face[key]);
           gl.uniform2f(u.scale,1,1);gl.uniform2f(u.shift,0,0);
@@ -2003,25 +2393,25 @@ async function createWebGL2(gl,assets,resources,progress,notice){
           return
         }
         gl.uniform2fv(u.scale,gateScale);gl.uniform2fv(u.shift,gateShift);
-        gl.uniform3f(u.eye,p.x,p.y,zEye);gl.uniform3f(u.R,c,-s,0);gl.uniform3f(u.U,-s*v,-c*v,h*flip);gl.uniform3f(u.F,s*h,c*h,v*flip);
+        gl.uniform3f(u.eye,p.x,yEye,zEye);gl.uniform3f(u.R,c,-s*fy,0);gl.uniform3f(u.U,-s*v,-c*v*fy,h*fz);gl.uniform3f(u.F,s*h,c*h*fy,v*fz);
         if(plane!==undefined){
           gl.uniform1i(u.reflectionPass,pass);gl.uniform1i(u.planarMap,pass===2?7:2);gl.uniform4f(u.viewport,...viewRect)
         }
       }
       camera(uniforms);
-      let switched=false,drawIndex=0,loc=uniforms,previous=false;
+      let bound=null,switched=false,drawIndex=0,loc=uniforms,previous=false;
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       for(const [offset,count,bx,by,bz,radius,gate,base] of assets.draws){
         const edit=stage===3?null:transforms.get(drawIndex++);
         if(edit?.hidden)continue;
         const x=edit?edit.p[0]:bx,y=edit?edit.p[1]:by,z=edit?edit.p[2]:bz,r=edit?edit.radius:radius;
         if(!transforms.size&&!face&&pass!==1&&Array.isArray(gate)&&p.y<gate[1]&&(p.x-gate[0])*gate[2]<gate[3]*(gate[1]-p.y))continue;
-        const dx=x-p.x,dy=y-p.y,dz=flip*(z-zEye),along=s*dx+c*dy;
+        const dx=x-p.x,dy=fy*(y-yEye),dz=fz*(z-zEye),along=s*dx+c*dy;
         const depth=h*along+v*dz;
         if(!face){
           if(depth+r<.03)continue;
-          if(Math.abs(c*dx-s*dy)>Math.max(0,depth)*tanX+r*Math.hypot(1,tanX))continue;
-          if(Math.abs(h*dz-v*along)>Math.max(0,depth)*tanY+r*Math.hypot(1,tanY))continue;
+          if(Math.abs(c*dx-s*dy)>Math.max(0,depth)*tanX+r*spanX)continue;
+          if(Math.abs(h*dz-v*along)>Math.max(0,depth)*tanY+r*spanY)continue;
         }else if(!touchesFace(face,x,y,z,r))continue;
         // Local draws are contiguous and last. Skip the extra program outside the frustum.
         if(gate==='local'&&!switched){
@@ -2039,7 +2429,10 @@ async function createWebGL2(gl,assets,resources,progress,notice){
           gl.uniformMatrix3fv(loc.model,false,edit.matrix);
           gl.uniformMatrix3fv(loc.normalMatrix,false,edit.normal)
         }
-        gl.bindVertexArray(pages.get(base));gl.drawElements(gl.TRIANGLES,count,indexType,offset)
+        const page=pages.get(base);
+        if(bound!==page){gl.bindVertexArray(page);bound=page}
+        if(!face&&!readPoint){draws++;triangles+=count/3}
+        gl.drawElements(gl.TRIANGLES,count,indexType,offset)
       }
       if(switched)gl.useProgram(programFor(mode,compact,adaptive).prog)
     }
@@ -2064,14 +2457,11 @@ async function createWebGL2(gl,assets,resources,progress,notice){
       gl.viewport(...viewRect);
       return decodeSample(id)
     }
-    const reflect=channel===0&&plane!==undefined&&p.z>plane+.004&&mode!=='light'&&(!only||study);
-    if(mode==='light')releaseMirror();
+    const reflect=channel===0&&planeVisible&&(!only||study);
+    draws=triangles=0;reflected=reflect;
+    if(!enabled)releaseMirror();
     if(reflect){
-      let target;
-      try{target=reflectionTarget(viewRect,mode)}catch(error){
-        notice(error);
-        draw(0);return
-      }
+      const target=reflectionTarget(viewRect,mode,mirror,Math.min(maxSize,maxTexture,mirrorLimit));
       gl.activeTexture(gl.TEXTURE7);gl.bindTexture(tex,null);
       gl.bindFramebuffer(gl.FRAMEBUFFER,target.fb);
       gl.viewport(0,0,target.w,target.h);draw(1);
@@ -2085,44 +2475,65 @@ async function createWebGL2(gl,assets,resources,progress,notice){
   function verify(){
     if(gl.getError()!==gl.NO_ERROR)throw Error('Falhou a primeira imagem WebGL. Experimenta Light.')
   }
-  return {select,setHybrid,render,verify,maxSize,quality:()=>quality}
+  const completion=createCompletion(gl,gpu);
+  function dispose(){completion.reset();gpu.dispose()}
+  return {configure,info,completion,dispose,select,setHybrid,render,verify,maxSize,quality:()=>quality}
 }
 return {createWebGL2}
 })();
 // runtime/engine.mjs
-const m25=(()=>{
+const m27=(()=>{
 const {sourceFrom}=m0;
 const {createSession}=m15;
-const {createWebGL2}=m24;
+const {createWebGL2}=m26;
 // The public runtime has no DOM, input polling, inspector or animation loop.
 // The host supplies a context, asset decoder and the view on each tick.
 async function createEngine(gl,data,resources,options={}){
   if(data?.assetVersion!==1)throw Error('Formato de recursos incompatível.');
-  const {progress=()=>{},notice=()=>{},initial='medium',hybrid=!!data.variant,launch}=options;
+  const {progress=()=>{},initial='medium',hybrid=!!data.variant,launch}=options;
   if(data.correction){
     progress('iluminação da variante');
     const {atlas,patch}=data.correction;
     const read=part=>sourceFrom(part,resources.readPart);
     data={...data,correction:{...data.correction,atlas:await read(atlas),patch:await read(patch)}}
   }
-  const renderer=await createWebGL2(gl,data,resources,progress,notice);
-  const output=await renderer.select(initial,false,false,'total');
-  let changed=true,busy=false;
+  const renderer=await createWebGL2(gl,data,resources,progress);
+  let changed=true,busy=false,disposed=false,session;
   const invalidate=()=>{changed=true};
-  const {space,controls,lighting,transforms}=createSession(data,output,invalidate,hybrid,launch);
+  try{
+    const output=await renderer.select(initial,!!options.compact,!!options.adaptive,'total');
+    session=createSession(data,output,invalidate,hybrid,launch)
+  }catch(e){renderer.dispose();throw e}
+  const {space,controls,lighting,transforms}=session;
+  function dispose(){
+    if(disposed)return;
+    disposed=true;
+    try{lighting.dispose()}finally{renderer.dispose()}
+  }
   async function select(mode,compact=renderer.quality().compact,
                         adaptive=renderer.quality().adaptive,component=renderer.quality().component){
-    if(busy)return false;
+    if(disposed||busy)return false;
     const previous=renderer.quality();
     busy=true;
     try{
       await renderer.select(mode,compact,adaptive,component);
+      if(disposed)return false;
       if(mode!==previous.mode)lighting.atlasChanged();
       invalidate();return true
     }finally{busy=false}
   }
+  let faceLimit=0,workMs=2;
+  function configure(settings){
+    if(disposed||busy)return false;
+    const faces=settings.faces??faceLimit,ms=settings.workMs??workMs;
+    if(!Number.isInteger(faces)||faces<0||faces>6||!Number.isFinite(ms)||ms<1||ms>16)
+      throw RangeError('Orçamento de sondas inválido.');
+    if(renderer.configure(settings))lighting.atlasChanged();
+    faceLimit=faces;workMs=ms;invalidate();return true
+  }
+  function info(){return {...renderer.info(),faces:faceLimit,workMs}}
   function frame(view,{dirty=false,measure=false,paused=false}={}){
-    if(busy)return;
+    if(disposed||busy)return;
     if(!dirty&&!measure&&!changed&&!lighting.hasWork())return;
     lighting.flush();
     renderer.setHybrid(lighting.applied());
@@ -2132,8 +2543,8 @@ async function createEngine(gl,data,resources,options={}){
     let face=null;
     if(!view.study&&component==='total'&&!measure&&!paused)face=lighting.next();
     if(face){
-      const deadline=performance.now()+2;
-      let budget=redraw||mode==='light'?1:mode==='maximum'?2:3;
+      const deadline=performance.now()+workMs;
+      let budget=faceLimit||(redraw||mode==='light'?1:mode==='maximum'?2:3);
       do{
         renderer.render(view,transforms,lighting.parameters(),face);
         if(face.needsRest)lighting.rememberRest(face.tile);
@@ -2146,14 +2557,15 @@ async function createEngine(gl,data,resources,options={}){
     renderer.render(view,transforms,lighting.parameters());
     return {drawn:true,sample}
   }
-  const needsFrame=()=>changed||lighting.hasWork();
+  const needsFrame=()=>!disposed&&(changed||lighting.hasWork());
   function frameWorld(view,options){return frame({...view,pose:space.localPose(view.pose)},options)}
-  return Object.freeze({space,frameWorld,controls,select,needsFrame,quality:renderer.quality,frame,maxSize:renderer.maxSize,verify:renderer.verify})
+  return Object.freeze({space,info,configure,completion:renderer.completion,dispose,frameWorld,controls,select,needsFrame,quality:renderer.quality,frame,maxSize:renderer.maxSize,verify:renderer.verify})
 }
 return {createEngine}
 })();
 // player/resources.mjs
-const m26=(()=>{
+const m28=(()=>{
+const {binary}=m9;
 const {checksum,sourceFrom}=m0;
 function createResources(folder){
   // Classic script shards also work from extracted folders using file://.
@@ -2187,13 +2599,40 @@ function createResources(folder){
   }
   const source=data=>sourceFrom(data,readPart);
   async function decode(data){
+    // Avoid assembling a multi-megabyte data URL and holding it in the
+    // browser's image cache. Blob parts are independent base64 quanta.
+    if(typeof createImageBitmap==='function'){
+      const parts=[];
+      let prefix;
+      if(typeof data==='string'){
+        const at=data.indexOf(',');
+        prefix=data.slice(0,at+1);parts.push(binary(data.slice(at+1)))
+      }else{
+        prefix=data.prefix;
+        for(const part of data.parts)parts.push(binary(await readPart(part)))
+      }
+      const blob=new Blob(parts,{type:prefix.slice(5,prefix.indexOf(';'))});
+      parts.length=0;
+      const bitmap=createImageBitmap(blob,{colorSpaceConversion:'none',premultiplyAlpha:'none'});
+      return new Promise((resolve,reject)=>{
+        let expired=false;
+        const timer=setTimeout(()=>{
+          expired=true;
+          reject(Error('Tempo excedido ao descodificar uma textura.'))
+        },30000);
+        bitmap.then(pic=>{
+          clearTimeout(timer);
+          if(expired)pic.close();else resolve(pic)
+        },error=>{clearTimeout(timer);reject(error)})
+      })
+    }
     const url=await source(data);
     return new Promise((resolve,reject)=>{
       const image=new Image();
       const timer=setTimeout(()=>finish(false),30000);
       function finish(ok){
         clearTimeout(timer);image.onload=image.onerror=null;
-        if(ok)resolve(image);else reject(Error('Não foi possível descodificar uma textura.'))
+        if(ok)resolve(image);else{image.removeAttribute('src');reject(Error('Não foi possível descodificar uma textura.'))}
       }
       image.onload=()=>finish(true);image.onerror=()=>finish(false);
       image.src=url
@@ -2201,21 +2640,262 @@ function createResources(folder){
   }
   // The single-view application can drop one-shot inline nodes after startup.
   // Shared loaders never release their DOM implicitly during an engine upload.
-  function releaseStartup({mesh,index,surfaceData,tiles,refs,correction,...others}){
+  function releaseStartup({mesh,index,surfaceData,tiles,lut,distance,localMap,refs,correction,...others}){
     if(folder!==null)return;
     const once=new Set();
-    for(const item of [mesh,index,surfaceData,correction?.atlas,correction?.patch])
+    for(const item of [mesh,index,surfaceData,...tiles,lut,distance,localMap,correction?.atlas,correction?.patch])
       for(const [file] of item?.parts||[])once.add(file);
-    for(const item of [...Object.values(others),...tiles,...Object.values(refs)])
+    for(const item of [...Object.values(others),...Object.values(refs||{})])
       for(const [file] of item?.parts||[])once.delete(file);
     for(const file of once)document.getElementById('data-'+file)?.remove()
   }
-  return {source,readPart,decode,releaseStartup,release:pic=>pic.removeAttribute('src')}
+  return {source,readPart,decode,releaseStartup,release:pic=>pic.close?pic.close():pic.removeAttribute('src')}
 }
 return {createResources}
 })();
+// player/settings.mjs
+const m29=(()=>{
+// Display and pacing belong to the player. Render passes and allocations stay
+// in the engine. No local storage is changed by opening this panel.
+const defaults=Object.freeze({scale:100,dpr:0,pixels:0,cap:0,mirror:-1,mirrorLimit:1024,capture:0,faces:0,workMs:2});
+const inputs={sScale:'scale',sCap:'cap',sDpr:'dpr',sPixels:'pixels',sMirror:'mirror',
+  sMirrorLimit:'mirrorLimit',sCapture:'capture',sFaces:'faces',sWork:'workMs'};
+
+function pixelRatio(profile,settings,width,height,density,max){
+  const limit=settings.dpr||profile.dpr,pixels=settings.pixels||profile.pixels;
+  return Math.min(density*settings.scale/100,limit,Math.sqrt(pixels/Math.max(1,width*height)),
+    max/Math.max(1,width,height))
+}
+
+function bootSettings(){
+  // Page-local handoff for a deliberate MSAA restart. Never store a user's
+  // geometry or rig in the query string, localStorage or another tab.
+  const state=globalThis.history?.state;
+  const restore=state?.rwResume;
+  const safe=new URLSearchParams(location.search).get('quality')==='light';
+  const antialias=typeof state?.rwMSAA==='boolean'?state.rwMSAA:!safe;
+  const values={...defaults};
+  if(restore){
+    for(const [k,v] of Object.entries(restore.values||{})){
+      if(!Object.hasOwn(values,k)||!Number.isFinite(v))continue;
+      if(k==='scale'?(v>=50&&v<=200):v>=-1&&v<=16777216)values[k]=v
+    }
+  }
+  return {values,restore,antialias,safe}
+}
+
+function mipBytes(side,layers){
+  let sum=0;
+  for(let s=side;s>=1;s=Math.floor(s/2))sum+=s*s*4*layers;
+  return sum
+}
+const binaryBytes=data=>data.bytes??(data.length/4*3-(data.endsWith('==')?2:data.endsWith('=')?1:0));
+const size=bytes=>(bytes/1048576).toFixed(1).replace('.',',')+' MiB';
+const pair=arr=>arr?.[0]?arr.join(' × '):'—';
+const num=n=>n.toLocaleString('pt-PT');
+const profiles={sLight:'light',sMedium:'medium',sMaximum:'maximum'};
+
+function setupSettings({el,engine,assets,settings,nav,meter,select,setGI,resize,blocked,notice,fatal}){
+  const {values,restore,antialias}=settings;
+  const {scene,status}=engine.controls;
+  const panel=el('settings');
+  let scaling=false,next=0,last=0,measuring=false,start=null,intervals=[],request=antialias,limitedUntil=0;
+  const put=(id,value)=>{const node=el(id);if(node.textContent!==value)node.textContent=value};
+  const pressed=(id,value)=>el(id).setAttribute('aria-pressed',String(value));
+  const error=msg=>{el('sError').hidden=!msg;put('sError',msg)};
+  function showAA(){
+    el('sRestart').hidden=request===antialias;
+    put('sAAHint',request===antialias?
+      'O navegador escolhe as amostras. Mudar o MSAA requer reabrir a cena.':
+      'A câmara e as edições confirmadas serão recuperadas. O histórico de desfazer será reiniciado.')
+  }
+  function refresh(){
+    if(!panel.open)return;
+    const q=engine.quality(),g=engine.info(),rig=scene.snapshot(),s=status();
+    const profile=assets.profiles[q.mode];
+    for(const [id,mode] of Object.entries(profiles))pressed(id,q.mode===mode);
+    for(const [id,k] of Object.entries(inputs)){
+      if(id==='sScale'&&scaling)continue;
+      const value=String(values[k]);
+      if(el(id).value!==value)el(id).value=value
+    }
+    el('sRadiance').value=String(+q.adaptive);el('sCompact').value=String(+q.compact);
+    el('sAA').value=String(+request);showAA();
+    pressed('sPre',!s.enabled);pressed('sHybrid',s.enabled);
+    el('sPre').disabled=el('sHybrid').disabled=s.state==='preview';
+    put('sGI',el('worldState').textContent);
+    put('sRequest',antialias?'Pedido ativo':'Pedido desligado');
+    put('sAAReal',g.samples>0?g.samples+'×':'Não');
+    put('sBuffer',g.buffer.join('×'));
+    put('sProfile','Por perfil · até '+g.probes+' sondas por amostra · '+g.steps+' passos de visibilidade');
+    if(!scaling)put('sPercent',values.scale+'%');
+    const density=g.buffer[0]/Math.max(1,innerWidth);
+    put('sDensity','DPR '+density.toFixed(2)+' de '+devicePixelRatio.toFixed(2)+
+      (density+.005<devicePixelRatio*values.scale/100?' · limitado':''));
+    put('sLimitInfo','Escala aplicada ao DPR do ecrã antes dos limites. Atuais · DPR '+(values.dpr||profile.dpr)+
+      ' · '+num(values.pixels||profile.pixels)+' píxeis · lado até '+num(g.maxSize)+' px.');
+    put('sRadianceInfo',pair(g.environment));put('sSunInfo',pair(g.sun));
+    el('sPlane').hidden=!g.planar;
+    const off=g.mirror===0||g.mirror<0&&q.mode==='light';
+    el('sMirrorLimit').disabled=off;
+    put('sMirrorInfo',off?'Desligado':g.reflection?pair(g.reflection):'Fora deste passe');
+    put('sCaptureInfo',g.storage.side+' × '+g.storage.side+' px · '+s.captured+' prontas');
+    put('sDraws',num(g.draws)+' · '+num(g.triangles));
+    put('sMesh',size(binaryBytes(assets.mesh)+binaryBytes(assets.index)));
+    put('sTiles',assets.tiles.length+' × '+assets.side+'²');
+    put('sMaterial',size(mipBytes(assets.side,assets.tiles.length)));
+    const [side,count]=assets.surfaceLayout;
+    put('sFinish',count+' × '+side+'² · '+size(mipBytes(side,count)));
+    put('sAtlas',pair(g.atlas));put('sVolume',assets.grid.join(' × '));
+    put('sRig',rig.lights.length+' · '+rig.probes.length);
+    put('sProbeMemory',size(mipBytes(g.storage.side,g.storage.faces)+g.storage.rest*g.storage.side**2*4));
+    put('sTextureLimit',num(g.maxTexture)+' px')
+  }
+  function rate(){
+    if(!intervals.length){
+      put('sRate','—');put('sTime','Em repouso');return
+    }
+    const avg=intervals.reduce((a,b)=>a+b,0)/intervals.length;
+    const p=intervals.slice().sort((a,b)=>a-b)[Math.ceil(intervals.length*.95)-1];
+    put('sRate',(1000/avg).toFixed(1));
+    put('sTime',avg.toFixed(1)+' ms'+(intervals.length>=10?' · P95 '+p.toFixed(1):' · '+intervals.length+' intervalos'))
+  }
+  let result=false,completed=0;
+  const {completion}=engine;
+  function test(on){
+    completion.reset();result=false;completed=0;
+    measuring=on;start=null;last=0;intervals.length=0;
+    put('sMeasure',on?'Parar':'Medir 5 s');
+    pressed('sMeasure',on);rate();
+    if(on){
+      // Drain previous work before starting the clock.
+      try{completion.mark();put('sTime','A aguardar a GPU…')}
+      catch(e){test(false);error(e.message)}
+    }
+  }
+  function ready(){
+    try{
+      const {done,waiting}=completion.poll();
+      const now=performance.now();
+      if(start===null){
+        if(waiting)return false;
+        start=now;put('sTime','A medir…')
+      }else completed+=done;
+      const elapsed=now-start,ending=elapsed>=5000;
+      if(ending&&!waiting&&completed){
+        measuring=false;result=true;
+        put('sMeasure','Medir 5 s');pressed('sMeasure',false)
+      }
+      if(completed&&(now>=next||result)){
+        put('sRate',(1000*completed/elapsed).toFixed(1));
+        put('sTime',(result?'Teste · ':'')+(elapsed/completed).toFixed(1)+' ms · '+completed+' fot.')
+      }
+      return !ending&&waiting<2
+    }catch(e){test(false);error(e.message);return false}
+  }
+  function tick(now,drawn){
+    if(!panel.open)return;
+    if(measuring&&drawn){
+      try{completion.mark()}catch(e){test(false);error(e.message)}
+    }else if(drawn&&!result){
+      if(last&&now>last)intervals.push(now-last);
+      if(intervals.length>120)intervals.shift();
+      last=now
+    }
+    if(now<next)return;
+    next=now+350;
+    if(!measuring&&!result){
+      if(now-last>1000){last=0;intervals.length=0}
+      rate()
+    }
+    refresh()
+  }
+  function allow(now){
+    if(measuring&&!ready())return false;
+    if(!values.cap)return true;
+    if(now+.25<limitedUntil)return false;
+    const gap=1000/values.cap;
+    limitedUntil=(now-limitedUntil>=gap?now:limitedUntil)+gap;
+    return true
+  }
+  function clearTest(){test(false);limitedUntil=0;meter.reset()}
+  function apply(changes){
+    if(blocked())return;
+    error('');
+    const candidate={...values,...changes};
+    try{
+      if(!engine.configure(candidate))return;
+      Object.assign(values,candidate);
+      clearTest();resize();refresh()
+    }catch(e){
+      if(e instanceof RangeError){error(e.message);refresh()}
+      else fatal(e)
+    }
+  }
+  function open(){
+    if(blocked()||panel.open)return;
+    nav.clear();request=antialias;error('');next=0;test(false);
+    panel.showModal();el('sBody').scrollTop=0;
+    refresh()
+  }
+  function close(){panel.close()}
+  panel.onclose=()=>{scaling=false;test(false);nav.clear()};
+  panel.onclick=e=>{if(e.target===panel&&e.clientX<panel.getBoundingClientRect().left)close()};
+  el('tune').onclick=open;el('tune').disabled=false;
+  el('sDone').onclick=el('sClose').onclick=close;
+  el('sMeasure').onclick=()=>test(!measuring);
+  for(const [id,k] of Object.entries(inputs)){
+    el(id).onchange=()=>apply({[k]:Number(el(id).value)})
+  }
+  // Preview the percentage while dragging. Reallocate targets only on commit.
+  el('sScale').oninput=()=>{
+    scaling=true;put('sPercent',el('sScale').value+'%')
+  };
+  el('sScale').onchange=()=>{scaling=false;apply({scale:Number(el('sScale').value)})};
+  el('sScale').onpointercancel=()=>{scaling=false;refresh()};
+  el('sScale').onblur=()=>{if(scaling){scaling=false;refresh()}};
+  el('sOne').onclick=()=>apply({scale:100});
+  async function change(...args){error('');clearTest();await select(...args);refresh()}
+  for(const [id,mode] of Object.entries(profiles))el(id).onclick=()=>change(mode);
+  el('sRadiance').onchange=()=>change(engine.quality().mode,engine.quality().compact,el('sRadiance').value==='1');
+  el('sCompact').onchange=()=>change(engine.quality().mode,el('sCompact').value==='1');
+  for(const [id,value] of [['sPre',false],['sHybrid',true]]){
+    el(id).onclick=()=>{clearTest();setGI(value);refresh()}
+  }
+  el('sAA').onchange=()=>{request=el('sAA').value==='1';showAA()};
+  el('sRestart').onclick=()=>{
+    if(request===antialias||blocked())return;
+    try{
+      const q=engine.quality();
+      const data={title:assets.title,mode:q.mode,compact:q.compact,adaptive:q.adaptive,
+        values:{...values},hybrid:status().enabled,view:nav.saveView(),rig:scene.exportRig()};
+      history.replaceState({...history.state,rwMSAA:request,rwResume:data},'');
+      location.reload()
+    }catch{error('Não foi possível preservar a sessão. A cena continua aberta.')}
+  };
+  el('sReset').onclick=async()=>{
+    if(blocked())return;
+    request=true;
+    await change('medium',false,false);
+    setGI(false);apply(defaults)
+  };
+  function lock(on){
+    el('sInputs').disabled=el('sMeasure').disabled=el('sReset').disabled=on;
+    if(!on)refresh()
+  }
+  if(restore){
+    try{
+      scene.importRig(restore.rig);nav.restoreView(restore.view);engine.configure(values);
+      const {rwResume,...rest}=history.state;history.replaceState(rest,'');
+      open()
+    }catch(e){notice(e)}
+  }
+  return {open,lock,tick,allow,measuring:()=>measuring,report:msg=>{if(panel.open)error(msg)}}
+}
+return {pixelRatio,bootSettings,setupSettings}
+})();
 // player/meter.mjs
-const m27=(()=>{
+const m30=(()=>{
 function createMeter(el,canvas){
   const meter=el('meter');
   let lastDraw=null,since=0,frames=0;
@@ -2255,7 +2935,7 @@ function createMeter(el,canvas){
 return {createMeter}
 })();
 // player/status.mjs
-const m28=(()=>{
+const m31=(()=>{
 function createStatus(el){
   let lastState='';
   return function display(info,component,inspector){
@@ -2280,7 +2960,7 @@ function createStatus(el){
 return {createStatus}
 })();
 // player/motion.mjs
-const m29=(()=>{
+const m32=(()=>{
 const {clamp}=m2;
 function createMotion(nav={}){
   const route=nav.route||[];
@@ -2346,7 +3026,7 @@ function createMotion(nav={}){
 return {createMotion}
 })();
 // runtime/camera.mjs
-const m30=(()=>{
+const m33=(()=>{
 // Projection and conservative frustum from the same sensor gate.
 function projectionFor(W,H,lens=[],walk=0,study=false){
   let tanX,tanY,gateScale,gateShift,viewRect;
@@ -2368,10 +3048,10 @@ function projectionFor(W,H,lens=[],walk=0,study=false){
 return {projectionFor}
 })();
 // player/navigation.mjs
-const m31=(()=>{
+const m34=(()=>{
 const {clamp}=m2;
-const {createMotion}=m29;
-const {projectionFor}=m30;
+const {createMotion}=m32;
+const {projectionFor}=m33;
 function setupNavigation({el,canvas,views,navigation,invalidate,studying,dragging}){
   const {move,tourAt,route}=createMotion(navigation);
   let lens=[],walk=0,free=false,gate;
@@ -2460,13 +3140,20 @@ function setupNavigation({el,canvas,views,navigation,invalidate,studying,draggin
       p.a=Math.atan2(dx,dy);p.b=Math.atan2(point[2]-p.z,Math.hypot(dx,dy));
       lens=[];walk=1;free=true;projection()
   }
-  return {step,place,aim,stop,projection,keydown,pad,looking:()=>!!drag,clear:()=>{keys.clear();pad.onlostpointercapture()},
+  // Transient state for a user-requested antialias context restart.
+  function saveView(){return {index:+el('views').value,p:{...p},lens:[...lens],walk,free}}
+  function restoreView(saved){
+    if(!saved||!views[saved.index]||!saved.p||!Array.isArray(saved.lens)||
+       ![saved.walk,...saved.lens,...['x','y','z','a','b'].map(k=>saved.p[k])].every(Number.isFinite))return;
+    place(saved.index);p=saved.p;lens=saved.lens;walk=saved.walk;free=!!saved.free;projection()
+  }
+  return {saveView,restoreView,step,place,aim,stop,projection,keydown,pad,looking:()=>!!drag,clear:()=>{keys.clear();pad.onlostpointercapture()},
     pose:()=>p,gate:()=>gate,camera:()=>({p:{...p},scale:gate.gateScale.slice(),shift:gate.gateShift.slice()})}
 }
 return {setupNavigation}
 })();
 // player/comparison.mjs
-const m32=(()=>{
+const m35=(()=>{
 const {binary}=m9;
 function setupComparison({el,views,refs,studio,source,notice,nav,blocked,layer,study,invalidate}){
   el('studio').hidden=!studio;
@@ -2514,7 +3201,7 @@ function setupComparison({el,views,refs,studio,source,notice,nav,blocked,layer,s
 return {setupComparison}
 })();
 // player/links.mjs
-const m33=(()=>{
+const m36=(()=>{
 // URL changes use the same validation and history as imported edits.
 function openExample(search,scene,place,notice){
     if(!search)return;
@@ -2540,25 +3227,27 @@ function openExample(search,scene,place,notice){
 return {openExample}
 })();
 // player/main.mjs
-const m34=(()=>{
-const {createEngine}=m25;
+const m37=(()=>{
+const {createEngine}=m27;
 const {clamp}=m2;
-const {createResources}=m26;
-const {createMeter}=m27;
-const {createStatus}=m28;
-const {setupNavigation}=m31;
-const {setupComparison}=m32;
-const {openExample}=m33;
+const {createResources}=m28;
+const {setupSettings,bootSettings,pixelRatio}=m29;
+const {createMeter}=m30;
+const {createStatus}=m31;
+const {setupNavigation}=m34;
+const {setupComparison}=m35;
+const {openExample}=m36;
 function start(assets,createInspector){
   const el=id=>document.getElementById(id),canvas=el('scene');
-  let halted=false,starting=true,phase='WebGL 2';
+  let engine,panel,halted=false,starting=true,phase='WebGL 2';
   function progress(label){
     phase=label;
     if(starting&&!halted)el('status').textContent='A preparar · '+phase
   }
   function fatal(e){
     if(halted)return;
-    halted=true;
+    halted=true;engine?.dispose();
+    if(el('settings').open)el('settings').close();
     el('status').hidden=false;
     el('status').textContent=phase+' · '+e.message;
     el('recovery').hidden=false;
@@ -2566,6 +3255,7 @@ function start(assets,createInspector){
   }
   function notice(e){
     if(halted)return;
+    panel?.report(e.message);
     el('status').textContent=e.message;el('status').hidden=false;
     setTimeout(()=>{if(!halted)el('status').hidden=true},5000)
   }
@@ -2573,14 +3263,17 @@ function start(assets,createInspector){
   el('lightBoot').onclick=()=>{
     const url=new URL(location.href);url.searchParams.set('quality','light');location.replace(url.href)
   };
+  addEventListener('pagehide',event=>{
+    if(!event.persisted){halted=true;engine?.dispose()}
+  });
   canvas.addEventListener('webglcontextlost',e=>{
     e.preventDefault();fatal(Error('Perdeu-se o contexto WebGL. Reabre a cena para reconstruir os recursos.'))
   });
   if(location.hash==='#menu')el('menu').hidden=false;
   async function main(){
-    const safe=new URLSearchParams(location.search).get('quality')==='light';
-    const gl=canvas.getContext('webgl2',{antialias:!safe,alpha:false});
-    const modes=Object.keys(assets.profiles),storageKey='renderware.profile';
+    const settings=bootSettings(),{safe,restore,antialias}=settings;
+    const gl=canvas.getContext('webgl2',{antialias,alpha:false});
+    const modes=['light','medium','maximum'].filter(key=>Object.hasOwn(assets.profiles,key)),storageKey='renderware.profile';
     const resources=createResources(assets.folder);
     const meter=createMeter(el,canvas),display=createStatus(el);
     let initial='medium',busy=false,only=false,study=false,dirty=true,measure=false,inspector;
@@ -2592,8 +3285,10 @@ function start(assets,createInspector){
     } catch {}
     if(safe)initial='light';
     const gi=new URLSearchParams(location.search).get('gi');
-    const hybrid=gi==='hybrid'||(gi!=='pre'&&!!assets.variant);
-    const engine=await createEngine(gl,assets,resources,{initial,hybrid,progress,notice});
+    if(restore&&modes.includes(restore.mode))initial=restore.mode;
+    const hybrid=restore?.hybrid??(gi==='hybrid'||(gi!=='pre'&&!!assets.variant));
+    engine=await createEngine(gl,assets,resources,{initial,hybrid,progress,compact:restore?.compact,adaptive:restore?.adaptive});
+    if(halted){engine.dispose();return}
     const {controls,quality}=engine;
     const {scene,status,setHybrid,recapture}=controls;
     resources.releaseStartup(assets);
@@ -2603,9 +3298,8 @@ function start(assets,createInspector){
     const blocked=()=>busy||!!inspector?.paused();
     let lastSize='';
     function resize(){
-      const {pixels,dpr:limit}=assets.profiles[quality().mode];
-      const dpr=Math.min(devicePixelRatio,limit,Math.sqrt(pixels/Math.max(1,innerWidth*innerHeight)),
-        engine.maxSize/Math.max(1,innerWidth,innerHeight));
+      const dpr=pixelRatio(assets.profiles[quality().mode],settings.values,
+        innerWidth,innerHeight,devicePixelRatio,engine.maxSize);
       const w=Math.max(1,Math.round(innerWidth*dpr)),h=Math.max(1,Math.round(innerHeight*dpr));
       if(canvas.width!==w)canvas.width=w;
       if(canvas.height!==h)canvas.height=h;
@@ -2623,7 +3317,7 @@ function start(assets,createInspector){
         try{localStorage.setItem(storageKey,name)}catch{}
     }
     function lock(value){
-      busy=value;
+      busy=value;panel?.lock(value);
       for(const key of [...modes,'compact','adaptive','bake','total','direct','indirect','compare'])el(key).disabled=value
     }
     async function select(name,sparse=quality().compact,adapt=quality().adaptive,layer=quality().component){
@@ -2654,7 +3348,7 @@ function start(assets,createInspector){
       el('bake').setAttribute('aria-pressed',String(only));
     };
     addEventListener('resize',resize);
-    document.title=assets.title+' · Renderware 3.25';
+    document.title=assets.title+' · Renderware 3.26';
     setupComparison({el,views:assets.views,refs:assets.refs,studio:assets.studio,source:resources.source,notice,nav,blocked,layer,study:v=>{study=v},invalidate});
     el('tools').onclick=()=>{
       const quiet=document.body.classList.toggle('quiet');
@@ -2664,7 +3358,10 @@ function start(assets,createInspector){
     el('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
     if(!document.fullscreenEnabled)el('full').hidden=true;
     globalThis.onkeydown=e=>{
-      if(el('dialog').open)return;
+      if(el('dialog').open||el('settings').open)return;
+      if(e.code==='KeyO'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.target.matches('input,select')){
+        panel.open();return
+      }
       const {mode}=quality();
       if(!study&&e.code==='KeyB'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.target.matches('input,select')){
         setGI(!status().enabled);return
@@ -2685,14 +3382,14 @@ function start(assets,createInspector){
     };
     function syncGI(){display(status(),quality().component,inspector)}
     function setGI(on){
-      if(study||blocked())return;
+      if(blocked())return;
       setHybrid(on);syncGI()
     }
     el('worldPre').onclick=()=>setGI(false);
     el('worldNew').onclick=()=>setGI(true);
     el('menu').onclick=()=>location.assign('../index.html'+(status().enabled?'?gi=hybrid':''));
     inspector=createInspector?.({
-      scene,status,setGI,recapture,el,viewIndex:()=>el('views').value,cameraBusy:nav.looking,
+      scene,status,setGI,recapture,el,openSettings:()=>panel.open(),viewIndex:()=>el('views').value,cameraBusy:nav.looking,
       invalidate,layer,place:nav.place,camera:nav.camera,aim:nav.aim,
       ready:()=>!busy&&!study,profile:()=>quality().mode,measure:()=>{measure=true},
       stop(){
@@ -2700,7 +3397,8 @@ function start(assets,createInspector){
         el('bake').setAttribute('aria-pressed','false')
       }
     });
-    openExample(location.search,scene,nav.place,notice);
+    if(!restore)openExample(location.search,scene,nav.place,notice);
+    panel=setupSettings({el,engine,assets,settings,nav,meter,select,setGI,resize,blocked,notice,fatal});
     let last=performance.now();
     function frame(now){
       if(halted)return;
@@ -2710,15 +3408,16 @@ function start(assets,createInspector){
       const dt=clamp((now-last)*.001,0,.06);last=now;
       nav.step(dt);
       requestAnimationFrame(frame);
-      if(busy)return;
+      if(busy||!panel.allow(now))return;
       if(!study)inspector?.tick(now);
-      if(!dirty&&!measure&&!engine.needsFrame()){meter.count(now,false);return}
+      if(panel.measuring())dirty=true;
+      if(!dirty&&!measure&&!engine.needsFrame()){meter.count(now,false);panel.tick(now,false);return}
       const result=engine.frame({pose:nav.pose(),projection:nav.gate(),cssWidth:innerWidth,
         only,study,...inspector?.view()},{dirty,measure,paused:!!inspector?.paused()});
       dirty=false;measure=false;
       if(result?.sample)inspector?.read(result.sample);
       if(result)inspector?.draw();
-      syncGI();meter.count(now,!!result?.drawn)
+      syncGI();meter.count(now,!!result?.drawn);panel.tick(now,!!result?.drawn)
     }
     if(halted)return;
     starting=false;phase='renderização';el('status').hidden=true;
@@ -2734,7 +3433,7 @@ function start(assets,createInspector){
 return {start}
 })();
 // tools/inspector/gizmo.mjs
-const m35=(()=>{
+const m38=(()=>{
 const {clamp,add,mul,sub,dot,unit,norm,transformMath}=m2;
 const math=transformMath();
 // Project a world direction using the derivative of the actual perspective divide.
@@ -2859,7 +3558,7 @@ function layout({q,tab,mode,volume,axis:activeAxis,cam,folded,colors,dimensions,
 return {layout}
 })();
 // tools/inspector/materials.mjs
-const m36=(()=>{
+const m39=(()=>{
 const {clamp}=m2;
 function showMaterials({el,scene,index,selected,slot,choose}){
   const a=scene.catalog[index],details=el('details'),slots=el('slots');
@@ -2907,10 +3606,10 @@ function showMaterials({el,scene,index,selected,slot,choose}){
 return {showMaterials}
 })();
 // tools/inspector/panel.mjs
-const m37=(()=>{
+const m40=(()=>{
 const {clamp,sub,add,mul,dot,norm,transformMath}=m2;
-const {layout}=m35;
-const {showMaterials}=m36;
+const {layout}=m38;
+const {showMaterials}=m39;
 // Presentation only. The host passes immutable views, commands and camera actions.
 function createInspector(api){
   const {el,scene,cameraBusy,invalidate}=api,root=el('vision'),wire=el('wire');
@@ -3207,6 +3906,7 @@ function createInspector(api){
     await channel(0);
     root.hidden=!show;document.body.classList.toggle('scanning',show);invalidate()
   }
+  el('vTune').onclick=api.openSettings;
   el('scanOpen').disabled=false;el('scanOpen').onclick=el('vExit').onclick=toggle;
   function hotkey(e){
     if(open()&&e.code==='Escape'){if(grab)cancel();else toggle();return true}
@@ -3235,13 +3935,13 @@ function createInspector(api){
 return {createInspector}
 })();
 // player/inspect.mjs
-const m38=(()=>{
-const {start}=m34;
-const {createInspector}=m37;
+const m41=(()=>{
+const {start}=m37;
+const {createInspector}=m40;
 function boot(data){return start(data,createInspector)}
 return {boot}
 })();
-return m38.boot
+return m41.boot
 })();
 boot(assets);
 </script></html>
